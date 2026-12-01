@@ -2452,6 +2452,17 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Accounts step 4: the switches in Settings** (2026-12-01). Dashboard shortcuts gains **Show FHSA**
+  (`#swFHSA`, ticked) and **Show RRSP** (`#swRRSP`, not) on the right of its heading, and a Base RRSP
+  pair; the amount/button pairs sit on ONE row (flex, so a hidden pair leaves the row; a pair a line
+  on narrow screens). `setBase()` takes RRSP. Unticking RRSP confirms, naming the cash, positions and
+  RRSP deposits that go (Cancel re-ticks and changes nothing), then sets RRSP cash to 0 and removes
+  them (`rrspTurnOff`). Unticking FHSA opens `#fhsaOffModal`: Move to RRSP (default; switches RRSP on
+  if off), Move to TFSA, or Gone. A move merges a same-symbol, same-currency position at the weighted
+  average (`acctMoveHoldings`) and adds the cash; Gone drops the positions and zeroes the cash. Past
+  FHSA deposits are always kept. Escape/backdrop/Cancel close it and re-tick the box. The checkboxes
+  drop the drawer's 36px control minimum, so the drawer stays under its 660px no-scroll budget
+  (`test-storage.js` 2c). Pinned in `test-accounts.js` §3.
 - **Accounts step 3: the ABI | POO grid** (2026-12-01). `#statRow` is now `.acctbox`: an ABI | POO
   heading over `.acct-grid`, two columns and a row per switched-on account -- Total (`totVal`, every
   account incl. Other, whatever the filter), TFSA, FHSA (`.fhsa-only`), RRSP (`rrspVal`,

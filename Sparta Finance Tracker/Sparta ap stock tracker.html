@@ -1156,10 +1156,23 @@ footer{margin-top:34px;text-align:center;color:var(--text-faint);font-size:11.5p
    30/20/30/20: the field you type into earns more room than the button that
    commits it. Ratios rather than percentages so the gaps come out of the total
    first, instead of pushing it past 100%. */
-.basegrid{display:grid;grid-template-columns:3fr 2fr 3fr 2fr;gap:10px;margin-top:14px;align-items:center}
-@media(max-width:700px){.basegrid{grid-template-columns:1fr auto}}
-.basegrid input{margin:0}
-@media (max-width:560px){.basegrid{grid-template-columns:1fr 1fr}.basegrid input{grid-column:1/-1}}
+/* One row of amount + button pairs, however many accounts are switched on
+   (owner, 2026-12-01). Flex rather than a fixed grid, so a hidden pair simply
+   leaves the row. On a narrow screen each pair takes a line of its own. */
+.basegrid{display:flex;gap:10px;margin-top:14px;align-items:center}
+.basegrid input{margin:0;flex:3 1 0;min-width:0}
+.basegrid .btn{flex:2 1 0;min-width:0;white-space:nowrap;padding-left:8px;padding-right:8px}
+@media(max-width:700px){.basegrid{flex-wrap:wrap}.basegrid input{flex:1 1 55%}.basegrid .btn{flex:1 1 35%}}
+.acct-sw{display:inline-flex;gap:16px;margin-left:auto;align-items:center}
+.acct-chk{display:inline-flex!important;align-items:center;gap:7px;margin:0!important;cursor:pointer;white-space:nowrap}
+.acct-chk input{width:16px!important;height:16px!important;min-height:0!important;margin:0;padding:0;flex:none}
+.acct-chk.f input{accent-color:var(--violet)} .acct-chk.r input{accent-color:var(--rrsp)}
+.fo-opt{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid rgba(255,255,255,.1);
+  border-radius:12px;margin-top:8px;cursor:pointer;
+  text-transform:none;letter-spacing:normal;font-size:13px;font-weight:400;color:var(--text)}
+.fo-opt:has(input:checked){border-color:rgba(167,139,250,.55);background:rgba(167,139,250,.08)}
+.fo-opt input{width:16px!important;height:16px;flex:none;margin:3px 0 0;padding:0;accent-color:var(--violet)}
+.fo-opt b{display:block;font-size:13.5px} .fo-opt small{color:var(--text-dim);font-size:12px;line-height:1.45}
 
 /* ---------- Yearly Finance ---------- */
 .yf-cards{display:grid;grid-template-columns:1fr;gap:8px}
@@ -3669,14 +3682,20 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
   <div class="sec-head">
         <h3>Dashboard shortcuts</h3>
         <button class="sec-i" data-help="helpBase" aria-expanded="false" aria-label="About the dashboard shortcuts">i</button>
+        <span class="acct-sw">
+          <label class="acct-chk f"><input type="checkbox" id="swFHSA" checked> Show FHSA</label>
+          <label class="acct-chk r"><input type="checkbox" id="swRRSP"> Show RRSP</label>
+        </span>
       </div>
       <div class="basegrid">
         <input id="baseT" type="number" step="0.01" min="0" placeholder="TFSA amount">
         <button class="btn primary" id="setBaseT">Base TFSA</button>
-        <input id="baseF" type="number" step="0.01" min="0" placeholder="FHSA amount">
-        <button class="btn primary" id="setBaseF">Base FHSA</button>
+        <input id="baseF" class="fhsa-only" type="number" step="0.01" min="0" placeholder="FHSA amount">
+        <button class="btn primary fhsa-only" id="setBaseF">Base FHSA</button>
+        <input id="baseR" class="rrsp-only" type="number" step="0.01" min="0" placeholder="RRSP amount">
+        <button class="btn primary rrsp-only" id="setBaseR">Base RRSP</button>
       </div>
-      <p class="note sec-help" id="helpBase" hidden><b>Base TFSA / Base FHSA</b> set that account's available balance straight to the amount you type (in the currency shown at the top), replacing whatever is there — handy for lining the Dashboard up with your broker instead of adding deposits one by one.</p>
+      <p class="note sec-help" id="helpBase" hidden><b>Show FHSA / Show RRSP</b> switch that account on or off everywhere on the Dashboard. Turning RRSP off sets its cash to $0 and removes its positions and RRSP deposits; turning FHSA off asks whether its money moves to RRSP or TFSA, or goes. <b>Base TFSA / FHSA / RRSP</b> set that account's available balance straight to the amount you type (in the currency shown at the top), replacing whatever is there — handy for lining the Dashboard up with your broker instead of adding deposits one by one.</p>
     </section>
     <section class="set-card wide">
   <div class="sec-head">
@@ -4515,6 +4534,20 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
   <footer><span id="verStamp" style="color:var(--text-dim)">build 2026-11-12</span> · SPARTA AP runs entirely in your browser · Not investment advice · Prices may be delayed</footer>
 </div>
 
+<div class="modal" id="fhsaOffModal" role="dialog" aria-modal="true" aria-labelledby="foTitle">
+  <div class="modal-card" style="max-width:440px">
+    <h3 id="foTitle">Turn off FHSA</h3>
+    <p class="note" style="margin:0 0 6px" id="foSub"></p>
+    <label class="fo-opt"><input type="radio" name="foTo" id="foRRSP" checked><span><b>Move to RRSP</b><small>Cash and positions move to RRSP. RRSP is turned on if it is off.</small></span></label>
+    <label class="fo-opt"><input type="radio" name="foTo" id="foTFSA"><span><b>Move to TFSA</b><small>Cash and positions move to TFSA.</small></span></label>
+    <label class="fo-opt"><input type="radio" name="foTo" id="foGone"><span><b>Gone</b><small>FHSA cash set to $0 and its positions removed from the Dashboard.</small></span></label>
+    <p class="note" style="margin-top:12px">Past FHSA deposits stay in the Contributions log, chart and Archives.</p>
+    <div class="duo" style="margin-top:14px">
+      <button class="btn primary" id="foConfirm">Turn off FHSA</button>
+      <button class="btn ghost" id="foCancel">Cancel</button>
+    </div>
+  </div>
+</div>
 <div class="modal" id="sellModal">
   <div class="modal-card">
     <h3 id="sellTitle">Sell</h3>
@@ -7184,6 +7217,8 @@ document.addEventListener('keydown',e=>{
      a dialog that does not answer Escape is a trap. */
   const ah=$('askHelpModal');
   if(ah&&ah.classList.contains('open')){ if(e.key==='Escape') askHelpClose(); return }
+  const fo=$('fhsaOffModal');
+  if(fo&&fo.classList.contains('open')){ if(e.key==='Escape') fhsaOffClose(); return }
   const ced=$('cedModal');
   if(ced&&ced.classList.contains('open')){
     if(e.key==='Escape') closeContribEdit();
@@ -7754,7 +7789,8 @@ function applyPayload(p){
   if(!p) return;
   fbApplying=true;
   state.holdings=p.holdings||[]; state.cash=cash3(p.cash);
-  if(p.acctOn && typeof p.acctOn==='object'){ state.acctOn=acctOn2(p.acctOn); acctApply() }
+  if(p.acctOn && typeof p.acctOn==='object'){ state.acctOn=acctOn2(p.acctOn); acctApply();
+    if(typeof acctSwitchSync==='function') acctSwitchSync() }
   const full = p.v>=2;                       // see corePayload: absent then means emptied
   if(Array.isArray(p.sells)) state.sells=p.sells;   // absent in payloads written before sells existed
   else if(full) state.sells=[];
@@ -8497,7 +8533,7 @@ $('impApply').onclick=applyImport;
 $('impCancel').onclick=()=>{ impRows=[]; $('impPreview').style.display='none'; $('csvFile').value=''; $('dzName').textContent='or drag the file here' };
 function setBase(acct){
   markUserEdit();
-  const el=$(acct==='TFSA'?'baseT':'baseF');
+  const el=$({TFSA:'baseT',FHSA:'baseF',RRSP:'baseR'}[acct]);
   const typed=parseFloat(el.value);
   if(isNaN(typed)||typed<0){ toast('Enter an amount for '+acct); return }
   const amt=toBase(typed);                       // read in the currency shown at the top
@@ -8515,6 +8551,82 @@ $('setBaseT').onclick=()=>setBase('TFSA');
 $('setBaseF').onclick=()=>setBase('FHSA');
 $('baseT').addEventListener('keydown',e=>{if(e.key==='Enter')setBase('TFSA')});
 $('baseF').addEventListener('keydown',e=>{if(e.key==='Enter')setBase('FHSA')});
+$('setBaseR').onclick=()=>setBase('RRSP');
+$('baseR').addEventListener('keydown',e=>{if(e.key==='Enter')setBase('RRSP')});
+
+/* ============ switching an account on or off (owner, 2026-12-01) ============
+   RRSP off: its cash goes to $0 and its positions and RRSP deposits are removed,
+   after a confirm that names exactly what goes. FHSA off: a dialog asks where
+   its money goes -- RRSP (switching RRSP on if needed), TFSA, or gone. Past FHSA
+   deposits stay on the Contributions tab and in Archives as the record. */
+function acctSwitchSync(){
+  if($('swFHSA')) $('swFHSA').checked=acctIsOn('FHSA');
+  if($('swRRSP')) $('swRRSP').checked=acctIsOn('RRSP');
+}
+function acctAfter(){
+  snapshot(true); persist(); acctApply(); acctSwitchSync(); render();
+  if(typeof renderContrib==='function') try{ renderContrib() }catch(e){}
+}
+/* move every FHSA position into `to`, merging with a position already there in
+   the same symbol and currency (weighted average), the way buying more does */
+function acctMoveHoldings(from,to){
+  const moving=state.holdings.filter(h=>h.acct===from);
+  moving.forEach(h=>{
+    const ex=state.holdings.find(x=>x!==h && x.acct===to && x.sym===h.sym && hCcy(x)===hCcy(h));
+    if(ex){ ex.avg=(ex.avg*ex.qty+h.avg*h.qty)/(ex.qty+h.qty); ex.qty+=h.qty;
+      state.holdings=state.holdings.filter(x=>x!==h) }
+    else h.acct=to;
+  });
+  return moving.length;
+}
+function rrspTurnOff(){
+  const n=state.holdings.filter(h=>h.acct==='RRSP').length,
+        d=state.contribs.filter(c=>c.acct==='RRSP').length, c=state.cash.RRSP||0;
+  const what=[]; if(Math.abs(c)>0.005) what.push(fmt(c)+' of RRSP cash goes to $0');
+  if(n) what.push(n+' RRSP position'+(n===1?'':'s')+' will be removed');
+  if(d) what.push(d+' RRSP deposit'+(d===1?'':'s')+' on Contributions will be removed');
+  if(what.length && !confirm('Turn off RRSP?\n\n'+what.join('\n')+'\n\nThis cannot be undone.')){ acctSwitchSync(); return }
+  markUserEdit();
+  state.cash.RRSP=0;
+  state.holdings=state.holdings.filter(h=>h.acct!=='RRSP');
+  state.contribs=state.contribs.filter(x=>x.acct!=='RRSP');
+  state.acctOn.RRSP=false;
+  acctAfter(); toast('RRSP turned off');
+}
+function fhsaOffOpen(){
+  const n=state.holdings.filter(h=>h.acct==='FHSA').length, c=state.cash.FHSA||0;
+  const fh=state.holdings.filter(h=>h.acct==='FHSA');
+  $('foSub').textContent='FHSA holds '+fmt(marketVal(fh)+c)+': '+fmt(c)+' cash and '+n+' position'+(n===1?'':'s')+'. Where should it go?';
+  $('foRRSP').checked=true;
+  modalRemember('fhsaOffModal'); $('fhsaOffModal').classList.add('open');
+  setTimeout(()=>$('foRRSP').focus(),0);
+}
+function fhsaOffClose(){ $('fhsaOffModal').classList.remove('open'); acctSwitchSync(); modalRestore('fhsaOffModal') }
+function fhsaOffConfirm(){
+  const to=$('foRRSP').checked?'RRSP':$('foTFSA').checked?'TFSA':null;
+  markUserEdit();
+  if(to){
+    if(to==='RRSP') state.acctOn.RRSP=true;
+    state.cash[to]=(state.cash[to]||0)+(state.cash.FHSA||0);
+    acctMoveHoldings('FHSA',to);
+  } else state.holdings=state.holdings.filter(h=>h.acct!=='FHSA');
+  state.cash.FHSA=0;
+  state.acctOn.FHSA=false;
+  $('fhsaOffModal').classList.remove('open'); modalRestore('fhsaOffModal');
+  acctAfter(); toast(to?'FHSA turned off \u2014 its money moved to '+to:'FHSA turned off');
+}
+$('swRRSP').addEventListener('change',e=>{
+  if(e.target.checked){ markUserEdit(); state.acctOn.RRSP=true; acctAfter(); toast('RRSP turned on') }
+  else rrspTurnOff();
+});
+$('swFHSA').addEventListener('change',e=>{
+  if(e.target.checked){ markUserEdit(); state.acctOn.FHSA=true; acctAfter(); toast('FHSA turned on') }
+  else fhsaOffOpen();
+});
+$('foConfirm').onclick=fhsaOffConfirm;
+$('foCancel').onclick=fhsaOffClose;
+$('fhsaOffModal').addEventListener('click',e=>{ if(e.target===$('fhsaOffModal')) fhsaOffClose() });
+acctSwitchSync();
 // deposit log starts collapsed
 $('logToggle').onclick=()=>{
   const body=$('logBody'), open=body.classList.toggle('open');

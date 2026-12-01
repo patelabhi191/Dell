@@ -119,6 +119,92 @@ const section = t => console.log(`\n── ${t} ──`);
     await O.ctx.close();
   }
 
+  /* ── 3. the switches in Settings ─────────────────────────────────────── */
+  section('3. Show FHSA / Show RRSP, Base RRSP, and what turning one off does');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 1440, height: 1000 }); await p.waitForTimeout(300);
+    let dialogs = [], accept = true;
+    p.on('dialog', d => { dialogs.push(d.message()); accept ? d.accept() : d.dismiss() });
+    await p.click('#settingsBtn'); await p.waitForTimeout(250);
+    const sw = await p.evaluate(() => [document.getElementById('swFHSA').checked, document.getElementById('swRRSP').checked]);
+    check(sw[0] === true && sw[1] === false, '3: the boxes start as FHSA ticked, RRSP not', JSON.stringify(sw));
+    const row = () => p.evaluate(() => { const v = [...document.querySelectorAll('.basegrid > *')].filter(e => e.offsetParent);
+      return { n: v.length, tops: Math.max(...v.map(e => e.getBoundingClientRect().top)) - Math.min(...v.map(e => e.getBoundingClientRect().top)) } });
+    let r = await row();
+    check(r.n === 4, '3: RRSP off -- two amount/button pairs', JSON.stringify(r));
+    await p.check('#swRRSP'); await p.waitForTimeout(250);
+    r = await row();
+    check(r.n === 6 && r.tops < 4, '3: RRSP on -- three pairs, all on one row', JSON.stringify(r));
+    check(await p.evaluate(() => state.acctOn.RRSP === true && !document.body.classList.contains('rrsp-off')),
+      '3: ticking Show RRSP turns RRSP on');
+    // Base RRSP
+    await p.fill('#baseR', '1000'); await p.click('#setBaseR'); await p.waitForTimeout(200);
+    check(await p.evaluate(() => document.getElementById('cashR').textContent) === 'C$1,000.00', '3: Base RRSP sets the RRSP balance');
+    // RRSP off: cancel keeps everything
+    await p.evaluate(() => { state.holdings.push({ id: 'rr1', sym: 'XEQT', acct: 'RRSP', qty: 5, avg: 30, ccy: 'CAD', nat: true, price: 31, manual: true });
+      state.contribs.push({ id: 'rc1', t: Date.now(), y: new Date().getFullYear(), acct: 'RRSP', amt: 500, cad: true, who: 'ABI' }); render() });
+    accept = false; dialogs = [];
+    await p.click('#swRRSP'); await p.waitForTimeout(250);   // click, not uncheck: Cancel re-ticks it
+    const kept = await p.evaluate(() => [state.acctOn.RRSP, document.getElementById('swRRSP').checked, state.holdings.some(h => h.id === 'rr1')]);
+    check(dialogs.length === 1 && /1 RRSP position/.test(dialogs[0]) && /1 RRSP deposit/.test(dialogs[0]) && /\$1,000\.00/.test(dialogs[0]),
+      '3: unticking RRSP asks first, naming the cash, positions and deposits', dialogs.join(' | ').replace(/\n/g, ' '));
+    check(kept.every(Boolean), '3: ...and Cancel changes nothing, the box re-ticks', JSON.stringify(kept));
+    // RRSP off: confirm
+    accept = true;
+    await p.uncheck('#swRRSP'); await p.waitForTimeout(250);
+    const gone = await p.evaluate(() => [state.acctOn.RRSP, state.cash.RRSP, state.holdings.some(h => h.acct === 'RRSP'),
+      state.contribs.some(c => c.acct === 'RRSP'), document.body.classList.contains('rrsp-off')]);
+    check(gone[0] === false && gone[1] === 0 && !gone[2] && !gone[3] && gone[4],
+      '3: confirmed -- RRSP cash $0, its positions and deposits removed, RRSP hidden', JSON.stringify(gone));
+    // FHSA off, Cancel
+    const fh0 = await p.evaluate(() => [state.cash.FHSA, state.holdings.filter(h => h.acct === 'FHSA').length]);
+    await p.uncheck('#swFHSA'); await p.waitForTimeout(200);
+    const dlg = await p.evaluate(() => [document.getElementById('fhsaOffModal').classList.contains('open'),
+      document.getElementById('foRRSP').checked, document.getElementById('foSub').textContent]);
+    check(dlg[0] && dlg[1] && /1 position/.test(dlg[2]), '3: unticking FHSA opens the where-should-it-go dialog, RRSP picked', JSON.stringify(dlg));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+    const esc = await p.evaluate(() => [document.getElementById('fhsaOffModal').classList.contains('open'), state.acctOn.FHSA, document.getElementById('swFHSA').checked]);
+    check(!esc[0] && esc[1] && esc[2], '3: Escape cancels -- FHSA stays on, box re-ticked', JSON.stringify(esc));
+    // FHSA -> RRSP (RRSP is off now, so this turns it on)
+    await p.uncheck('#swFHSA'); await p.waitForTimeout(150);
+    await p.click('#foConfirm'); await p.waitForTimeout(250);
+    const mv = await p.evaluate(() => [state.acctOn.FHSA, state.acctOn.RRSP, state.cash.FHSA, state.cash.RRSP,
+      state.holdings.filter(h => h.acct === 'FHSA').length, state.holdings.filter(h => h.acct === 'RRSP').length,
+      state.contribs.some(c => c.acct === 'FHSA'), document.getElementById('swRRSP').checked]);
+    check(mv[0] === false && mv[1] === true && mv[2] === 0 && Math.abs(mv[3] - fh0[0]) < 1e-9 && mv[4] === 0 && mv[5] === fh0[1],
+      '3: Move to RRSP -- cash and positions land in RRSP, and RRSP is switched on', JSON.stringify(mv));
+    check(mv[6] === true, '3: ...and past FHSA deposits are kept');
+    check(mv[7] === true, '3: ...and the RRSP box shows ticked');
+    // FHSA -> TFSA, merging a same-symbol position
+    await p.evaluate(() => { state.acctOn.FHSA = true; state.cash.FHSA = 100;
+      state.holdings.push({ id: 'f1', sym: 'AAPL', acct: 'FHSA', qty: 10, avg: 200, ccy: 'USD', nat: true, price: 212.4, manual: true });
+      acctApply(); acctSwitchSync(); render() });
+    const t0 = await p.evaluate(() => { const a = state.holdings.find(h => h.acct === 'TFSA' && h.sym === 'AAPL'); return [a.qty, a.avg, state.cash.TFSA] });
+    await p.uncheck('#swFHSA'); await p.waitForTimeout(150);
+    await p.check('#foTFSA'); await p.click('#foConfirm'); await p.waitForTimeout(250);
+    const t1 = await p.evaluate(() => { const a = state.holdings.filter(h => h.acct === 'TFSA' && h.sym === 'AAPL'); return [a.length, a[0].qty, a[0].avg, state.cash.TFSA] });
+    const wantAvg = (t0[0] * t0[1] + 10 * 200) / (t0[0] + 10);
+    check(t1[0] === 1 && t1[1] === t0[0] + 10 && Math.abs(t1[2] - wantAvg) < 1e-9 && Math.abs(t1[3] - t0[2] - 100) < 1e-9,
+      '3: Move to TFSA -- a same-symbol position merges at the weighted average, cash adds', JSON.stringify([t0, t1, wantAvg]));
+    // FHSA -> Gone
+    await p.evaluate(() => { state.acctOn.FHSA = true; state.cash.FHSA = 50;
+      state.holdings.push({ id: 'f2', sym: 'ZZZ', acct: 'FHSA', qty: 1, avg: 1, ccy: 'CAD', nat: true, price: 1, manual: true });
+      acctApply(); acctSwitchSync(); render() });
+    const before = await p.evaluate(() => [state.cash.TFSA, state.cash.RRSP]);
+    await p.uncheck('#swFHSA'); await p.waitForTimeout(150);
+    await p.check('#foGone'); await p.click('#foConfirm'); await p.waitForTimeout(250);
+    const g2 = await p.evaluate(() => [state.cash.FHSA, state.holdings.some(h => h.id === 'f2'), state.cash.TFSA, state.cash.RRSP,
+      document.body.classList.contains('fhsa-off'), !!document.querySelector('#fhsaVal').offsetParent]);
+    check(g2[0] === 0 && !g2[1] && g2[2] === before[0] && g2[3] === before[1] && g2[4] && !g2[5],
+      '3: Gone -- FHSA cash $0, positions removed, nothing moved elsewhere, FHSA hidden', JSON.stringify(g2));
+    // ticking FHSA back on
+    await p.check('#swFHSA'); await p.waitForTimeout(200);
+    check(await p.evaluate(() => state.acctOn.FHSA && !!document.querySelector('#fhsaVal').offsetParent), '3: ticking FHSA again brings it back');
+    check(O.errs.length === 0, '3: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nACCOUNTS: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
