@@ -995,63 +995,65 @@ const section = t => console.log(`\n── ${t} ──`);
     await E.ctx.close();
   }
 
-  /* ── FOUR ACCOUNT CARDS ──────────────────────────────────────────────────
-     Other used to span both columns, which made it read as a different kind of
-     thing rather than the third account. With a fourth card beside it the row
-     is a plain 2x2 and every account is the same shape. */
+  /* ── THE ACCOUNT GRID ────────────────────────────────────────────────────
+     ABI on the left, POO on the right, a row per switched-on account: Total,
+     TFSA, FHSA, RRSP (owner, 2026-12-01). Every tile the same size; Other has
+     no tile of its own but counts in Total. */
   {
     const V = await open(browser, url);
     await V.page.setViewportSize({ width: 1280, height: 1100 });
     await V.page.waitForTimeout(400);
     const look = () => V.page.evaluate(() => {
-      const r = document.getElementById('statRow');
-      const shown = [...r.children].filter(c => getComputedStyle(c).display !== 'none');
-      return { ids: shown.map(c => c.id || 'acct'),
-        widths: shown.map(c => Math.round(c.getBoundingClientRect().width)),
-        rows: new Set(shown.map(c => Math.round(c.getBoundingClientRect().y))).size,
-        over: r.scrollWidth - r.clientWidth };
+      const g = document.querySelector('#statRow .acct-grid');
+      const shown = [...g.children].filter(c => getComputedStyle(c).display !== 'none');
+      return { n: shown.length,
+        tags: shown.map(c => (c.querySelector('.acct-tag') || c.querySelector('.label')).textContent.trim()),
+        widths: new Set(shown.map(c => Math.round(c.getBoundingClientRect().width))).size,
+        heights: new Set(shown.map(c => Math.round(c.getBoundingClientRect().height))).size,
+        cols: new Set(shown.map(c => Math.round(c.getBoundingClientRect().x))).size,
+        heads: [...document.querySelectorAll('#statRow .acct-heads span')].map(e => e.textContent).join('|'),
+        over: g.scrollWidth - g.clientWidth };
     });
     let v = await look();
-    check(v.ids.length === 4 && v.ids.includes('pooCard'),
-      'there are four cards, including the new one', JSON.stringify(v.ids));
-    check(new Set(v.widths).size === 1,
-      'all four are the same width — Other no longer spans the row', JSON.stringify(v.widths));
-    check(v.rows === 2 && v.over === 0, 'they sit two by two with no overflow', JSON.stringify(v));
+    check(v.heads === 'ABI|POO', 'the grid is headed ABI | POO', v.heads);
+    check(v.n === 6 && v.tags.join(',') === 'Total,Total,TFSA,TFSA,FHSA,FHSA',
+      'RRSP off (the default): Total, TFSA, FHSA for each -- a 2 x 3', v.tags.join(','));
+    check(v.cols === 2 && v.widths === 1 && v.heights === 1 && v.over === 0,
+      'two columns, every tile the same size, no overflow', JSON.stringify(v));
+    await V.page.evaluate(() => { state.acctOn.RRSP = true; acctApply(); render() });
+    v = await look();
+    check(v.n === 8 && v.tags.slice(6).join(',') === 'RRSP,RRSP' && v.heights === 1,
+      'RRSP on: a fourth row, 2 x 4', v.tags.join(','));
+    /* ABI's Total is every account, Other included, whatever the filter says */
+    const tot = await V.page.evaluate(() => {
+      const want = fmt(marketVal(state.holdings) + cashAll());
+      state.filter = 'TFSA'; render(); const got = document.getElementById('totVal').textContent;
+      state.filter = 'ALL'; render(); return [want, got] });
+    check(tot[0] === tot[1], "ABI's Total is all accounts, Other included, even under a filter", JSON.stringify(tot));
 
-    /* It is a placeholder, not an account: nothing may write to it, it is in no
+    /* POO is a placeholder, not an account: nothing may write to it, it is in no
        total, and the account filter does not know about it. */
     const hero0 = await V.page.evaluate(() => document.getElementById('heroValue').textContent);
-    check(await V.page.evaluate(() => document.getElementById('pooVal').textContent) === 'C$0.00',
-      'it reads zero, formatted like the others rather than a bare 0');
+    const poo = () => V.page.evaluate(() => ['pooVal', 'pooTVal', 'pooFVal', 'pooRVal'].map(id => document.getElementById(id).textContent));
+    check((await poo()).every(t => t === 'C$0.00'), "POO's tiles read zero, formatted like the others", (await poo()).join(','));
     check(await V.page.evaluate(() => !('POO' in state.cash) && !state.holdings.some(h => h.acct === 'POO')),
-      'and it is not an account in state');
+      'and POO is not an account in state');
     await V.page.evaluate(() => { state.ccy = 'USD'; render() });
     await V.page.waitForTimeout(200);
-    check(await V.page.evaluate(() => document.getElementById('pooVal').textContent) === '$0.00',
-      'but it still follows the USD/CAD switch');
+    check((await poo()).every(t => t === '$0.00'), 'but they still follow the USD/CAD switch');
     check(await V.page.evaluate(() => document.getElementById('heroValue').textContent) !== hero0,
       'the switch really was thrown', hero0);
     await V.page.evaluate(() => { state.ccy = 'CAD'; render() });
 
-    // Other still hides itself when nothing is in it, leaving three
-    await V.page.evaluate(() => {
-      state.holdings = state.holdings.filter(h => h.acct !== 'Other');
-      state.cash.Other = 0; persist(); render();
-    });
-    await V.page.waitForTimeout(250);
-    v = await look();
-    check(!v.ids.includes('otherCard') && v.ids.includes('pooCard'),
-      'an unused Other still hides itself, and the placeholder stays', JSON.stringify(v.ids));
-
-    for (const w of [1024, 560, 390]) {
+    for (const w of [1024, 560, 390, 360]) {
       await V.page.setViewportSize({ width: w, height: 1100 });
       await V.page.waitForTimeout(250);
       const r = await look();
-      check(r.over === 0 && new Set(r.widths).size === 1,
-        `${w}px: still even, still no overflow`, JSON.stringify(r.widths));
+      check(r.over === 0 && r.cols === 2 && r.widths === 1,
+        `${w}px: still two even columns, no overflow`, JSON.stringify(r));
     }
     await V.page.setViewportSize({ width: 1360, height: 1000 });
-    check(V.errs.length === 0, 'no page errors from the account cards', V.errs.join(' | '));
+    check(V.errs.length === 0, 'no page errors from the account grid', V.errs.join(' | '));
     await V.ctx.close();
   }
 
@@ -2203,7 +2205,7 @@ const section = t => console.log(`\n── ${t} ──`);
        at 26px is 176px: it ran past the card's edge. The owner's balances go
        up to six figures, so the widest real one is C$999,999.99. */
     const B = await open(browser, url, SEED);
-    const fit = () => B.page.evaluate(() => ['tfsaVal', 'fhsaVal', 'otherVal', 'pooVal'].map(id => {
+    const fit = () => B.page.evaluate(() => ['totVal', 'tfsaVal', 'fhsaVal', 'pooVal'].map(id => {
       const e = document.getElementById(id); if (!e.offsetParent) return null;
       const card = e.closest('.stat'), c = card.getBoundingClientRect();
       const g = document.createRange(); g.selectNodeContents(e); const ink = g.getBoundingClientRect();
@@ -2211,8 +2213,9 @@ const section = t => console.log(`\n── ${t} ──`);
         over: ink.right - (c.right - parseFloat(getComputedStyle(card).paddingRight)) };
     }).filter(Boolean));
     const set = big => B.page.evaluate(big => { state.ccy = 'CAD'; state.holdings = [];
-      state.cash = big ? { TFSA: 999999.99 / state.fx, FHSA: 834390.40 / state.fx, Other: 730000 / state.fx }
-                       : { TFSA: 2500 / state.fx, FHSA: 1200 / state.fx, Other: 340 / state.fx };
+      /* Total adds the accounts, so Other stays 0 to keep it at six figures */
+      state.cash = big ? cash3({ TFSA: 500000 / state.fx, FHSA: 499999.99 / state.fx })
+                       : cash3({ TFSA: 2500 / state.fx, FHSA: 1200 / state.fx, Other: 340 / state.fx });
       render(); applyView('dash') }, big);
 
     await set(true);
@@ -2226,15 +2229,15 @@ const section = t => console.log(`\n── ${t} ──`);
         `${w}px: ...all at one size, not four`, f.map(x => x.size).join(' / '));
     }
     /* Shrinking is a last resort: where the figures fit, they keep the full
-       26px, and a phone (full-width cards) never shrinks them. */
+       22px, and a phone never shrinks them. */
     await B.page.setViewportSize({ width: 390, height: 900 }); await B.page.waitForTimeout(300);
     const phone = await fit();
-    check(phone.every(x => x.size === 26), '390px: a six-figure balance keeps its full size on a phone',
+    check(phone.every(x => x.size === 22), '390px: a six-figure balance keeps its full size on a phone',
       phone.map(x => x.size).join(' / '));
     await set(false);
     await B.page.setViewportSize({ width: 1440, height: 900 }); await B.page.waitForTimeout(350);
     const small = await fit();
-    check(small.every(x => x.size === 26 && x.over <= 0),
+    check(small.every(x => x.size === 22 && x.over <= 0),
       '1440px: a small balance is not shrunk, and grows back after a big one', small.map(x => x.size).join(' / '));
     check(B.errs.length === 0, 'no page errors', B.errs.join(' | '));
     await B.ctx.close();

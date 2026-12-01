@@ -2452,6 +2452,15 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Accounts step 3: the ABI | POO grid** (2026-12-01). `#statRow` is now `.acctbox`: an ABI | POO
+  heading over `.acct-grid`, two columns and a row per switched-on account -- Total (`totVal`, every
+  account incl. Other, whatever the filter), TFSA, FHSA (`.fhsa-only`), RRSP (`rrspVal`,
+  `.rrsp-only`). Each tile is labelled by its coloured tag alone (the owner asked for one label, not
+  two). POO's column (`pooVal`, `pooTVal`, `pooFVal`, `pooRVal`) is a $0 placeholder that follows
+  the currency switch; nothing writes to it. Other has no tile (counted in Total). Tiles are one size
+  (22px figures, label row fixed at 22px so tag and "Total" rows match), 6px gaps, one rounded
+  outline, no hover lift. `STAT_NUMS` lists all eight for `statFit()`. The old Other card is gone.
+  `test-ui.js` "account grid" and "balances fit" sections rewritten.
 - **Accounts step 2: the Dashboard panels** (2026-12-01). `DASH_RIGHT` puts Add a position above
   Available balance (owner's choice). Available balance gains an RRSP cash row (`#cashR`) between FHSA
   and Other; `#cashAcct`, `#fAcct` and `#impAcct` gain an RRSP option; `#acctSeg` gains an RRSP button

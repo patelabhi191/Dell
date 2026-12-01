@@ -776,6 +776,19 @@ body.rrsp-off .rrsp-only, body.fhsa-off .fhsa-only{display:none!important}
    thing rather than simply the third account. With a fourth card alongside it
    the row is a plain 2x2 and every account is the same shape. */
 .statrow .stat{min-width:0}
+/* The account grid: ABI | POO, a row per switched-on account. Small gaps and
+   one rounded outline so the eight tiles read as a single unit; each tile is
+   labelled by its coloured account tag alone. */
+.acct-heads{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 6px}
+.acct-heads span{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--text-dim);text-align:center}
+.acct-wrap{border-radius:var(--radius);overflow:hidden}
+.acct-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.acct-grid .panel.stat{border-radius:8px;margin:0;padding:14px 16px;min-width:0}
+.acct-grid .panel.stat:hover{transform:none}
+.acct-grid .stat .label{display:flex;align-items:center;height:22px}
+.acct-grid .stat .label .acct-tag{margin:0;font-size:10.5px;padding:3px 9px}
+.acct-grid .stat .num{font-size:22px;margin-top:6px}
+.acct-grid .stat.ph .num{color:var(--text-dim)}
 
 /* ---------- Cash panel ---------- */
 .cash{padding:22px}
@@ -3763,30 +3776,21 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
 
     <!-- RIGHT COLUMN -->
     <div class="col">
-      <div class="statrow" id="statRow">
-        <section class="panel stat">
-          <div class="label">TFSA value</div>
-          <div class="num" id="tfsaVal">$0.00</div>
-          <div class="foot" id="tfsaCash">Cash $0.00</div>
-        </section>
-        <section class="panel stat">
-          <div class="label">FHSA value</div>
-          <div class="num" id="fhsaVal">$0.00</div>
-          <div class="foot" id="fhsaCash">Cash $0.00</div>
-        </section>
-        <section class="panel stat" id="otherCard" style="display:none">
-          <div class="label">Other value</div>
-          <div class="num" id="otherVal">$0.00</div>
-          <div class="foot" id="otherCash">Cash $0.00</div>
-        </section>
-        <!-- A placeholder, deliberately. It is not an account: nothing writes to
-             it, it is in no total, and the account filter does not know about it.
-             It reads zero until there is something real behind it. -->
-        <section class="panel stat" id="pooCard">
-          <div class="label">POO&rsquo;s WS value</div>
-          <div class="num" id="pooVal">$0.00</div>
-          <div class="foot" id="pooCash">Cash $0.00</div>
-        </section>
+      <!-- ABI on the left, POO on the right; a row per account (owner, 2026-12-01).
+           POO's column is a placeholder at $0 until positions and cash record
+           whose they are -- nothing writes to it and it is in no total. -->
+      <div class="acctbox" id="statRow">
+        <div class="acct-heads"><span>ABI</span><span>POO</span></div>
+        <div class="acct-wrap"><div class="acct-grid">
+          <section class="panel stat tot"><div class="label"><span>Total</span></div><div class="num" id="totVal">$0.00</div><div class="foot" id="totFoot">All accounts</div></section>
+          <section class="panel stat tot ph"><div class="label"><span>Total</span></div><div class="num" id="pooVal">$0.00</div><div class="foot" id="pooCash">All accounts</div></section>
+          <section class="panel stat"><div class="label"><span class="acct-tag tag-tfsa">TFSA</span></div><div class="num" id="tfsaVal">$0.00</div><div class="foot" id="tfsaCash">Cash $0.00</div></section>
+          <section class="panel stat ph"><div class="label"><span class="acct-tag tag-tfsa">TFSA</span></div><div class="num" id="pooTVal">$0.00</div><div class="foot" id="pooTCash">Cash $0.00</div></section>
+          <section class="panel stat fhsa-only"><div class="label"><span class="acct-tag tag-fhsa">FHSA</span></div><div class="num" id="fhsaVal">$0.00</div><div class="foot" id="fhsaCash">Cash $0.00</div></section>
+          <section class="panel stat fhsa-only ph"><div class="label"><span class="acct-tag tag-fhsa">FHSA</span></div><div class="num" id="pooFVal">$0.00</div><div class="foot" id="pooFCash">Cash $0.00</div></section>
+          <section class="panel stat rrsp-only"><div class="label"><span class="acct-tag tag-rrsp">RRSP</span></div><div class="num" id="rrspVal">$0.00</div><div class="foot" id="rrspCash">Cash $0.00</div></section>
+          <section class="panel stat rrsp-only ph"><div class="label"><span class="acct-tag tag-rrsp">RRSP</span></div><div class="num" id="pooRVal">$0.00</div><div class="foot" id="pooRCash">Cash $0.00</div></section>
+        </div></div>
       </div>
 
       <section class="panel cash" id="cashCard">
@@ -5134,7 +5138,7 @@ function cashInScope(){
    changes while they fit; a phone, where each card is the full width, never
    shrinks them at all. Measured with the inline size cleared, so it can grow
    back when the balance or the window allows. */
-const STAT_NUMS=['tfsaVal','fhsaVal','otherVal','pooVal'];
+const STAT_NUMS=['totVal','pooVal','tfsaVal','pooTVal','fhsaVal','pooFVal','rrspVal','pooRVal'];
 function statFit(){
   const els=STAT_NUMS.map(id=>$(id)).filter(Boolean);
   els.forEach(e=>{ e.style.fontSize='' });
@@ -5171,15 +5175,16 @@ function render(){
   $('cashF').textContent=fmt(state.cash.FHSA);
   $('cashO').textContent=fmt(state.cash.Other);
   $('cashR').textContent=fmt(state.cash.RRSP);
-  const ot=state.holdings.filter(h=>h.acct==='Other');
-  const otherUsed=ot.length>0||state.cash.Other>0.005;
-  $('otherCard').style.display=otherUsed?'block':'none';
-  $('otherVal').textContent=fmt(marketVal(ot)+state.cash.Other);
-  $('otherCash').textContent='Cash '+fmt(state.cash.Other);
-  /* Zero, but formatted the same way as the rest -- so it follows the USD/CAD
-     switch and reads C$0.00 beside the others rather than a bare 0. */
-  $('pooVal').textContent=fmt(0);
-  $('pooCash').textContent='Cash '+fmt(0);
+  /* ABI's Total is every account, Other included, whatever the filter says:
+     the grid is the whole picture, the hero above it is the filtered one. */
+  const rr=state.holdings.filter(h=>h.acct==='RRSP');
+  $('totVal').textContent=fmt(marketVal(state.holdings)+cashAll());
+  $('rrspVal').textContent=fmt(marketVal(rr)+state.cash.RRSP);
+  $('rrspCash').textContent='Cash '+fmt(state.cash.RRSP);
+  /* POO: zero, but formatted the same way as the rest -- so it follows the
+     USD/CAD switch and reads C$0.00 beside the others rather than a bare 0. */
+  ['pooVal','pooTVal','pooFVal','pooRVal'].forEach(id=>{ $(id).textContent=fmt(0) });
+  ['pooTCash','pooFCash','pooRCash'].forEach(id=>{ $(id).textContent='Cash '+fmt(0) });
   statFit();
 
   // table
