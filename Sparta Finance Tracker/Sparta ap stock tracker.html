@@ -776,10 +776,13 @@ body.rrsp-off .rrsp-only, body.fhsa-off .fhsa-only{display:none!important}
    thing rather than simply the third account. With a fourth card alongside it
    the row is a plain 2x2 and every account is the same shape. */
 .statrow .stat{min-width:0}
-/* The account grid: ABI | POO, a row per switched-on account. Small gaps so the
-   tiles read as one unit; each tile is a full glass card -- the panel radius on
-   all four corners and the same hover lift as every other card (owner,
-   2026-12-01). Each is labelled by its coloured account tag alone. */
+/* The account grid: ABI | POO, a row per switched-on account. Small gaps and
+   small inner corners so the tiles read as ONE block; only the block's four
+   outer corners carry the panel radius. Those are drawn by the corner tiles
+   themselves (.tl/.tr/.bl/.br, set in render() because which row is the bottom
+   depends on the account switches), never by clipping a wrapper -- a clipped
+   corner lost its border and glass, which is what the owner spotted
+   (2026-12-01). Each tile is labelled by its coloured account tag alone. */
 .acct-heads{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 6px}
 .acct-heads span{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--text-dim);text-align:center}
 /* ABI and POO in the colours the Contributions tab gives them: ABI's teal-to-sky,
@@ -790,7 +793,12 @@ body.rrsp-off .rrsp-only, body.fhsa-off .fhsa-only{display:none!important}
 .acct-heads span:last-child{background-image:linear-gradient(135deg,var(--violet),#F0ABFC)}
 .acct-wrap{}
 .acct-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.acct-grid .panel.stat{border-radius:var(--radius);margin:0;padding:14px 16px;min-width:0}
+.acct-grid .panel.stat{border-radius:8px;margin:0;padding:14px 16px;min-width:0}
+.acct-grid .panel.stat:hover{transform:none}
+.acct-grid .stat.tl{border-top-left-radius:var(--radius)}
+.acct-grid .stat.tr{border-top-right-radius:var(--radius)}
+.acct-grid .stat.bl{border-bottom-left-radius:var(--radius)}
+.acct-grid .stat.br{border-bottom-right-radius:var(--radius)}
 .acct-grid .stat .label{display:flex;align-items:center;height:22px}
 .acct-grid .stat .label .acct-tag{margin:0;font-size:10.5px;padding:3px 9px}
 .acct-grid .stat .num{font-size:22px;margin-top:6px}
@@ -5203,6 +5211,16 @@ function acctApply(){
   });
   if(typeof acctSegPaint==='function' && $('acctSeg')) acctSegPaint();
 }
+/* the four outer corners of the account grid: first and last visible row */
+function acctCorners(){
+  const g=document.querySelector('#statRow .acct-grid'); if(!g) return;
+  const t=[...g.children];
+  t.forEach(e=>e.classList.remove('tl','tr','bl','br'));
+  const v=t.filter(e=>getComputedStyle(e).display!=='none');
+  if(v.length<2) return;
+  v[0].classList.add('tl'); v[1].classList.add('tr');
+  v[v.length-2].classList.add('bl'); v[v.length-1].classList.add('br');
+}
 function acctSegPaint(){
   $('acctSeg').querySelectorAll('button').forEach(x=>{
     const a=x.dataset.acct;
@@ -5271,6 +5289,7 @@ function render(){
      USD/CAD switch and reads C$0.00 beside the others rather than a bare 0. */
   ['pooVal','pooTVal','pooFVal','pooRVal'].forEach(id=>{ $(id).textContent=fmt(0) });
   ['pooTCash','pooFCash','pooRCash'].forEach(id=>{ $(id).textContent='Cash '+fmt(0) });
+  acctCorners();
   statFit();
 
   // table

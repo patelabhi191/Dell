@@ -2452,6 +2452,13 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Account grid: one block, outer corners drawn by the tiles** (2026-12-01). The owner preferred the
+  first look (8px tiles, 6px gaps, one block) and marked only its four outer corners as wrong: the
+  wrapper clipped them at 22px while the tiles stayed 8px, so border and glass did not follow the
+  curve. Tiles are back to 8px with no hover lift, and `acctCorners()` (called from `render()`) gives
+  the first and last visible rows `.tl/.tr/.bl/.br`, which set `--radius` on that tile's own outer
+  corner; nothing clips. Supersedes the full-radius-per-tile entry below. Pinned in `test-ui.js` for
+  RRSP off, RRSP on and FHSA off.
 - **ABI / POO grid headings in their colours** (2026-12-01). Owner: ABI and POO in the colours the
   Contributions tab assigns them. `.acct-heads` spans are gradient text -- ABI teal→sky
   (`--teal`→`#7DD3FC`), POO violet→pink (`--violet`→`#F0ABFC`), as `.seg button.active` / `.poo`.

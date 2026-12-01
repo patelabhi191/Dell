@@ -1024,21 +1024,27 @@ const section = t => console.log(`\n── ${t} ──`);
       'RRSP off (the default): Total, TFSA, FHSA for each -- a 2 x 3', v.tags.join(','));
     check(v.cols === 2 && v.widths === 1 && v.heights === 1 && v.over === 0,
       'two columns, every tile the same size, no overflow', JSON.stringify(v));
-    /* every tile a full glass card: the panel radius on all four corners, not
-       clipped by a wrapper, and the same hover lift as the other cards */
-    const glass = await V.page.evaluate(() => {
-      const t = [...document.querySelectorAll('#statRow .acct-grid > .stat')].filter(e => e.offsetParent);
-      const r = getComputedStyle(document.documentElement).getPropertyValue('--radius').trim();
-      const wrap = getComputedStyle(document.querySelector('#statRow .acct-wrap')).overflow;
-      return { r, radii: [...new Set(t.flatMap(e => { const c = getComputedStyle(e);
-        return [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomLeftRadius, c.borderBottomRightRadius] }))], wrap };
+    /* ONE block: small inner corners; only the block's four outer corners carry
+       the panel radius, drawn by the corner tiles themselves (a wrapper that
+       clipped them lost the border and glass there). Checked for every shape the
+       account switches give the grid. */
+    const corners = () => V.page.evaluate(() => {
+      const R = getComputedStyle(document.documentElement).getPropertyValue('--radius').trim();
+      const t = [...document.querySelectorAll('#statRow .acct-grid > .stat')].filter(e => getComputedStyle(e).display !== 'none');
+      const n = t.length, bad = [];
+      t.forEach((e, i) => { const c = getComputedStyle(e);
+        const want = [i === 0 ? R : '8px', i === 1 ? R : '8px', i === n - 1 ? R : '8px', i === n - 2 ? R : '8px'];
+        const got = [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius];
+        if (got.join() !== want.join()) bad.push(i + ':' + got.join('/')) });
+      return { n, bad, wrap: getComputedStyle(document.querySelector('#statRow .acct-wrap')).overflow };
     });
-    check(glass.radii.length === 1 && glass.radii[0] === glass.r && glass.wrap === 'visible',
-      'every tile has the panel radius on all four corners, unclipped', JSON.stringify(glass));
-    const tile = await V.page.$('#statRow .acct-grid > .stat');
-    const y0 = (await tile.boundingBox()).y; await tile.hover(); await V.page.waitForTimeout(450);
-    const y1 = (await tile.boundingBox()).y; await V.page.mouse.move(0, 0); await V.page.waitForTimeout(450);
-    check(y0 - y1 >= 2, 'and lifts on hover like every other card', `${y0} -> ${y1}`);
+    for (const [label, on] of [['RRSP off', { FHSA: true, RRSP: false }], ['RRSP on', { FHSA: true, RRSP: true }], ['FHSA off', { FHSA: false, RRSP: false }]]) {
+      await V.page.evaluate(on => { state.acctOn = on; acctApply(); render() }, on);
+      const c = await corners();
+      check(c.bad.length === 0 && c.wrap === 'visible',
+        `${label}: only the block's four outer corners are rounded, drawn by the tiles, not clipped`, JSON.stringify(c));
+    }
+    await V.page.evaluate(() => { state.acctOn = { FHSA: true, RRSP: false }; acctApply(); render() });
     await V.page.evaluate(() => { state.acctOn.RRSP = true; acctApply(); render() });
     v = await look();
     check(v.n === 8 && v.tags.slice(6).join(',') === 'RRSP,RRSP' && v.heights === 1,
