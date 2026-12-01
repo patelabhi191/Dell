@@ -205,6 +205,63 @@ const section = t => console.log(`\n── ${t} ──`);
     await O.ctx.close();
   }
 
+  /* ── 4. Contributions and Archives ───────────────────────────────────── */
+  section('4. RRSP on Contributions (no link to the Dashboard) and in Archives');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 1440, height: 1100 }); await p.waitForTimeout(300);
+    await p.evaluate(() => applyView('contrib')); await p.waitForTimeout(250);
+    const vis = sel => p.evaluate(s => { const e = document.querySelector(s); return !!(e && e.offsetParent) }, sel);
+    check(!(await vis('#cRrspAmt')), '4: RRSP off -- no RRSP card');
+    const bars0 = await p.evaluate(() => document.querySelectorAll('#cChart rect.bar[data-acct="RRSP"]').length);
+    check(bars0 === 0, '4: ...and no RRSP bars');
+    await p.evaluate(() => { state.acctOn.RRSP = true; acctApply(); render() }); await p.waitForTimeout(200);
+    check(await vis('#cRrspAmt'), '4: RRSP on -- the RRSP card shows');
+    const cards = await p.evaluate(() => { const v = [...document.querySelectorAll('.statrow.cstat > section')].filter(e => e.offsetParent);
+      return { n: v.length, rows: new Set(v.map(e => Math.round(e.getBoundingClientRect().top))).size } });
+    check(cards.n === 3 && cards.rows === 1, '4: TFSA, FHSA and RRSP cards share one row', JSON.stringify(cards));
+    check(/No limit set/.test(await p.evaluate(() => document.getElementById('cRrspRoom').textContent)), '4: RRSP has no default limit -- it says so');
+    const cash0 = await p.evaluate(() => JSON.stringify(state.cash));
+    await p.fill('#limR', '12000'); await p.dispatchEvent('#limR', 'change');
+    await p.fill('#depAmtR', '2000'); await p.click('#depBtnR'); await p.waitForTimeout(200);
+    await p.selectOption('#depWhoR', 'POO'); await p.fill('#depAmtR', '500'); await p.click('#depBtnR'); await p.waitForTimeout(200);
+    const c = await p.evaluate(() => ({ amt: document.getElementById('cRrspAmt').textContent, room: document.getElementById('cRrspRoom').textContent,
+      abi: contributedBy('RRSP', state.cYear, 'ABI'), poo: contributedBy('RRSP', state.cYear, 'POO'), cash: JSON.stringify(state.cash),
+      bars: document.querySelectorAll('#cChart rect.bar[data-acct="RRSP"]').length,
+      log: [...document.querySelectorAll('#cbody .tag-rrsp')].length, sum: document.getElementById('cContribSummary').textContent }));
+    check(c.amt === 'C$2,500.00' && /C\$9,500\.00 room left of C\$12,000\.00/.test(c.room), '4: deposits add up against the limit you set', c.amt + ' / ' + c.room);
+    check(c.abi === 2000 && c.poo === 500, '4: each deposit is filed under its contributor', JSON.stringify([c.abi, c.poo]));
+    check(c.cash === cash0, '4: an RRSP deposit does NOT touch Dashboard cash', c.cash);
+    check(c.bars >= 1 && c.log === 2, '4: RRSP bars in the chart and orange tags in the log', JSON.stringify([c.bars, c.log]));
+    check(/ABI C\$/.test(c.sum), '4: the summary line counts RRSP', c.sum);
+    // FHSA off: its card goes, its deposits stay
+    await p.evaluate(() => { state.acctOn.FHSA = false; acctApply(); render() }); await p.waitForTimeout(200);
+    const f = await p.evaluate(() => [!!document.getElementById('cFhsaAmt').offsetParent, state.contribs.some(x => x.acct === 'FHSA'),
+      document.querySelectorAll('#cChart rect.bar[data-acct="FHSA"]').length]);
+    check(!f[0] && f[1] && f[2] >= 1, '4: FHSA off -- its entry card hides, its deposits and bars stay', JSON.stringify(f));
+    // Archives
+    const a = await p.evaluate(() => { const r = arcSnapshot(state.cYear);
+      const d = arcDummyRec(2019); d.id = 'r3'; d.contrib = { abiT: 1, abiF: 2, pooT: 3, pooF: 4, abiR: 500, pooR: 0 };
+      const two = arcContribLine({ abiT: 1, abiF: 2, pooT: 3, pooF: 4 });
+      return { R: [r.contrib.abiR, r.contrib.pooR], three: arcContribLine(d.contrib), two } });
+    check(a.R[0] === 2000 && a.R[1] === 500, '4: a sealed year keeps each person\'s RRSP', JSON.stringify(a.R));
+    check(/RRSP/.test(a.three) && !/RRSP/.test(a.two), '4: Archives shows an RRSP column only in a year with RRSP money', a.two.length + '');
+    check(O.errs.length === 0, '4: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+  /* the three-account line fits a phone by dropping RRSP under TFSA */
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 360, height: 800 }); await p.waitForTimeout(250);
+    const r = await p.evaluate(() => { applyView('archive'); state.archives = []; const d = arcDummyRec(2019); d.id = 'x';
+      d.contrib = { abiT: 7000, abiF: 16000, pooT: 0, pooF: 8000, abiR: 31560, pooR: 0 };
+      state.archives.push(d); normalizeArchives(); arcOpen.add('x'); renderArchives();
+      const l = document.querySelector('.ay-contrib .l'), x = s => Math.round(l.querySelector(s).getBoundingClientRect().left);
+      return { sw: l.scrollWidth, cw: l.clientWidth, kt: x('.kt'), kr: x('.kr') } });
+    check(r.sw <= r.cw && r.kt === r.kr, '4: 360px -- three accounts fit, RRSP lined up under TFSA', JSON.stringify(r));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nACCOUNTS: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

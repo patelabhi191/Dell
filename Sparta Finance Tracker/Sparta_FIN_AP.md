@@ -2452,6 +2452,19 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Accounts step 5: RRSP on Contributions and in Archives** (2026-12-01). A third card, "RRSP —
+  <year> contributions" (`cRrspAmt`, `depAmtR`/`depWhoR`/`depYrR`/`limR`/`depBtnR`, `.rrsp-only`),
+  using `depositContrib('RRSP')` -- independent of Dashboard cash, as the owner asked, exactly like
+  TFSA/FHSA. `defaultLimit('RRSP')` is 0 (room depends on income): the card says "No limit set" until
+  one is typed; limits live in `limitsY['RRSP-<year>']`. The FHSA card carries `.fhsa-only`; its
+  deposits, bars and log rows stay when FHSA is off. Cards share one row (`.statrow.cstat`,
+  auto-fit). The chart draws a third, orange RRSP bar per year only while RRSP is on or the window
+  holds an RRSP deposit (two bars otherwise, same offsets as before); the summary line and the log
+  (orange tag) count RRSP; the edit-deposit dialog offers RRSP. "Total contributions by year" has no
+  RRSP column, so RRSP-only years are left out of it. Archives: `arcSnapshot` stores `abiR`/`pooR`
+  (`ARC_CONTRIB`); the Contributions tile adds an RRSP column only for a year with RRSP money
+  (`.l.r3`, 13 columns), and on a phone (≤520px) each person's RRSP drops to a second line under their
+  TFSA. Pinned in `test-accounts.js` §4.
 - **Accounts step 4: the switches in Settings** (2026-12-01). Dashboard shortcuts gains **Show FHSA**
   (`#swFHSA`, ticked) and **Show RRSP** (`#swRRSP`, not) on the right of its heading, and a Base RRSP
   pair; the amount/button pairs sit on ONE row (flex, so a hidden pair leaves the row; a pair a line

@@ -997,6 +997,9 @@ footer{margin-top:34px;text-align:center;color:var(--text-faint);font-size:11.5p
 .cfill{height:100%;border-radius:999px;transition:width .6s cubic-bezier(.2,.8,.2,1);min-width:0}
 .tfill{background:linear-gradient(90deg,var(--teal),#7DD3FC);box-shadow:0 0 14px rgba(94,234,212,.5)}
 .ffill{background:linear-gradient(90deg,var(--violet),#F0ABFC);box-shadow:0 0 14px rgba(167,139,250,.5)}
+.rfill{background:linear-gradient(90deg,var(--rrsp),#FDBA74);box-shadow:0 0 14px rgba(251,146,60,.5)}
+/* Contributions: TFSA, FHSA and RRSP cards share the row, however many are on */
+.statrow.cstat{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 .cfill.over{background:linear-gradient(90deg,var(--rose),#FCA5A5);box-shadow:0 0 14px rgba(251,113,133,.5)}
 
 /* ===================== Mobile (iPhone) refinements ===================== */
@@ -1128,6 +1131,7 @@ footer{margin-top:34px;text-align:center;color:var(--text-faint);font-size:11.5p
 .lg{width:14px;height:3px;border-radius:2px;display:inline-block}
 .lg-t{background:var(--teal);box-shadow:0 0 8px rgba(94,234,212,.6)}
 .lg-f{background:var(--violet);box-shadow:0 0 8px rgba(167,139,250,.6)}
+.lg-r{background:var(--rrsp);box-shadow:0 0 8px rgba(251,146,60,.6)}
 
 /* ON A PHONE THE CHARTS WERE A PICTURE OF A CHART. Each is drawn in a fixed
    1100- or 700-unit viewBox and scaled to the card, so at 390px the whole
@@ -2300,6 +2304,16 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .ay-contrib .l .ar{color:var(--sk-dim);padding:0 2px}
 .ay-contrib .l .kt{color:var(--teal);font-weight:600}
 .ay-contrib .l .kf{color:var(--violet);font-weight:600}
+.ay-contrib .l .kr{color:var(--rrsp);font-weight:600}
+.ay-contrib .l.r3{grid-template-columns:repeat(13,auto)}
+/* three accounts do not fit a phone on one line: each person's RRSP figure
+   drops to a second line under their TFSA, still on the shared columns */
+@media (max-width:520px){
+  .ay-contrib .l.r3{grid-template-columns:repeat(9,auto)}
+  .ay-contrib .l.r3 .sep.s2{display:none}
+  .ay-contrib .l.r3 .kr{grid-column:3}
+  .ay-contrib .l.r3 .w{grid-column:1}
+}
 .ay-contrib .l .d{margin-left:1px;margin-right:-3px}
 .ay-contrib .l .v{text-align:right}
 /* a hairline between the two accounts rather than a typed | */
@@ -4012,6 +4026,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <span style="display:flex;gap:14px;font-weight:500;font-size:11.5px;align-items:center">
           <span style="display:flex;align-items:center;gap:6px"><i class="lg lg-t"></i>TFSA</span>
           <span style="display:flex;align-items:center;gap:6px"><i class="lg lg-f"></i>FHSA</span>
+          <span class="rrsp-only" style="display:flex;align-items:center;gap:6px"><i class="lg lg-r"></i>RRSP</span>
         </span>
       </h3>
       <div id="cContribSummary" class="note" style="margin:-4px 0 10px"></div>
@@ -4021,7 +4036,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <div id="cChartEmpty" class="empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">Log a deposit to see your yearly contribution trend.</div>
       </div>
     </section>
-    <div class="statrow" style="margin-bottom:20px">
+    <div class="statrow cstat" style="margin-bottom:20px">
       <section class="panel cash">
         <!-- The phrase is ONE flex item. The h3 is display:flex with space-between, so
              bare text either side of the year span became three items and the
@@ -4054,7 +4069,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
           </div>
         </div>
       </section>
-      <section class="panel cash">
+      <section class="panel cash fhsa-only">
         <h3><span>FHSA — <span id="yrF"></span> contributions</span> <span class="acct-tag tag-fhsa">FHSA</span></h3>
         <div class="hero" style="padding:6px 0 14px">
           <div class="value" style="font-size:34px" id="cFhsaAmt">$0.00</div>
@@ -4080,6 +4095,35 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
           </div>
           <div class="full" style="display:flex;align-items:flex-end">
             <button class="btn primary" id="depBtnF" style="width:100%">Add money</button>
+          </div>
+        </div>
+      </section>
+      <section class="panel cash rrsp-only">
+        <h3><span>RRSP — <span id="yrR"></span> contributions</span> <span class="acct-tag tag-rrsp">RRSP</span></h3>
+        <div class="hero" style="padding:6px 0 14px">
+          <div class="value" style="font-size:34px" id="cRrspAmt">$0.00</div>
+          <div class="delta"><span class="sub" id="cRrspRoom">no limit set</span></div>
+        </div>
+        <div class="cbar"><div class="cfill rfill" id="cRrspBar"></div></div>
+        <div class="cashform" style="margin-top:12px">
+          <div>
+            <label for="depAmtR">Amount (C$)</label>
+            <input id="depAmtR" type="number" min="0" step="0.01" placeholder="1,000.00">
+          </div>
+          <div>
+            <label for="depWhoR">Contributor</label>
+            <select id="depWhoR"><option>ABI</option><option>POO</option></select>
+          </div>
+          <div>
+            <label for="depYrR">Year</label>
+            <select id="depYrR"></select>
+          </div>
+          <div>
+            <label for="limR">Annual limit (C$)</label>
+            <input id="limR" type="number" min="0" step="1">
+          </div>
+          <div class="full" style="display:flex;align-items:flex-end">
+            <button class="btn primary" id="depBtnR" style="width:100%">Add money</button>
           </div>
         </div>
       </section>
@@ -4593,7 +4637,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
       </div>
       <div>
         <label for="cedAcct">Account</label>
-        <select id="cedAcct"><option>TFSA</option><option>FHSA</option></select>
+        <select id="cedAcct"><option>TFSA</option><option>FHSA</option><option class="rrsp-only">RRSP</option></select>
       </div>
       <div>
         <label for="cedWho">Contributor</label>
@@ -5322,6 +5366,8 @@ const nowYear=()=>new Date().getFullYear();      // always fresh, never trust a 
 const TFSA_LIMITS={2009:5000,2010:5000,2011:5000,2012:5000,2013:5500,2014:5500,2015:10000,
   2016:5500,2017:5500,2018:5500,2019:6000,2020:6000,2021:6000,2022:6000,2023:6500,2024:7000,2025:7000,2026:7000};
 function defaultLimit(acct,y){
+  // RRSP room depends on income, so there is no default: the owner types theirs in
+  if(acct==='RRSP') return 0;
   if(acct==='TFSA'){
     if(TFSA_LIMITS[y]!=null) return TFSA_LIMITS[y];
     // future years aren't announced until CRA indexes them — carry the latest known figure
@@ -5418,8 +5464,9 @@ function yearOptions(acct){
 function renderContribs(){
  try{
   const vy=state.cYear;
-  $('yrT').textContent=vy; $('yrF').textContent=vy;
-  [['TFSA','cTfsaAmt','cTfsaRoom','cTfsaBar','limT'],['FHSA','cFhsaAmt','cFhsaRoom','cFhsaBar','limF']].forEach(([a,amtId,roomId,barId,limId])=>{
+  $('yrT').textContent=vy; $('yrF').textContent=vy; $('yrR').textContent=vy;
+  [['TFSA','cTfsaAmt','cTfsaRoom','cTfsaBar','limT'],['FHSA','cFhsaAmt','cFhsaRoom','cFhsaBar','limF'],
+   ['RRSP','cRrspAmt','cRrspRoom','cRrspBar','limR']].forEach(([a,amtId,roomId,barId,limId])=>{
     const cad=contributed(a,vy);              // already CAD
     const lim=limitFor(a,vy);
     const pct=lim>0?Math.min(cad/lim*100,100):0;
@@ -5427,6 +5474,12 @@ function renderContribs(){
     $(amtId).textContent=fmtCADterm(cad);
     if(a==='FHSA'&&vy<2023){
       $(roomId).textContent='FHSA did not exist in '+vy+' (introduced April 2023)';
+    } else if(a==='RRSP'&&!(lim>0)){
+      $(roomId).textContent='No limit set \u2014 type your RRSP room in Annual limit';
+    } else if(a==='RRSP'){
+      $(roomId).textContent=(room>=-0.005
+        ? fmtCADterm(Math.max(room,0))+' room left of '+fmtCADterm(lim)+' limit'
+        : 'Over your limit by '+fmtCADterm(-room));
     } else {
       $(roomId).textContent=(room>=-0.005
         ? fmtCADterm(Math.max(room,0))+' room left of '+fmtCADterm(lim)+' limit'
@@ -5471,7 +5524,7 @@ function renderContribs(){
     if(cur) tr.style.background='rgba(255,255,255,.035)';
     tr.innerHTML=`<td style="text-align:left"><span class="sym" style="font-size:13px">${c.y}</span></td>
       <td>${c.backfill?'yearly entry':dte.toLocaleDateString('en-CA')}</td>
-      <td><span class="acct-tag ${c.acct==='TFSA'?'tag-tfsa':c.acct==='FHSA'?'tag-fhsa':'tag-other'}" style="margin:0">${arcEsc(c.acct||'\u2014')}</span></td>
+      <td><span class="acct-tag ${c.acct==='TFSA'?'tag-tfsa':c.acct==='FHSA'?'tag-fhsa':c.acct==='RRSP'?'tag-rrsp':'tag-other'}" style="margin:0">${arcEsc(c.acct||'\u2014')}</span></td>
       <td><span class="acct-tag ${c.who==='POO'?'tag-fhsa':'tag-tfsa'}" style="margin:0">${c.who||'ABI'}</span></td>
       <td>${fmtCADterm(c.amt)}</td>
       <td style="white-space:nowrap"><button class="yf-edit" title="Edit entry" data-cedit="${c.id}">\u270e</button><button class="rm" title="Remove entry" data-cid="${c.id}">\u2715</button></td>`;
@@ -5503,7 +5556,9 @@ function renderContribs(){
 }
 function renderYearly(){
   const tb=$('ybody'); tb.innerHTML='';
-  const years=[...new Set(state.contribs.map(c=>c.y))].sort((a,b)=>b-a);
+  // TFSA and FHSA only: this table has no RRSP column, so a year holding nothing
+  // but RRSP deposits would read as a row of $0s
+  const years=[...new Set(state.contribs.filter(c=>c.acct!=='RRSP').map(c=>c.y))].sort((a,b)=>b-a);
   // saved rows — read only
   years.forEach(y=>{
     const tA=contributedBy('TFSA',y,'ABI'), tP=contributedBy('TFSA',y,'POO');
@@ -5584,9 +5639,8 @@ function saveYearly(){
 
 function depositContrib(acct){
   markUserEdit();
-  const amtEl=$(acct==='TFSA'?'depAmtT':'depAmtF');
-  const yrEl=$(acct==='TFSA'?'depYrT':'depYrF');
-  const whoEl=$(acct==='TFSA'?'depWhoT':'depWhoF');
+  const k={TFSA:'T',FHSA:'F',RRSP:'R'}[acct];
+  const amtEl=$('depAmt'+k), yrEl=$('depYr'+k), whoEl=$('depWho'+k);
   const amt=parseFloat(amtEl.value);        // CAD as typed - contributions are CAD-only
   if(!(amt>0)){ toast('Enter an amount'); return }
   const y=parseInt(yrEl.value,10)||state.cYear;
@@ -5692,7 +5746,7 @@ function arcUnbury(year){
    percentage already makes when `start <= 0`: a guarded figure the pencil can
    correct beats a figure that reads as broken and cannot be. */
 const ARC_STATS=['start','end','invested','moved','saved','offPaper','growth'];
-const ARC_CONTRIB=['abiT','abiF','pooT','pooF'];
+const ARC_CONTRIB=['abiT','abiF','pooT','pooF','abiR','pooR'];
 // Twelve finite numbers, whatever arrived. arcBars SPREADS these, and spreading
 // undefined throws rather than returning nothing, so the length matters as much
 // as the type: a short array would silently shorten the bar row.
@@ -5840,7 +5894,8 @@ function arcSnapshot(year){
       exp:cat('expense'), inc:cat('income'),
       mInc, mExp, mIncWho, mExpWho,
       contrib:{ abiT:cb('TFSA','ABI'), abiF:cb('FHSA','ABI'),
-                pooT:cb('TFSA','POO'), pooF:cb('FHSA','POO') },
+                pooT:cb('TFSA','POO'), pooF:cb('FHSA','POO'),
+                abiR:cb('RRSP','ABI'), pooR:cb('RRSP','POO') },
       highlights: hl,
       /* meMonthlyByCat compares key.slice(0,4) against this, so it must be a
          STRING -- a numeric year matches nothing and the grid comes back empty. */
@@ -6030,18 +6085,24 @@ function arcContribLine(c){
      with no registered-account contributions rendered a full pane reading "ABI
      put $0 into TFSA and $0 into FHSA." arcMeIncLine, ten lines down, already
      suppresses its own section the same way. */
-  if(!c || !(c.abiT||c.abiF||c.pooT||c.pooF)) return '';
+  if(!c || !(c.abiT||c.abiF||c.pooT||c.pooF||c.abiR||c.pooR)) return '';
   /* One grid for both people, so each column -- the $, the figure, the bar
      between the two accounts -- sits at the same place on both lines whatever
      the amounts are. Figures are right-aligned in tabular digits. */
   const n=v=>Math.abs(Math.round(+v||0)).toLocaleString('en-CA');
-  const row=(who,t,f)=>'<span class="w">'+who+'</span><span class="ar">\u2192</span>'+
+  /* RRSP is a third column only in a year that has RRSP money in it, so every
+     year before RRSP keeps the two-account line exactly as it was. */
+  const withR=arcContribHasR(c);
+  const row=(who,t,f,r)=>'<span class="w">'+who+'</span><span class="ar">\u2192</span>'+
     '<span class="kt">TFSA</span><span class="d">$</span><span class="v">'+n(t)+'</span>'+
     '<span class="sep" aria-label="and"></span>'+
-    '<span class="kf">FHSA</span><span class="d">$</span><span class="v">'+n(f)+'</span>';
+    '<span class="kf">FHSA</span><span class="d">$</span><span class="v">'+n(f)+'</span>'+
+    (withR ? '<span class="sep s2" aria-label="and"></span>'+
+      '<span class="kr">RRSP</span><span class="d">$</span><span class="v">'+n(r)+'</span>' : '');
   /* "ABHI" here by the owner's wish; the contributor key stays ABI. */
-  return row('ABHI',c.abiT,c.abiF)+row('POO',c.pooT,c.pooF);
+  return row('ABHI',c.abiT,c.abiF,c.abiR)+row('POO',c.pooT,c.pooF,c.pooR);
 }
+function arcContribHasR(c){ return !!(c && (c.abiR||c.pooR)) }
 /* Who brought in and who spent each month, for the bars' hover. A record
    sealed since this existed carries it. An older one is derived from the
    ledger rows for its year (they are never pruned) -- but a sealed card is a
@@ -6310,7 +6371,7 @@ function arcCardHTML(a){
      Life things, and asked for it to stand out a little from the points below
      it -- hence a tile rather than one more line in the list. */
   const contribBlock = contrib
-    ? '<div class="ay-contrib"><div class="h">Contributions</div><div class="l">'+contrib+'</div></div>'
+    ? '<div class="ay-contrib"><div class="h">Contributions</div><div class="l'+(arcContribHasR(a.contrib)?' r3':'')+'">'+contrib+'</div></div>'
     : '';
   const trend = open ? arcTrend(a) : null;
   const body = !open ? '' :
@@ -7520,7 +7581,7 @@ function fillYearSelects(){
     sel.innerHTML=yearOptions(acct).map(y=>`<option value="${y}">${y}</option>`).join('');
     sel.value=cur&&[...sel.options].some(o=>o.value===cur)?cur:String(state.cYear);
   };
-  mk('depYrT','TFSA'); mk('depYrF','FHSA');
+  mk('depYrT','TFSA'); mk('depYrF','FHSA'); mk('depYrR','RRSP');
   const vs=$('viewYear');
   vs.innerHTML=yearOptions('TFSA').map(y=>`<option value="${y}">${y}</option>`).join('');
   vs.value=String(state.cYear);
@@ -7557,6 +7618,7 @@ $('viewYear').onchange=()=>{
   if(state.logYear!=='ALL') state.logYear=String(state.cYear);
   $('depYrT').value=String(state.cYear);
   if([...$('depYrF').options].some(o=>o.value===String(state.cYear))) $('depYrF').value=String(state.cYear);
+  $('depYrR').value=String(state.cYear);
   render();
 };
 $('depBtnT').onclick=()=>depositContrib('TFSA');
@@ -7565,6 +7627,9 @@ $('depAmtT').addEventListener('keydown',e=>{if(e.key==='Enter')depositContrib('T
 $('depAmtF').addEventListener('keydown',e=>{if(e.key==='Enter')depositContrib('FHSA')});
 $('limT').addEventListener('change',()=>{markUserEdit();state.limitsY['TFSA-'+state.cYear]=parseFloat($('limT').value)||0;persist();render();toast('TFSA '+state.cYear+' limit updated')});
 $('limF').addEventListener('change',()=>{markUserEdit();state.limitsY['FHSA-'+state.cYear]=parseFloat($('limF').value)||0;persist();render();toast('FHSA '+state.cYear+' limit updated')});
+$('depBtnR').onclick=()=>depositContrib('RRSP');
+$('depAmtR').addEventListener('keydown',e=>{if(e.key==='Enter')depositContrib('RRSP')});
+$('limR').addEventListener('change',()=>{markUserEdit();state.limitsY['RRSP-'+state.cYear]=parseFloat($('limR').value)||0;persist();render();toast('RRSP '+state.cYear+' limit updated')});
 $('addYearBtn').onclick=()=>{
   const used=new Set([...state.contribs.map(c=>c.y), ...state.yearly.map(r=>r.y)]);
   let y=YEAR; while(used.has(y)&&y>2009) y--;
@@ -8196,7 +8261,7 @@ function renderContribChart(){
   empty.style.display='none';
   const sumEl=$('cContribSummary');
   if(sumEl){
-    const fmtY=who=>fmtCADterm(contributedBy('TFSA',state.cYear,who)+contributedBy('FHSA',state.cYear,who));
+    const fmtY=who=>fmtCADterm(contributedBy('TFSA',state.cYear,who)+contributedBy('FHSA',state.cYear,who)+contributedBy('RRSP',state.cYear,who));
     /* These figures are for the year being VIEWED, which the selector above
        can point anywhere back to 2009 -- so "This year" was a claim about the
        calendar every time it was not pointed at the calendar's year. Looking at
@@ -8237,12 +8302,20 @@ function renderContribChart(){
   const tP=state.cWho==='ALL'?xs.map(y=>contributedBy('TFSA',y,'POO')):zeros;
   const fA=state.cWho==='ALL'?xs.map(y=>contributedBy('FHSA',y,'ABI')):soloF;
   const fP=state.cWho==='ALL'?xs.map(y=>contributedBy('FHSA',y,'POO')):zeros;
-  const t=xs.map((_,i)=>tA[i]+tP[i]), f=xs.map((_,i)=>fA[i]+fP[i]);
+  /* RRSP is a third bar beside each year's TFSA and FHSA, drawn only while
+     RRSP is on or the window holds an RRSP deposit -- otherwise the chart is
+     exactly the two-bar one it always was. */
+  const soloR=state.cWho==='POO'?xs.map(y=>contributedBy('RRSP',y,'POO')):xs.map(y=>contributedBy('RRSP',y,'ABI'));
+  const rA=state.cWho==='ALL'?xs.map(y=>contributedBy('RRSP',y,'ABI')):soloR;
+  const rP=state.cWho==='ALL'?xs.map(y=>contributedBy('RRSP',y,'POO')):zeros;
+  const t=xs.map((_,i)=>tA[i]+tP[i]), f=xs.map((_,i)=>fA[i]+fP[i]), rr=xs.map((_,i)=>rA[i]+rP[i]);
+  const withR=acctIsOn('RRSP') || rr.some(v=>v>0);
+  const nS=withR?3:2;
   const W=700,H=190,L=56,R=16,T=14,B=30;
-  const maxV=Math.max(...t,...f,0);
+  const maxV=Math.max(...t,...f,...(withR?rr:[]),0);
   let top=8000; while(maxV>top) top*=2;
   const plotW=W-L-R, band=plotW/xs.length;
-  const bw=Math.min(34,band*0.30);                // bar width
+  const bw=Math.min(34,band*(nS===3?0.24:0.30));  // bar width
   const gap=4;
   const py=v=>H-B-(v/top)*(H-T-B);
   const cx=i=>L+band*(i+0.5);
@@ -8252,9 +8325,11 @@ function renderContribChart(){
     grid+=`<line x1="${L}" y1="${y.toFixed(1)}" x2="${W-R}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.08)"/>`;
     ylab+=`<text x="${L-9}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="11" fill="rgba(234,240,250,.45)">C$${v>=1000?(v/1000)+'k':v}</text>`;
   });
-  const bars=(arrA,arrP,col,gradBase,name,side)=>arrA.map((a,i)=>{
+  /* k-th of nS bars round the year's centre: with two, the same -(bw+gap/2)
+     and +gap/2 offsets as before */
+  const bars=(arrA,arrP,col,gradBase,name,k)=>arrA.map((a,i)=>{
     const p=arrP[i];
-    const x=cx(i)+(side<0?-(bw+gap/2):gap/2);
+    const x=cx(i)+(k-nS/2)*(bw+gap)+gap/2;
     const yBase=py(0), yA=py(a), yTop=py(a+p);
     const hA=Math.max(yBase-yA, a>0?2:0);
     const hP=Math.max(yA-yTop, p>0?2:0);
@@ -8275,11 +8350,13 @@ function renderContribChart(){
       <linearGradient id="tBarPoo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5EEAD4" stop-opacity=".55"/><stop offset="1" stop-color="#5EEAD4" stop-opacity=".18"/></linearGradient>
       <linearGradient id="fBarAbi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A78BFA" stop-opacity=".95"/><stop offset="1" stop-color="#A78BFA" stop-opacity=".35"/></linearGradient>
       <linearGradient id="fBarPoo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A78BFA" stop-opacity=".55"/><stop offset="1" stop-color="#A78BFA" stop-opacity=".18"/></linearGradient>
+      <linearGradient id="rBarAbi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FB923C" stop-opacity=".95"/><stop offset="1" stop-color="#FB923C" stop-opacity=".35"/></linearGradient>
+      <linearGradient id="rBarPoo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FB923C" stop-opacity=".55"/><stop offset="1" stop-color="#FB923C" stop-opacity=".18"/></linearGradient>
     </defs>
     ${grid}${ylab}
     <line x1="${L}" y1="${T}" x2="${L}" y2="${H-B}" stroke="rgba(255,255,255,.14)"/>
     <line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="rgba(255,255,255,.14)"/>
-    ${bars(tA,tP,'#5EEAD4','tBar','TFSA',-1)}${bars(fA,fP,'#A78BFA','fBar','FHSA',1)}
+    ${bars(tA,tP,'#5EEAD4','tBar','TFSA',0)}${bars(fA,fP,'#A78BFA','fBar','FHSA',1)}${withR?bars(rA,rP,'#FB923C','rBar','RRSP',2):''}
     ${xlab}`;
   svg.querySelectorAll('.bar').forEach(b=>{
     const show=()=>{
