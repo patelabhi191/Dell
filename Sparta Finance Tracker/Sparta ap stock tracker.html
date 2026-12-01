@@ -433,6 +433,7 @@ button{font-family:var(--font-body);cursor:pointer}
 }
 .seg button.active{color:#06121a;background:linear-gradient(135deg,var(--teal),#7DD3FC)}
 .seg button.active.fhsa{background:linear-gradient(135deg,var(--violet),#F0ABFC);color:#140a24}
+.seg button.active.rrsp{background:linear-gradient(135deg,var(--rrsp),#FDBA74);color:#2a1204}
 .seg button.active.poo{background:linear-gradient(135deg,var(--violet),#F0ABFC);color:#140a24}
   .seg button.active.all{background:rgba(255,255,255,.9);color:#0a0f1c}
 .seg.locked{opacity:.4;pointer-events:none;filter:grayscale(.6)}
@@ -3537,7 +3538,8 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
       <div class="seg" id="acctSeg" role="tablist" aria-label="Account filter">
         <button data-acct="ALL" class="active all">All</button>
         <button data-acct="TFSA">TFSA</button>
-        <button data-acct="FHSA">FHSA</button>
+        <button data-acct="FHSA" class="fhsa-only">FHSA</button>
+        <button data-acct="RRSP" class="rrsp-only">RRSP</button>
         <button data-acct="Other">Other</button>
       </div>
       <div class="seg" id="cWhoSeg" role="tablist" aria-label="Contributor filter" style="display:none">
@@ -3790,12 +3792,13 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
       <section class="panel cash" id="cashCard">
         <h3>Available balance</h3>
         <div class="cashrow"><span>TFSA cash <span class="acct-tag tag-tfsa">TFSA</span></span><span class="n" id="cashT">$0.00</span></div>
-        <div class="cashrow"><span>FHSA cash <span class="acct-tag tag-fhsa">FHSA</span></span><span class="n" id="cashF">$0.00</span></div>
+        <div class="cashrow fhsa-only"><span>FHSA cash <span class="acct-tag tag-fhsa">FHSA</span></span><span class="n" id="cashF">$0.00</span></div>
+        <div class="cashrow rrsp-only"><span>RRSP cash <span class="acct-tag tag-rrsp">RRSP</span></span><span class="n" id="cashR">$0.00</span></div>
         <div class="cashrow"><span>Other cash <span class="acct-tag tag-other">OTHER</span></span><span class="n" id="cashO">$0.00</span></div>
         <div class="cashform">
           <div>
             <label for="cashAcct">Account</label>
-            <select id="cashAcct"><option>TFSA</option><option>FHSA</option><option>Other</option></select>
+            <select id="cashAcct"><option>TFSA</option><option class="fhsa-only">FHSA</option><option class="rrsp-only">RRSP</option><option>Other</option></select>
           </div>
           <div>
             <label for="cashAmt">Amount ($)</label>
@@ -3817,7 +3820,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
           </div>
           <div>
             <label for="fAcct">Account</label>
-            <select id="fAcct"><option>TFSA</option><option>FHSA</option><option>Other</option></select>
+            <select id="fAcct"><option>TFSA</option><option class="fhsa-only">FHSA</option><option class="rrsp-only">RRSP</option><option>Other</option></select>
           </div>
           <div>
             <label for="fQty">Quantity</label>
@@ -3845,7 +3848,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <div class="hform" style="margin-top:12px">
           <div class="full">
             <label for="impAcct">Select account</label>
-            <select id="impAcct"><option>TFSA</option><option>FHSA</option><option>Other</option></select>
+            <select id="impAcct"><option>TFSA</option><option class="fhsa-only">FHSA</option><option class="rrsp-only">RRSP</option><option>Other</option></select>
           </div>
           <div class="full">
             <label for="quoteUrl">Quote link — where the ↗ beside a ticker goes</label>
@@ -5102,6 +5105,20 @@ function acctApply(){
   document.body.classList.toggle('rrsp-off', !acctIsOn('RRSP'));
   document.body.classList.toggle('fhsa-off', !acctIsOn('FHSA'));
   if(state.filter && state.filter!=='ALL' && !acctIsOn(state.filter)) state.filter='ALL';
+  /* a hidden <option> can still be the selected one, so a switched-off account
+     is disabled too and any picker sitting on it moves to TFSA */
+  document.querySelectorAll('select option.rrsp-only, select option.fhsa-only').forEach(o=>{
+    const off=!acctIsOn(o.value); o.disabled=off; o.hidden=off;
+    if(off && o.selected) o.parentNode.value='TFSA';
+  });
+  if(typeof acctSegPaint==='function' && $('acctSeg')) acctSegPaint();
+}
+function acctSegPaint(){
+  $('acctSeg').querySelectorAll('button').forEach(x=>{
+    const a=x.dataset.acct;
+    x.className=(a==='FHSA'?'fhsa-only':a==='RRSP'?'rrsp-only':'')+
+      (a===state.filter ? ' active '+(a==='FHSA'?'fhsa':a==='RRSP'?'rrsp':a==='ALL'?'all':'') : '');
+  });
 }
 function cashInScope(){
   if(state.filter==='ALL') return cashAll();
@@ -5153,6 +5170,7 @@ function render(){
   $('cashT').textContent=fmt(state.cash.TFSA);
   $('cashF').textContent=fmt(state.cash.FHSA);
   $('cashO').textContent=fmt(state.cash.Other);
+  $('cashR').textContent=fmt(state.cash.RRSP);
   const ot=state.holdings.filter(h=>h.acct==='Other');
   const otherUsed=ot.length>0||state.cash.Other>0.005;
   $('otherCard').style.display=otherUsed?'block':'none';
@@ -6672,7 +6690,8 @@ function place(col,list){
   list.forEach((e,i)=>{ if(col.children[i]!==e) col.insertBefore(e, col.children[i]||null) });
 }
 const DASH_LEFT =['heroCard','holdingsCard','eyePanel','calcPanel'];
-const DASH_RIGHT=['statRow','cashCard','addCard','sellsPanel','notepadPanel','importCard'];
+// Add a position above Available balance, by the owner's choice (2026-12-01)
+const DASH_RIGHT=['statRow','addCard','cashCard','sellsPanel','notepadPanel','importCard'];
 let dashLaying=false, dashRaf=0;
 
 function dashLayout(){
@@ -7139,8 +7158,7 @@ function moveCash(dir){
 $('acctSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
   if($('acctSeg').classList.contains('locked')) return;  // guard: ignore clicks while locked
   state.filter=b.dataset.acct;
-  $('acctSeg').querySelectorAll('button').forEach(x=>{x.className=''});
-  b.className='active '+(b.dataset.acct==='FHSA'?'fhsa':b.dataset.acct==='ALL'?'all':'');
+  acctSegPaint();
   render();
 });
 $('rangeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
@@ -8293,8 +8311,9 @@ function mapAccount(raw, fallback){
   const t=String(raw||'').toUpperCase();
   if(t.includes('TFSA')) return 'TFSA';
   if(t.includes('FHSA')) return 'FHSA';
+  if(t.includes('RRSP') && acctIsOn('RRSP')) return 'RRSP';   // with RRSP off, it lands in Other as before
   if(!t) return fallback;
-  return 'Other';                            // RRSP, non-registered, crypto, etc.
+  return 'Other';                            // non-registered, crypto, etc.
 }
 
 

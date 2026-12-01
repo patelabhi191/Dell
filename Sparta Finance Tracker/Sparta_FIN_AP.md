@@ -2452,6 +2452,13 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Accounts step 2: the Dashboard panels** (2026-12-01). `DASH_RIGHT` puts Add a position above
+  Available balance (owner's choice). Available balance gains an RRSP cash row (`#cashR`) between FHSA
+  and Other; `#cashAcct`, `#fAcct` and `#impAcct` gain an RRSP option; `#acctSeg` gains an RRSP button
+  (painted orange when active, `acctSegPaint()`). FHSA's row, option and button carry `.fhsa-only`,
+  RRSP's `.rrsp-only`; `acctApply()` also disables and hides a switched-off account's `<option>`s
+  and moves any picker sitting on one to TFSA. `mapAccount()` files an imported RRSP row under RRSP
+  while RRSP is on, Other while off. Pinned in `test-accounts.js` §2; `test-ui.js` panel order updated.
 - **RRSP and the account switches, step 1: the data** (2026-12-01). Owner: RRSP for ABI and POO,
   switchable (starts **off**), and FHSA switchable too (starts **on**; it goes when they buy a home).
   `cash3` gains an `RRSP` bucket; `state.acctOn` `{FHSA,RRSP}` is stored as `sparta.dash.acctOn` and
