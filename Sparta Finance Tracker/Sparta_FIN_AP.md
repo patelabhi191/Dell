@@ -2452,6 +2452,11 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **ABI / POO grid headings in their colours** (2026-12-01). Owner: ABI and POO in the colours the
+  Contributions tab assigns them. `.acct-heads` spans are gradient text -- ABI teal→sky
+  (`--teal`→`#7DD3FC`), POO violet→pink (`--violet`→`#F0ABFC`), as `.seg button.active` / `.poo`.
+  Print gets solid teal / violet inside the single `@media print` block (test-print §3 requires one).
+  Pinned in `test-ui.js`.
 - **Account tiles: full glass cards** (2026-12-01). The owner saw small inner corners and no lift
   on the new tiles. Each tile now has the panel radius (`--radius`, 22px) on all four corners and the
   standard `.panel` hover lift; `.acct-wrap` no longer clips (`overflow` visible). Padding stays 16px,

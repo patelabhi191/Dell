@@ -782,6 +782,12 @@ body.rrsp-off .rrsp-only, body.fhsa-off .fhsa-only{display:none!important}
    2026-12-01). Each is labelled by its coloured account tag alone. */
 .acct-heads{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 6px}
 .acct-heads span{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--text-dim);text-align:center}
+/* ABI and POO in the colours the Contributions tab gives them: ABI's teal-to-sky,
+   POO's violet-to-pink, as gradient text (owner, 2026-12-01) */
+.acct-heads span:first-child,.acct-heads span:last-child{-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent}
+.acct-heads span:first-child{background-image:linear-gradient(135deg,var(--teal),#7DD3FC)}
+.acct-heads span:last-child{background-image:linear-gradient(135deg,var(--violet),#F0ABFC)}
 .acct-wrap{}
 .acct-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .acct-grid .panel.stat{border-radius:var(--radius);margin:0;padding:14px 16px;min-width:0}
@@ -3111,6 +3117,9 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
     -webkit-text-fill-color:currentColor!important; filter:none!important}
   .sparkle{color:var(--amber)!important}
   .sparkle-green{color:var(--yf-growth)!important}
+  /* ABI / POO grid headings: gradient text does not print, so solid ink */
+  .acct-heads span:first-child,.acct-heads span:last-child{background:none!important;-webkit-text-fill-color:currentColor!important}
+  .acct-heads span:first-child{color:var(--teal)!important} .acct-heads span:last-child{color:var(--violet)!important}
   .ay-yr{color:var(--text)!important}
   /* The empty states carry their own hardcoded greys -- #8695AB and #7F8C9C --
      which are about 3:1 on white. They are a sentence the reader needs when the

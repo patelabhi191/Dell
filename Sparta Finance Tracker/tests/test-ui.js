@@ -1016,6 +1016,10 @@ const section = t => console.log(`\n── ${t} ──`);
     });
     let v = await look();
     check(v.heads === 'ABI|POO', 'the grid is headed ABI | POO', v.heads);
+    const ink = await V.page.evaluate(() => [...document.querySelectorAll('#statRow .acct-heads span')]
+      .map(e => getComputedStyle(e).backgroundImage));
+    check(/94, 234, 212.*125, 211, 252/.test(ink[0]) && /167, 139, 250.*240, 171, 252/.test(ink[1]),
+      "ABI and POO wear their Contributions colours (teal-sky, violet-pink)", ink.join(' | '));
     check(v.n === 6 && v.tags.join(',') === 'Total,Total,TFSA,TFSA,FHSA,FHSA',
       'RRSP off (the default): Total, TFSA, FHSA for each -- a 2 x 3', v.tags.join(','));
     check(v.cols === 2 && v.widths === 1 && v.heights === 1 && v.over === 0,
