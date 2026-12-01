@@ -159,6 +159,7 @@
   --violet:#A78BFA;    /* FHSA */
   --rose:#FB7185;      /* losses */
   --amber:#FCD34D;
+  --rrsp:#FB923C;      /* RRSP */
   --radius:22px;
   --font-display:'Space Grotesk',sans-serif;
   --font-body:'Inter',sans-serif;
@@ -734,6 +735,11 @@ button{font-family:var(--font-body);cursor:pointer}
 .tag-tfsa{background:rgba(94,234,212,.15);color:var(--teal);border:1px solid rgba(94,234,212,.35)}
 .tag-fhsa{background:rgba(167,139,250,.15);color:var(--violet);border:1px solid rgba(167,139,250,.35)}
 .tag-other{background:rgba(234,240,250,.1);color:var(--text-dim);border:1px solid rgba(234,240,250,.22)}
+/* RRSP: soft orange, the owner's pick (2026-12-01) -- clear of TFSA teal, FHSA
+   violet, the rose of a loss and the amber of a warning. */
+.tag-rrsp{background:rgba(251,146,60,.15);color:var(--rrsp);border:1px solid rgba(251,146,60,.38)}
+/* A switched-off account's elements carry .rrsp-only / .fhsa-only and go with it. */
+body.rrsp-off .rrsp-only, body.fhsa-off .fhsa-only{display:none!important}
 /* Which broker a holding sits with. Blank is the default and means Wealthsimple
    -- the common case stays unmarked, so only the exception carries a letter.
    It is blank but NOT invisible: the box keeps its width so the tickers stay in
@@ -2956,7 +2962,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
     --text-faint:rgba(16,22,31,0.62);
     --sk-dim:rgba(16,22,31,0.78);
     /* the semantic accents, darkened to hold on white but kept the same hue */
-    --teal:#0F6F62;  --violet:#4C35A8;  --rose:#B3263C;  --amber:#8A6400;
+    --teal:#0F6F62;  --violet:#4C35A8;  --rose:#B3263C;  --amber:#8A6400;  --rrsp:#9A4A0B;
     /* Yearly's palette */
     --yf-inc:#0B5F8A;  --yf-exp:#A14705;
     --yf-start:#4A2FA6; --yf-end:#4F6410;
@@ -4839,7 +4845,7 @@ function loadNS(newKey, oldKey, fallback){
    three account scopes stay ABSENT -- a point that never recorded the split must
    not go on to claim the split was zero. A non-finite figure is dropped for the
    same reason it would be fatal to keep: one NaN takes the whole axis with it. */
-const HIST_SCOPES = ['ALL','TFSA','FHSA','Other'];
+const HIST_SCOPES = ['ALL','TFSA','FHSA','Other','RRSP'];
 function histV(e){
   const v=e.v;
   if(v && typeof v==='object'){
@@ -4916,12 +4922,18 @@ const idOk=v=>typeof v==='string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
 /* Cash is the three account buckets and nothing else, so the shape is fixed and
    the figures are coerced with it -- cashInScope() adds all three, so one bad
    bucket is enough to make the Dashboard hero total NaN. */
-const cash3=o=>{ const c=Object.assign({TFSA:0,FHSA:0,Other:0},o||{});
-  c.TFSA=fin(c.TFSA); c.FHSA=fin(c.FHSA); c.Other=fin(c.Other); return c; };
+const cash3=o=>{ const c=Object.assign({TFSA:0,FHSA:0,RRSP:0,Other:0},o||{});
+  c.TFSA=fin(c.TFSA); c.FHSA=fin(c.FHSA); c.RRSP=fin(c.RRSP); c.Other=fin(c.Other); return c; };
+/* WHICH ACCOUNTS ARE SWITCHED ON (owner, 2026-12-01). TFSA and Other always are.
+   FHSA is on until the owner buys a home and closes it; RRSP is off until they
+   open one. Synced in corePayload, so every device shows the same accounts. */
+const ACCTS=['TFSA','FHSA','RRSP','Other'];
+const acctOn2=o=>({ FHSA: !(o && o.FHSA===false), RRSP: !!(o && o.RRSP===true) });
 let sortBy='sym';   // 'sym' = A→Z (default) | 'pl' = highest P/L % first
 let state = {
   holdings: loadNS('sparta.dash.holdings','sparta.holdings', []),   // {id,sym,acct,qty,avg,price,manual}
   cash: cash3(loadNS('sparta.dash.cash','sparta.cash',{})),
+  acctOn: acctOn2(store.get('sparta.dash.acctOn',null)),
   history: histPts(loadNS('sparta.dash.history','sparta.history', [])),  // {t, v:{ALL,TFSA,FHSA,Other}, k}
   /* Closed positions. Each row keeps the NATIVE price and average cost plus the
      currency they were in -- never a converted total, because a record that
@@ -4988,6 +5000,7 @@ function touchUpdatedAt(){
 function persist(){
   store.set('sparta.dash.holdings',state.holdings);   // --- Dashboard store ---
   store.set('sparta.dash.cash',state.cash);
+  store.set('sparta.dash.acctOn',state.acctOn);
   store.set('sparta.dash.history',state.history);
   store.set('sparta.dash.sells',state.sells);
   store.set('sparta.key',state.apiKey);
@@ -5081,8 +5094,17 @@ function marketVal(list){ return list.reduce((s,h)=>s+natToBase(h.qty*(h.price??
 function fmtNat(v,ccy){ const n=v||0;
   return (n<0?'\u2212':'')+(ccy==='CAD'?'C$':'$')+Math.abs(n).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2}) }
 function signedNat(v,ccy){ return (v>0?'+':v<0?'\u2212':'')+fmtNat(Math.abs(v),ccy) }
+function cashAll(){ return ACCTS.reduce((a,k)=>a+(state.cash[k]||0),0) }
+function acctIsOn(a){ return a==='TFSA' || a==='Other' || !!(state.acctOn && state.acctOn[a]) }
+/* one class per switched-off account on <body>; every RRSP/FHSA element in the
+   markup hides by it, so turning one off is a class, not a hunt for elements */
+function acctApply(){
+  document.body.classList.toggle('rrsp-off', !acctIsOn('RRSP'));
+  document.body.classList.toggle('fhsa-off', !acctIsOn('FHSA'));
+  if(state.filter && state.filter!=='ALL' && !acctIsOn(state.filter)) state.filter='ALL';
+}
 function cashInScope(){
-  if(state.filter==='ALL') return state.cash.TFSA+state.cash.FHSA+state.cash.Other;
+  if(state.filter==='ALL') return cashAll();
   return state.cash[state.filter]||0;
 }
 
@@ -6609,12 +6631,13 @@ function drawChart(){
 function snapshot(force){
   const t=Date.now();
   const tf=state.holdings.filter(h=>h.acct==='TFSA'), fh=state.holdings.filter(h=>h.acct==='FHSA'),
-        ot=state.holdings.filter(h=>h.acct==='Other');
+        ot=state.holdings.filter(h=>h.acct==='Other'), rr=state.holdings.filter(h=>h.acct==='RRSP');
   const v={
-    ALL: marketVal(state.holdings)+state.cash.TFSA+state.cash.FHSA+state.cash.Other,
+    ALL: marketVal(state.holdings)+cashAll(),
     TFSA: marketVal(tf)+state.cash.TFSA,
     FHSA: marketVal(fh)+state.cash.FHSA,
-    Other: marketVal(ot)+state.cash.Other
+    Other: marketVal(ot)+state.cash.Other,
+    RRSP: marketVal(rr)+state.cash.RRSP
   };
   const last=state.history[state.history.length-1];
   let entry;
@@ -7206,7 +7229,7 @@ const RESET_ROWS=[
 ];
 const RESET_CLEAR={
   dash(){
-    state.holdings=[]; state.cash={TFSA:0,FHSA:0,Other:0}; state.history=[]; state.sells=[];
+    state.holdings=[]; state.cash=cash3({}); state.history=[]; state.sells=[];
     ['sparta.holdings','sparta.cash','sparta.history'].forEach(k=>store.del(k));   // legacy keys
     persist();
   },
@@ -7642,7 +7665,7 @@ const BOOT_HAD_LOCAL_DATA = (function(){
     const any = k => { const v=localStorage.getItem(nsKey(k)); return v && v!=='[]' && v!=='{}' && v!=='null' };
     if(any('sparta.dash.holdings') || any('sparta.contrib.entries') || any('sparta.dash.history')) return true;
     const cash=store.get('sparta.dash.cash',null);
-    if(cash && (cash.TFSA||cash.FHSA||cash.Other)) return true;
+    if(cash && (cash.TFSA||cash.FHSA||cash.RRSP||cash.Other)) return true;
     const yf=store.get('sparta.yf.data',null);
     if(yf && ((yf.txns&&yf.txns.length) || (yf.start&&Object.keys(yf.start).length))) return true;
     return false;
@@ -7708,6 +7731,7 @@ function applyPayload(p){
   if(!p) return;
   fbApplying=true;
   state.holdings=p.holdings||[]; state.cash=cash3(p.cash);
+  if(p.acctOn && typeof p.acctOn==='object'){ state.acctOn=acctOn2(p.acctOn); acctApply() }
   const full = p.v>=2;                       // see corePayload: absent then means emptied
   if(Array.isArray(p.sells)) state.sells=p.sells;   // absent in payloads written before sells existed
   else if(full) state.sells=[];
@@ -7873,13 +7897,16 @@ const r2=n=>Math.round((n||0)*100)/100;
    absent -- writing r2(undefined)=0 into them would turn "never recorded" into
    a line that dives to zero, which is a wrong number rather than a missing one.
    histPts does the undefined-stripping, so decPoint only has to not invent. */
+/* RRSP rides as a FIFTH slot, appended, so a four-slot point written before it
+   existed decodes unchanged and simply has no RRSP figure (histPts drops it). */
 const encPoint=v=>(v && (v.TFSA!==undefined || v.FHSA!==undefined || v.Other!==undefined))
-  ? [r2(v.ALL),r2(v.TFSA),r2(v.FHSA),r2(v.Other)]
+  ? (v.RRSP!==undefined ? [r2(v.ALL),r2(v.TFSA),r2(v.FHSA),r2(v.Other),r2(v.RRSP)]
+                        : [r2(v.ALL),r2(v.TFSA),r2(v.FHSA),r2(v.Other)])
   : [r2(v&&v.ALL)];
 const decPoint=a=>a==null ? null
   : typeof a==='number' ? {ALL:a}
-  : Array.isArray(a) ? {ALL:a[0],TFSA:a[1],FHSA:a[2],Other:a[3]}
-  : {ALL:a.ALL,TFSA:a.TFSA,FHSA:a.FHSA,Other:a.Other};
+  : Array.isArray(a) ? {ALL:a[0],TFSA:a[1],FHSA:a[2],Other:a[3],RRSP:a[4]}
+  : {ALL:a.ALL,TFSA:a.TFSA,FHSA:a.FHSA,Other:a.Other,RRSP:a.RRSP};
 
 // Live prices are re-fetched on load, so syncing them would make `core` change
 // every minute for no reason. Manual overrides are user data and are kept.
@@ -7896,7 +7923,7 @@ function coreHoldings(){
    archives, so there an absent one means EMPTY. */
 function corePayload(){
   return { v:2, pin:{ on:store.get('sparta.pinOn',false), code:store.get('sparta.pinCode',null) },
-    holdings:coreHoldings(), cash:state.cash, contribs:state.contribs,
+    holdings:coreHoldings(), cash:state.cash, acctOn:state.acctOn, contribs:state.contribs,
     limits:state.limits, limitsY:state.limitsY, yearly:state.yearly, yf:state.yf, me:state.me,
     notes:state.notes, plan:state.plan, archives:state.archives, sells:state.sells,
     updatedAt:state.updatedAt||Date.now() };
@@ -12469,6 +12496,7 @@ if(!fbConfigProblem() && state.fbOn){
   fbBooting=false;
 }
 setTimeout(()=>{ fbBooting=false },8000);   // failsafe: never stay read-only forever
+acctApply();                                     // switched-off accounts hide before the first paint of data
 setCcy(state.ccy);
 fetchFX(); setInterval(fetchFX,3600e3);
 setLive(); startTimer();

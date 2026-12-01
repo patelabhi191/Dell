@@ -2452,6 +2452,15 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **RRSP and the account switches, step 1: the data** (2026-12-01). Owner: RRSP for ABI and POO,
+  switchable (starts **off**), and FHSA switchable too (starts **on**; it goes when they buy a home).
+  `cash3` gains an `RRSP` bucket; `state.acctOn` `{FHSA,RRSP}` is stored as `sparta.dash.acctOn` and
+  synced in `corePayload`/`applyPayload`. `ACCTS`, `cashAll()`, `acctIsOn()` and `acctApply()` (puts
+  `rrsp-off` / `fhsa-off` on `<body>`; elements marked `.rrsp-only` / `.fhsa-only` hide by it, and an
+  account filter on a switched-off account falls back to All). History points record RRSP; the cloud
+  point carries it as a FIFTH slot, so old four-slot points decode unchanged with no RRSP figure.
+  Colour `--rrsp:#FB923C` (soft orange, the owner's pick), `#9A4A0B` in print; `.tag-rrsp`.
+  New suite `tests/test-accounts.js`.
 - **Archives says ABHI** (2026-11-27). The owner wants ABHI wherever Archives names a person (the
   same length as POO): the Contributions tile, the Month by month hover, and highlight text such as
   "Who spent what". `arcName()` swaps it at render; the contributor key and the sealed text stay
