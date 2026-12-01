@@ -2452,6 +2452,13 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Account labels: soft rectangle** (2026-12-01). Owner chose none of Sarjan's three new treatments;
+  instead the current label with "mostly rectangle, soft corners". Account labels (TFSA / FHSA / RRSP /
+  Other: grid tiles, Available balance, Contributions card headers, deposit-log Account column) carry
+  `.is-acct` and get `border-radius:5px`; the ABI/POO and IN/EXP tags, which share `tag-tfsa`/`tag-fhsa`,
+  keep the pill. Per Sarjan's note, FHSA's wash on account labels is .10 (was .15), lifting the
+  Contributions reading from 4.07 to 4.44:1; `test-contrast.js` record updated. Pinned in
+  `test-accounts.js` §5.
 - **Account grid: one block, outer corners drawn by the tiles** (2026-12-01). The owner preferred the
   first look (8px tiles, 6px gaps, one block) and marked only its four outer corners as wrong: the
   wrapper clipped them at 22px while the tiles stayed 8px, so border and glass did not follow the

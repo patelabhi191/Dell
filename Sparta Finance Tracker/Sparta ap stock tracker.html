@@ -741,6 +741,12 @@ button{font-family:var(--font-body);cursor:pointer}
 .tag-rrsp{background:rgba(251,146,60,.15);color:var(--rrsp);border:1px solid rgba(251,146,60,.38)}
 /* A switched-off account's elements carry .rrsp-only / .fhsa-only and go with it. */
 body.rrsp-off .rrsp-only, body.fhsa-off .fhsa-only{display:none!important}
+/* ACCOUNT labels (TFSA / FHSA / RRSP / Other) are a soft rectangle rather than
+   a pill (owner, 2026-12-01). Scoped by .is-acct because tag-tfsa / tag-fhsa
+   also colour the ABI / POO tags in tables, which keep the pill. FHSA's wash is
+   lighter: violet on 15% measured ~4.3:1 on the lighter Contributions cards. */
+.acct-tag.is-acct{border-radius:5px}
+.acct-tag.is-acct.tag-fhsa{background:rgba(167,139,250,.10)}
 /* Which broker a holding sits with. Blank is the default and means Wealthsimple
    -- the common case stays unmarked, so only the exception carries a letter.
    It is blank but NOT invisible: the box keeps its width so the tickers stay in
@@ -3834,21 +3840,21 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <div class="acct-wrap"><div class="acct-grid">
           <section class="panel stat tot"><div class="label"><span>Total</span></div><div class="num" id="totVal">$0.00</div><div class="foot" id="totFoot">All accounts</div></section>
           <section class="panel stat tot ph"><div class="label"><span>Total</span></div><div class="num" id="pooVal">$0.00</div><div class="foot" id="pooCash">All accounts</div></section>
-          <section class="panel stat"><div class="label"><span class="acct-tag tag-tfsa">TFSA</span></div><div class="num" id="tfsaVal">$0.00</div><div class="foot" id="tfsaCash">Cash $0.00</div></section>
-          <section class="panel stat ph"><div class="label"><span class="acct-tag tag-tfsa">TFSA</span></div><div class="num" id="pooTVal">$0.00</div><div class="foot" id="pooTCash">Cash $0.00</div></section>
-          <section class="panel stat fhsa-only"><div class="label"><span class="acct-tag tag-fhsa">FHSA</span></div><div class="num" id="fhsaVal">$0.00</div><div class="foot" id="fhsaCash">Cash $0.00</div></section>
-          <section class="panel stat fhsa-only ph"><div class="label"><span class="acct-tag tag-fhsa">FHSA</span></div><div class="num" id="pooFVal">$0.00</div><div class="foot" id="pooFCash">Cash $0.00</div></section>
-          <section class="panel stat rrsp-only"><div class="label"><span class="acct-tag tag-rrsp">RRSP</span></div><div class="num" id="rrspVal">$0.00</div><div class="foot" id="rrspCash">Cash $0.00</div></section>
-          <section class="panel stat rrsp-only ph"><div class="label"><span class="acct-tag tag-rrsp">RRSP</span></div><div class="num" id="pooRVal">$0.00</div><div class="foot" id="pooRCash">Cash $0.00</div></section>
+          <section class="panel stat"><div class="label"><span class="acct-tag is-acct tag-tfsa">TFSA</span></div><div class="num" id="tfsaVal">$0.00</div><div class="foot" id="tfsaCash">Cash $0.00</div></section>
+          <section class="panel stat ph"><div class="label"><span class="acct-tag is-acct tag-tfsa">TFSA</span></div><div class="num" id="pooTVal">$0.00</div><div class="foot" id="pooTCash">Cash $0.00</div></section>
+          <section class="panel stat fhsa-only"><div class="label"><span class="acct-tag is-acct tag-fhsa">FHSA</span></div><div class="num" id="fhsaVal">$0.00</div><div class="foot" id="fhsaCash">Cash $0.00</div></section>
+          <section class="panel stat fhsa-only ph"><div class="label"><span class="acct-tag is-acct tag-fhsa">FHSA</span></div><div class="num" id="pooFVal">$0.00</div><div class="foot" id="pooFCash">Cash $0.00</div></section>
+          <section class="panel stat rrsp-only"><div class="label"><span class="acct-tag is-acct tag-rrsp">RRSP</span></div><div class="num" id="rrspVal">$0.00</div><div class="foot" id="rrspCash">Cash $0.00</div></section>
+          <section class="panel stat rrsp-only ph"><div class="label"><span class="acct-tag is-acct tag-rrsp">RRSP</span></div><div class="num" id="pooRVal">$0.00</div><div class="foot" id="pooRCash">Cash $0.00</div></section>
         </div></div>
       </div>
 
       <section class="panel cash" id="cashCard">
         <h3>Available balance</h3>
-        <div class="cashrow"><span>TFSA cash <span class="acct-tag tag-tfsa">TFSA</span></span><span class="n" id="cashT">$0.00</span></div>
-        <div class="cashrow fhsa-only"><span>FHSA cash <span class="acct-tag tag-fhsa">FHSA</span></span><span class="n" id="cashF">$0.00</span></div>
-        <div class="cashrow rrsp-only"><span>RRSP cash <span class="acct-tag tag-rrsp">RRSP</span></span><span class="n" id="cashR">$0.00</span></div>
-        <div class="cashrow"><span>Other cash <span class="acct-tag tag-other">OTHER</span></span><span class="n" id="cashO">$0.00</span></div>
+        <div class="cashrow"><span>TFSA cash <span class="acct-tag is-acct tag-tfsa">TFSA</span></span><span class="n" id="cashT">$0.00</span></div>
+        <div class="cashrow fhsa-only"><span>FHSA cash <span class="acct-tag is-acct tag-fhsa">FHSA</span></span><span class="n" id="cashF">$0.00</span></div>
+        <div class="cashrow rrsp-only"><span>RRSP cash <span class="acct-tag is-acct tag-rrsp">RRSP</span></span><span class="n" id="cashR">$0.00</span></div>
+        <div class="cashrow"><span>Other cash <span class="acct-tag is-acct tag-other">OTHER</span></span><span class="n" id="cashO">$0.00</span></div>
         <div class="cashform">
           <div>
             <label for="cashAcct">Account</label>
@@ -4058,7 +4064,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <!-- The phrase is ONE flex item. The h3 is display:flex with space-between, so
              bare text either side of the year span became three items and the
              title was painted "TFSA —        2026        contributions". -->
-        <h3><span>TFSA — <span id="yrT"></span> contributions</span> <span class="acct-tag tag-tfsa">TFSA</span></h3>
+        <h3><span>TFSA — <span id="yrT"></span> contributions</span> <span class="acct-tag is-acct tag-tfsa">TFSA</span></h3>
         <div class="hero" style="padding:6px 0 14px">
           <div class="value" style="font-size:34px" id="cTfsaAmt">$0.00</div>
           <div class="delta"><span class="sub" id="cTfsaRoom">of C$7,000.00 limit</span></div>
@@ -4087,7 +4093,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         </div>
       </section>
       <section class="panel cash fhsa-only">
-        <h3><span>FHSA — <span id="yrF"></span> contributions</span> <span class="acct-tag tag-fhsa">FHSA</span></h3>
+        <h3><span>FHSA — <span id="yrF"></span> contributions</span> <span class="acct-tag is-acct tag-fhsa">FHSA</span></h3>
         <div class="hero" style="padding:6px 0 14px">
           <div class="value" style="font-size:34px" id="cFhsaAmt">$0.00</div>
           <div class="delta"><span class="sub" id="cFhsaRoom">of C$8,000.00 limit</span></div>
@@ -4116,7 +4122,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         </div>
       </section>
       <section class="panel cash rrsp-only">
-        <h3><span>RRSP — <span id="yrR"></span> contributions</span> <span class="acct-tag tag-rrsp">RRSP</span></h3>
+        <h3><span>RRSP — <span id="yrR"></span> contributions</span> <span class="acct-tag is-acct tag-rrsp">RRSP</span></h3>
         <div class="hero" style="padding:6px 0 14px">
           <div class="value" style="font-size:34px" id="cRrspAmt">$0.00</div>
           <div class="delta"><span class="sub" id="cRrspRoom">no limit set</span></div>
@@ -5552,7 +5558,7 @@ function renderContribs(){
     if(cur) tr.style.background='rgba(255,255,255,.035)';
     tr.innerHTML=`<td style="text-align:left"><span class="sym" style="font-size:13px">${c.y}</span></td>
       <td>${c.backfill?'yearly entry':dte.toLocaleDateString('en-CA')}</td>
-      <td><span class="acct-tag ${c.acct==='TFSA'?'tag-tfsa':c.acct==='FHSA'?'tag-fhsa':c.acct==='RRSP'?'tag-rrsp':'tag-other'}" style="margin:0">${arcEsc(c.acct||'\u2014')}</span></td>
+      <td><span class="acct-tag is-acct ${c.acct==='TFSA'?'tag-tfsa':c.acct==='FHSA'?'tag-fhsa':c.acct==='RRSP'?'tag-rrsp':'tag-other'}" style="margin:0">${arcEsc(c.acct||'\u2014')}</span></td>
       <td><span class="acct-tag ${c.who==='POO'?'tag-fhsa':'tag-tfsa'}" style="margin:0">${c.who||'ABI'}</span></td>
       <td>${fmtCADterm(c.amt)}</td>
       <td style="white-space:nowrap"><button class="yf-edit" title="Edit entry" data-cedit="${c.id}">\u270e</button><button class="rm" title="Remove entry" data-cid="${c.id}">\u2715</button></td>`;

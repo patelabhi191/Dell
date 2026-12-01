@@ -208,7 +208,11 @@ const CONTRAST = (root) => {
        the scale pass removed; and a second violet stops --violet meaning
        FHSA. Left as measured, written up for the owner. The text is also
        redundant -- the row it sits in already reads "FHSA cash". */
-    { tab: 'contrib', sel: 'span.acct-tag.tag-fhsa', floor: 4.07, who: 'ACCENT' },
+    /* 2026-12-01: account labels now carry .is-acct (soft-rectangle shape) and
+       FHSA's wash dropped from .15 to .10, which lifted this from 4.07 to 4.44
+       on the painted pixel. Still a hair under 4.5 on the lighter
+       Contributions glass; the floor is raised to the new reading. */
+    { tab: 'contrib', sel: 'span.acct-tag.is-acct', floor: 4.40, who: 'ACCENT' },
     /* TWO GENUINELY DISABLED CONTROLS, both in the Settings drawer, both found
        by section 2b when it first swept a surface the tab loop never reached.
        WCAG 1.4.3 exempts inactive components, so neither needs 4.5:1 -- but

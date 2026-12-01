@@ -262,6 +262,32 @@ const section = t => console.log(`\n── ${t} ──`);
     await O.ctx.close();
   }
 
+  /* ── 5. account labels are a soft rectangle; other tags keep the pill ── */
+  section('5. account labels: soft rectangle, scoped to accounts');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 1440, height: 1000 }); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => {
+      state.acctOn.RRSP = true; acctApply(); render();
+      const rad = e => getComputedStyle(e).borderTopLeftRadius;
+      const acct = [...document.querySelectorAll('#statRow .acct-tag, #cashCard .acct-tag')].filter(e => e.offsetParent);
+      applyView('contrib'); render();
+      const contrib = [...document.querySelectorAll('#contribView .cstat h3 .acct-tag, #cbody .acct-tag.is-acct')].filter(e => e.offsetParent);
+      applyView('yearly'); render();
+      const who = document.querySelector('#yfTxBody td:nth-child(6) .acct-tag');
+      const io = document.querySelector('#yfTxBody td:nth-child(2) .acct-tag');
+      return { acct: [...new Set(acct.map(rad))], nAcct: acct.length, contrib: [...new Set(contrib.map(rad))], nContrib: contrib.length,
+        who: who && rad(who), io: io && rad(io), log: document.querySelectorAll('#cbody td:nth-child(3) .acct-tag.is-acct').length,
+        logAll: document.querySelectorAll('#cbody td:nth-child(3) .acct-tag').length };
+    });
+    check(r.nAcct === 10 && r.acct.join() === '5px', '5: 6 account tiles + 4 balance rows: every account label has soft 5px corners', JSON.stringify(r));
+    check(r.nContrib >= 3 && r.contrib.join() === '5px', '5: ...and on Contributions (card headers and the log)', JSON.stringify(r.contrib));
+    check(r.log > 0 && r.log === r.logAll, '5: the deposit log marks every Account cell as an account label', JSON.stringify([r.log, r.logAll]));
+    check(r.who && r.who !== '5px' && r.io && r.io !== '5px', '5: ABI/POO and IN/EXP tags keep their pill', JSON.stringify([r.who, r.io]));
+    check(O.errs.length === 0, '5: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nACCOUNTS: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
