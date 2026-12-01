@@ -2452,6 +2452,10 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Account tiles: full glass cards** (2026-12-01). The owner saw small inner corners and no lift
+  on the new tiles. Each tile now has the panel radius (`--radius`, 22px) on all four corners and the
+  standard `.panel` hover lift; `.acct-wrap` no longer clips (`overflow` visible). Padding stays 16px,
+  so six-figure balances keep 22px on a phone. Pinned in `test-ui.js` (radius + lift checks).
 - **Accounts step 5: RRSP on Contributions and in Archives** (2026-12-01). A third card, "RRSP —
   <year> contributions" (`cRrspAmt`, `depAmtR`/`depWhoR`/`depYrR`/`limR`/`depBtnR`, `.rrsp-only`),
   using `depositContrib('RRSP')` -- independent of Dashboard cash, as the owner asked, exactly like

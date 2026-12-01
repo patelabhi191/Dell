@@ -776,15 +776,15 @@ body.rrsp-off .rrsp-only, body.fhsa-off .fhsa-only{display:none!important}
    thing rather than simply the third account. With a fourth card alongside it
    the row is a plain 2x2 and every account is the same shape. */
 .statrow .stat{min-width:0}
-/* The account grid: ABI | POO, a row per switched-on account. Small gaps and
-   one rounded outline so the eight tiles read as a single unit; each tile is
-   labelled by its coloured account tag alone. */
+/* The account grid: ABI | POO, a row per switched-on account. Small gaps so the
+   tiles read as one unit; each tile is a full glass card -- the panel radius on
+   all four corners and the same hover lift as every other card (owner,
+   2026-12-01). Each is labelled by its coloured account tag alone. */
 .acct-heads{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 6px}
 .acct-heads span{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--text-dim);text-align:center}
-.acct-wrap{border-radius:var(--radius);overflow:hidden}
+.acct-wrap{}
 .acct-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.acct-grid .panel.stat{border-radius:8px;margin:0;padding:14px 16px;min-width:0}
-.acct-grid .panel.stat:hover{transform:none}
+.acct-grid .panel.stat{border-radius:var(--radius);margin:0;padding:14px 16px;min-width:0}
 .acct-grid .stat .label{display:flex;align-items:center;height:22px}
 .acct-grid .stat .label .acct-tag{margin:0;font-size:10.5px;padding:3px 9px}
 .acct-grid .stat .num{font-size:22px;margin-top:6px}
