@@ -270,9 +270,14 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await p.evaluate(() => { applyView('contrib'); render() }); await p.waitForTimeout(150);
     const c = await p.evaluate(() => { const td = document.querySelector('#ytable tbody td:first-child'); return td ? getComputedStyle(td).position : null });
     check(c === 'sticky', '8: the yearly totals table pins its Year column too', String(c));
+    await p.evaluate(() => applyView('dash')); await p.waitForTimeout(150);
+    const rows = await p.evaluate(() => [...document.querySelectorAll('#hbody tr')].map(tr => Math.round(tr.getBoundingClientRect().height)));
+    const man = await p.evaluate(() => getComputedStyle(document.querySelector('#hbody .man')).display);
+    check(new Set(rows).size === 1 && man === 'none', '8: phone -- every holdings row one height; the arrow stays with its %, "manual" hidden', JSON.stringify([rows, man]));
     await p.setViewportSize({ width: 1440, height: 900 }); await p.evaluate(() => applyView('dash')); await p.waitForTimeout(200);
     const d = await p.evaluate(() => getComputedStyle(document.querySelector('#htable tbody td:first-child')).position);
     check(d !== 'sticky', '8: desktop is unchanged (nothing pinned)', d);
+    check(await p.evaluate(() => getComputedStyle(document.querySelector('#hbody .man')).display !== 'none'), '8: desktop still says "manual"');
     check(O.errs.length === 0, '8: no page errors', O.errs.join(' | '));
     await O.ctx.close();
   }

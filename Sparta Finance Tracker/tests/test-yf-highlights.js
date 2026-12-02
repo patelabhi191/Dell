@@ -274,7 +274,9 @@ const cards = page => page.evaluate(() =>
   await page.mouse.move(0, 0);       // the dot click left the pointer inside the panel
   await page.waitForTimeout(250);
   await page.hover('#yfHiPanel');
-  await page.waitForTimeout(200);
+  /* wait for the hover itself rather than a fixed 200ms: under full-suite load
+     the mouseenter can land later, and the check failed on timing alone */
+  await page.waitForFunction(() => yfHiHover === true, null, { timeout: 2000 }).catch(() => {});
   const hov = await page.evaluate(() => ({ hover: yfHiHover, timer: yfHiTimer }));
   check(hov.hover === true && hov.timer === null, 'hovering flags hover and clears the timer',
     JSON.stringify(hov));

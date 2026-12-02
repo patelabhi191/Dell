@@ -949,6 +949,7 @@ label{font-size:var(--fs-label);color:var(--text-faint);font-weight:var(--fw-lab
 .rm.sell{color:var(--text-faint);font-weight:700}
 .rm.sell:hover{color:var(--teal);background:rgba(94,234,212,.1)}
 .tscroll{overflow-x:auto}
+#htable .pxd{white-space:nowrap}
 /* A table wider than its card fades at the right edge while more of it is
    off to the side, so a cut-off column reads as "scroll", not as broken
    (Sarjan's QA, 2026-12-02). .more is set by tscrollFade(). */
@@ -965,6 +966,9 @@ label{font-size:var(--fs-label);color:var(--text-faint);font-weight:var(--fw-lab
      #holdingsCard .tscroll), so its pinned column sits 6px further left to
      cover that strip instead of letting scrolled figures peek through it */
   #htable th:first-child,#htable td:first-child{left:-6px}
+  /* the arrow stays with its percent, and "· manual" -- which wrapped under the
+     account and gave rows uneven heights -- is left to the desktop */
+  #htable .man{display:none}
 }
 /* The broker mark hangs 16px to the left of the ticker, but the first cell only
    has 10px of padding and .tscroll clips anything past its edge. Padding the
@@ -5509,10 +5513,10 @@ function render(){
         ><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
           ><path d="M14 4h6v6"/><path d="M20 4l-8.6 8.6"/><path d="M18 13.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5.5"/></svg
-        ></a><small><span class="ap">${h.whos.includes('ABI')?'<b class="a" title="ABI">A</b>':''}${h.whos.includes('POO')?'<b class="p" title="POO">P</b>':''}</span>${esc(h.acct)}${h.manual?' · manual':''}</small></span></td>
+        ></a><small><span class="ap">${h.whos.includes('ABI')?'<b class="a" title="ABI">A</b>':''}${h.whos.includes('POO')?'<b class="p" title="POO">P</b>':''}</span>${esc(h.acct)}${h.manual?'<span class="man"> · manual</span>':''}</small></span></td>
       <td>${h.qty}</td>
       <td>${fmtNat(h.avg,c)}</td>
-      <td class="${pxCls}" style="font-weight:600">${fmtNat(price,c)}<br><span style="font-size:10.5px">${arrow} ${(pxDiff>=0?'+':'')+pxDiff.toFixed(2)}%</span></td>
+      <td class="${pxCls}" style="font-weight:600">${fmtNat(price,c)}<br><span class="pxd" style="font-size:10.5px">${arrow} ${(pxDiff>=0?'+':'')+pxDiff.toFixed(2)}%</span></td>
       <td>${fmtNat(val,c)}</td>
       <td class="pl ${pnl>0?'up':pnl<0?'down':'flat'}">${signedNat(pnl,c)}<br><span style="font-size:11px">${(pnl>=0?'+':'')+pct.toFixed(2)}%</span></td>
       <td style="white-space:nowrap"><button class="rm sell" title="Sell to cash" data-id="${h.id}">$</button><button class="rm" title="Remove from portfolio" data-id="${h.id}">✕</button></td>`;

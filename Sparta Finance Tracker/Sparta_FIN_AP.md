@@ -2452,6 +2452,11 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 7 · even holdings rows on a phone** (2026-12-02, #2). The live-price arrow dropped onto its own line
+  and "· manual" wrapped under the account, so rows had uneven heights. The arrow + percent span
+  (`.pxd`) never wraps; "· manual" (`.man`) is hidden at ≤520px and kept on desktop. Also: the Yearly
+  highlights hover test now waits for the hover instead of a fixed 200ms (it failed once on timing
+  under full-suite load). Pinned in `test-who.js` §8.
 - **QA 6 · phone tables** (2026-12-02, #1). Any `.tscroll` wider than its card fades at the right edge
   while more is off to the side (`.more`, set by `tscrollFade()` on render, scroll, resize and tab
   switch). On a phone (≤520px) the Holdings and "Total contributions by year" tables pin their first
