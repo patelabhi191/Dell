@@ -4592,10 +4592,6 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
           <label for="meAllot">Allot to</label>
           <select id="meAllot"></select>
         </div>
-        <div class="duo" style="align-self:end;align-items:center;flex-wrap:wrap">
-          <button class="skeu-btn primary" id="meSave">Add expense</button>
-          <button class="skeu-btn" id="meCancelEdit" style="display:none">Cancel edit</button>
-        </div>
         <div>
           <label for="meWho">Contributor</label>
           <select id="meWho"><option>ABI</option><option>POO</option></select>
@@ -4603,6 +4599,12 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <div>
           <label for="meCat">Category</label>
           <select id="meCat"></select>
+        </div>
+        <!-- the button comes after every field it submits (Sarjan's QA, 2026-12-02):
+             on a phone it sat between "Allot to" and Contributor -->
+        <div class="duo" style="align-self:end;align-items:center;flex-wrap:wrap">
+          <button class="skeu-btn primary" id="meSave">Add expense</button>
+          <button class="skeu-btn" id="meCancelEdit" style="display:none">Cancel edit</button>
         </div>
         <div class="full"><div class="note" id="meAllotNote" style="margin:0"></div></div>
       </div>

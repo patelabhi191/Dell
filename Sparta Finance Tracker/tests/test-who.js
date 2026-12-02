@@ -301,6 +301,19 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 10. Monthly: the Add expense button comes after its fields ──────── */
+  section('10. Monthly: Add expense sits after every field it submits');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    for (const w of [1440, 390]) {
+      await p.setViewportSize({ width: w, height: 1200 }); await p.evaluate(() => applyView('monthly')); await p.waitForTimeout(300);
+      const r = await p.evaluate(() => { const b = id => document.getElementById(id).getBoundingClientRect();
+        const btn = b('meSave'); return { btn: Math.round(btn.top), last: Math.max(...['meAmt', 'meDesc', 'meAllot', 'meWho', 'meCat'].map(id => Math.round(b(id).top))) } });
+      check(r.btn >= r.last, `10: ${w}px -- the button is not above any field`, JSON.stringify(r));
+    }
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

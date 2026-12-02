@@ -2452,6 +2452,9 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 9 · Monthly's Add expense after its fields** (2026-12-02, #7). The button's markup sat between
+  "Allot to" and Contributor, so on a phone it asked for a submit before half the fields. It now follows
+  Category: end of the second row on desktop, last on a phone. Pinned in `test-who.js` §10.
 - **QA 8 · month charts open where the data is** (2026-12-02, #4). On a phone the Yearly (and Monthly)
   chart opened centred on this month -- December -- showing empty bars while the table below started at
   JAN. `chartOpenFrac(year, keep)` aims at the latest month holding an entry (capped at this month for
