@@ -406,7 +406,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:0px;row
 }
 .brand h1{font-family:var(--font-display);font-size:clamp(28px,3.4vw,36px);font-weight:700;letter-spacing:.01em;line-height:1.05}
 .brand small{display:block;color:var(--text-faint);font-size:var(--fs-lede);letter-spacing:var(--ls-lede);text-transform:uppercase;font-weight:600;margin-top:3px}
-.topctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* Always its own line under the brand, on every tab: the Dashboard's extra
+   filters made it wrap there and nowhere else, so the page navigation jumped
+   ~55px between tabs (Sarjan's QA, 2026-12-02). */
+.topctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:100%;min-height:42px}
+/* the phone wraps the Dashboard's filters onto several lines; reserving that on
+   every tab would cost half a screen, so the minimum applies to one line only */
 .pill{
   background:var(--glass);border:1px solid var(--stroke);border-radius:999px;
   padding:9px 16px;color:var(--text-dim);font-size:13px;display:flex;align-items:center;gap:8px;

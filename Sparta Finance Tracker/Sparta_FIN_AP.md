@@ -2452,6 +2452,12 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 1 · the navigation never jumps** (2026-12-02, Sarjan's QA #3). The filter row wrapped under the
+  brand only on the Dashboard (its extra filters), so the page navigation moved ~55px between tabs.
+  `.topctl` is now always its own line (`width:100%`) with `min-height:42px` (one control high), so on
+  desktop the navigation sits at the same height on every tab and account setting. On a phone the
+  Dashboard's filters fill several lines; reserving that on every tab would cost half a screen, so the
+  phone is left as it was. `run-all.sh` now prints each failing check by name. Pinned in `test-ui.js`.
 - **Header: the filter row's gap is back** (2026-12-02). With the All / ABI / POO filter, `.topctl` no
   longer fits beside the brand on desktop and wraps under it; desktop `header` had `gap:0;
   margin-bottom:0` (the tall logo used to provide the spacing), so the page navigation sat flush under

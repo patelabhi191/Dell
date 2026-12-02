@@ -5,6 +5,8 @@ suites="test-data test-ui test-contrib test-yf-me-contrib test-yf-highlights tes
 for t in $suites; do
   echo "════════ $t ════════"
   out=$(node $t.js 2>&1); echo "$out" | tail -3
+  # every failing check by name, so a one-off under load can be identified
+  echo "$out" | grep -E "^  FAIL " | sed 's/^/  >>> /'
   line=$(echo "$out" | grep -E "^[A-Z].*: [0-9]+ passed, [0-9]+ failed$")
   # A SUITE THAT DIED PRINTS NO SUMMARY LINE, and until this was here it then
   # contributed 0 passed and 0 failed -- invisible. A startup error that took

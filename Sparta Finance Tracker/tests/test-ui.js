@@ -1006,6 +1006,18 @@ const section = t => console.log(`\n── ${t} ──`);
         document.querySelector('.topctl').getBoundingClientRect().bottom));
       check(g >= 12, `${w}px: the filter row sits at least 12px above the page navigation`, g + 'px');
     }
+    /* ...and the navigation never jumps between tabs on desktop: the filter row
+       is always its own line, one control high (Sarjan's QA, 2026-12-02) */
+    for (const w of [1440, 1024]) {
+      await G.page.setViewportSize({ width: w, height: 900 }); await G.page.waitForTimeout(250);
+      const tops = await G.page.evaluate(() => { const out = [];
+        for (const on of [{ FHSA: true, RRSP: false }, { FHSA: false, RRSP: false }, { FHSA: true, RRSP: true }])
+          for (const v of ['dash', 'contrib', 'yearly', 'monthly', 'archive', 'plan']) {
+            state.acctOn = on; acctApply(); applyView(v);
+            out.push(Math.round(document.querySelector('.tabbar').getBoundingClientRect().top + scrollY)) }
+        state.acctOn = { FHSA: true, RRSP: false }; acctApply(); applyView('dash'); return [...new Set(out)] });
+      check(tops.length === 1, `${w}px: the page navigation sits at the same height on every tab and account setting`, JSON.stringify(tops));
+    }
     await G.ctx.close();
   }
 
