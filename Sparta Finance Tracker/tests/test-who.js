@@ -314,6 +314,18 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 11. phone: Contributions' controls are one size ───────────────────── */
+  section("11. phone: Contributions' boxes and drop-downs share one height and a 16px font");
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 390, height: 1100 }); await p.evaluate(() => applyView('contrib')); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => { const ids = ['depAmtT', 'depWhoT', 'depYrT', 'limT', 'depAmtF', 'depWhoF', 'depYrF', 'limF'];
+      return { h: [...new Set(ids.map(id => Math.round(document.getElementById(id).getBoundingClientRect().height)))],
+        f: [...new Set(ids.map(id => getComputedStyle(document.getElementById(id)).fontSize))] } });
+    check(r.h.length === 1 && r.f.join() === '16px', '11: one height, 16px everywhere (no iOS zoom on tap)', JSON.stringify(r));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

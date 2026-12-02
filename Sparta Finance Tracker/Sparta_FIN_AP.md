@@ -2452,6 +2452,10 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 10 · one control size on a phone** (2026-12-02, #9). The phone rule raised `.cashform input` and
+  `.hform` controls to 16px but not `.cashform select`, so Contributions' drop-downs were 13.5px / 39px
+  beside 16px / 42px boxes (and iOS zooms under 16px). `.cashform select` joins the rule; every
+  control there is 42px at 16px. Pinned in `test-who.js` §11.
 - **QA 9 · Monthly's Add expense after its fields** (2026-12-02, #7). The button's markup sat between
   "Allot to" and Contributor, so on a phone it asked for a submit before half the fields. It now follows
   Category: end of the second row on desktop, last on a phone. Pinned in `test-who.js` §10.

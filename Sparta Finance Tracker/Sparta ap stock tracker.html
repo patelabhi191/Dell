@@ -1178,7 +1178,9 @@ footer{margin-top:34px;text-align:center;color:var(--text-faint);font-size:11.5p
   input,select{padding:10px 11px;font-size:13.5px}
   input[type="date"]{height:calc(1.25em + 22px)}   /* 10px padding here, not 11 */
   /* prevent iOS zoom-on-focus: inputs must be >=16px OR use touch-action; we bump to 16 on focus-critical fields */
-  .cashform input,.hform input,.hform select{font-size:16px}
+  /* .cashform select too: Contributions' drop-downs were 13.5px / 39px beside
+     16px / 42px boxes -- and under 16px iOS zooms in on tap (Sarjan's QA) */
+  .cashform input,.cashform select,.hform input,.hform select{font-size:16px}
 
   footer{font-size:10.5px;padding:0 6px}
 }
