@@ -8446,6 +8446,18 @@ window.addEventListener('pageshow',e=>{ if(e.persisted) fbRecheckOnWake() });   
    scrolling it. A chart on a hidden tab has no width yet, so it records
    nothing and is placed on the first render that can see it. On a laptop the
    scroller does not scroll and this does nothing. */
+/* Where a year's month chart opens: the latest month holding a row that
+   `keep` accepts, capped at this month for the current year; January when the
+   year has none (Sarjan's QA, 2026-12-02 -- it opened on December's empty
+   bars). */
+function chartOpenFrac(year, keep){
+  const y=String(year), now=new Date();
+  let last=-1;
+  (state.yf.txns||[]).forEach(t=>{ if(!keep(t) || String(t.date||'').slice(0,4)!==y) return;
+    const m=parseInt(String(t.date).slice(5,7),10)-1; if(m>last && m<12) last=m });
+  if(+year===now.getFullYear()) last=Math.min(last, now.getMonth());
+  return last<0 ? 0 : (last+.5)/12;
+}
 function chartScrollTo(svgId, frac, key){
   const svg=$(svgId), sc=svg&&svg.parentElement;
   if(!sc || !sc.classList.contains('chart-scroll')) return;
@@ -10203,8 +10215,9 @@ function renderYF(){
     b.addEventListener('mouseenter',show); b.addEventListener('click',show);
     b.addEventListener('mouseleave',()=>tip.style.opacity='0');
   });
-  // this year opens on this month; a past year opens on January
-  chartScrollTo('yfChart', +state.yfYear===new Date().getFullYear() ? (new Date().getMonth()+.5)/12 : 0, state.yfYear);
+  // opens on the latest month that has entries (never past this month), so a
+  // phone does not open on empty months while the table below starts at JAN
+  chartScrollTo('yfChart', chartOpenFrac(state.yfYear, t=>t.tab!=='me'), state.yfYear);
 
   // ----- monthly table -----
   $('yfMHead').innerHTML='<th style="text-align:left"></th>'+YF_MONTHS.map(m=>`<th>${m}</th>`).join('')+'<th>TOTAL</th>';
@@ -11381,7 +11394,7 @@ function renderMEChart(){
     h.addEventListener('mouseenter',show); h.addEventListener('click',show);
     h.addEventListener('mouseleave',()=>tip.style.opacity='0');
   });
-  chartScrollTo('meChart', +year===new Date().getFullYear() ? (new Date().getMonth()+.5)/12 : 0, year);
+  chartScrollTo('meChart', chartOpenFrac(year, t=>t.tab==='me'), year);
   $('meLegend').innerHTML=chosen.map(c=>`<span><i style="background:${meColor(c)}"></i>${tagEsc(c)}</span>`).join('')
     || '<span style="color:var(--text-dim)">No categories selected</span>';
 }

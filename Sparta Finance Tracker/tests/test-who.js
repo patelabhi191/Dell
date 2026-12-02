@@ -282,6 +282,25 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 9. a phone's month charts open where the data is ─────────────────── */
+  section('9. phone: the Yearly chart opens on the latest month with entries');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 390, height: 900 }); await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(400);
+    await p.click('#viewSeg button[data-view="yearly"]'); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => {
+      const months = (state.yf.txns || []).filter(t => t.tab !== 'me' && String(t.date).slice(0, 4) === String(state.yfYear))
+        .map(t => parseInt(t.date.slice(5, 7), 10) - 1);
+      const last = Math.min(Math.max(...months), state.yfYear === new Date().getFullYear() ? new Date().getMonth() : 11);
+      const sc = document.getElementById('yfChart').parentElement, v = sc.getBoundingClientRect();
+      const bars = [...document.querySelectorAll('#yfChart .yfb')].filter(b => +b.dataset.m === last).map(b => b.getBoundingClientRect());
+      return { last, can: sc.scrollWidth > sc.clientWidth, seen: bars.length > 0 && bars.every(b => b.left >= v.left - 1 && b.right <= v.right + 1) };
+    });
+    check(r.can && r.seen, '9: the latest month with entries is in view when the chart opens', JSON.stringify(r));
+    check(O.errs.length === 0, '9: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
