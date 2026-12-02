@@ -1658,7 +1658,12 @@ const section = t => console.log(`\n── ${t} ──`);
       await L.page.setViewportSize({ width: w, height: 1000 });
       await L.page.waitForTimeout(350);
       const c = await cols();
-      check(c[0] === LEFT && c[1] === RIGHT,
+      /* in one column (<=900px) the ABI | POO tiles follow the Total portfolio
+         card rather than everything on the left (Sarjan's QA, 2026-12-02) */
+      const one = w <= 900;
+      const wantL = one ? LEFT.replace('heroCard,', 'heroCard,statRow,') : LEFT;
+      const wantR = one ? RIGHT.replace('statRow,', '') : RIGHT;
+      check(c[0] === wantL && c[1] === wantR,
         `${w}px: every panel is in its own column, in order`, JSON.stringify(c));
     }
 

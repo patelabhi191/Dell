@@ -2452,6 +2452,10 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 11 · the ABI | POO tiles come up on a phone** (2026-12-02, #10). In the one-column layout
+  (≤900px) the tiles stacked after Holdings, Eye on Stocks and the calculator, ~3 screens down.
+  `dashLayout()` now puts `statRow` straight after `heroCard` there (desktop columns unchanged), and a
+  `matchMedia` listener re-places on crossing the breakpoint. `test-ui.js` panel-order check updated.
 - **QA 10 · one control size on a phone** (2026-12-02, #9). The phone rule raised `.cashform input` and
   `.hform` controls to 16px but not `.cashform select`, so Contributions' drop-downs were 13.5px / 39px
   beside 16px / 42px boxes (and iOS zooms under 16px). `.cashform select` joins the rule; every

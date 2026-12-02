@@ -6999,10 +6999,15 @@ function dashLayout(){
     ? [keep.selectionStart, keep.selectionEnd] : null;
   try{
     const el=id=>document.getElementById(id);
-    /* No breakpoint branch: at <=900px the grid collapses to one column and the
-       two lists simply stack in the order they are declared. */
-    place(cols[0], DASH_LEFT.map(el).filter(Boolean));
-    place(cols[1], DASH_RIGHT.map(el).filter(Boolean));
+    /* At <=900px the grid collapses to one column and the two lists stack. The
+       ABI | POO tiles would then come after Holdings, Eye on Stocks and the
+       calculator, three screens down; in one column they follow the Total
+       portfolio card instead (Sarjan's QA, 2026-12-02). */
+    const one=window.matchMedia('(max-width:900px)').matches;
+    const L=one ? ['heroCard','statRow'].concat(DASH_LEFT.slice(1)) : DASH_LEFT;
+    const R=one ? DASH_RIGHT.filter(id=>id!=='statRow') : DASH_RIGHT;
+    place(cols[0], L.map(el).filter(Boolean));
+    place(cols[1], R.map(el).filter(Boolean));
   } finally {
     if(keep && keep.isConnected && document.activeElement!==keep){
       keep.focus({preventScroll:true});
@@ -7011,6 +7016,8 @@ function dashLayout(){
     dashLaying=false;
   }
 }
+// crossing the one-column breakpoint moves the tiles, so it re-places
+window.matchMedia('(max-width:900px)').addEventListener('change',()=>dashLayoutSoon());
 /* render() can fire several times in a frame; one placement is enough. */
 function dashLayoutSoon(){
   if(dashRaf) return;
