@@ -102,6 +102,36 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 3. the forms ─────────────────────────────────────────────────────── */
+  section('3. Who on Add a position and on Add money / Withdraw; ABI | POO cash columns');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 1440, height: 1100 }); await p.waitForTimeout(300);
+    const heads = await p.evaluate(() => [...document.querySelectorAll('#cashCard .cashhead span')].map(e => e.textContent).join('|'));
+    check(heads === '|ABI|POO', '3: Available balance is headed ABI | POO', heads);
+    const row1 = await p.evaluate(() => ['fSym', 'fAcct', 'fWho'].map(id => Math.round(document.getElementById(id).getBoundingClientRect().top)));
+    check(new Set(row1).size === 1, '3: Symbol, Account and Who share the first line', JSON.stringify(row1));
+    // POO adds money, withdraws some
+    await p.selectOption('#cashAcct', 'TFSA'); await p.selectOption('#cashWho', 'POO');
+    await p.fill('#cashAmt', '1000'); await p.click('#addCash'); await p.waitForTimeout(150);
+    await p.selectOption('#cashWho', 'POO'); await p.fill('#cashAmt', '250'); await p.click('#rmCash'); await p.waitForTimeout(150);
+    const c = await p.evaluate(() => [document.getElementById('cashTP').textContent, document.getElementById('cashT').textContent, state.cashPoo.TFSA * 1.37]);
+    check(c[0] === 'C$750.00' && Math.abs(c[2] - 750) < 1e-6, "3: POO's Add money and Withdraw move POO's cash, shown in POO's column", JSON.stringify(c));
+    check(c[1] === 'C$3,425.69', "3: ...and ABI's is untouched", c[1]);
+    // withdrawing more than POO has is refused, even though ABI has plenty
+    await p.selectOption('#cashWho', 'POO'); await p.fill('#cashAmt', '2000'); await p.click('#rmCash'); await p.waitForTimeout(150);
+    check(await p.evaluate(() => document.getElementById('cashTP').textContent) === 'C$750.00', "3: POO cannot withdraw from ABI's money");
+    // POO buys from POO's cash; a buy by ABI of the same symbol stays a separate position
+    await p.fill('#fSym', 'VFV'); await p.selectOption('#fAcct', 'TFSA'); await p.selectOption('#fWho', 'POO');
+    await p.fill('#fQty', '2'); await p.fill('#fPrice', '150'); await p.click('#addHolding'); await p.waitForTimeout(250);
+    const b = await p.evaluate(() => ({ poo: state.holdings.filter(h => h.sym === 'VFV' && h.who === 'POO').map(h => h.qty),
+      abi: state.holdings.filter(h => h.sym === 'VFV' && h.who === 'ABI').map(h => h.qty), cash: document.getElementById('cashTP').textContent }));
+    check(b.poo.join() === '2' && b.abi.join() === '25', "3: POO's buy is POO's own position, ABI's VFV untouched", JSON.stringify(b));
+    check(b.cash === 'C$450.00', "3: ...paid from POO's cash", b.cash);
+    check(O.errs.length === 0, '3: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

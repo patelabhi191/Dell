@@ -2452,6 +2452,13 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Who step 2: the forms** (2026-12-02). Add a position gets a Who drop-down (`#fWho`): Symbol |
+  Account | Who on the first line (`.hform.six`; Who takes its own line on a phone), Quantity | Buy
+  price below. Available balance shows each account's cash for ABI and POO side by side under
+  gradient ABI | POO heads (`.cashhead`; POO figures `#cashTP/#cashFP/#cashRP/#cashOP`), and its form
+  gets Who (`#cashWho`) beside Account (`.cashform.three`). A buy of the same symbol by the other
+  person is a separate position; a withdrawal can only draw on that person's own cash. Pinned in
+  `test-who.js` §3.
 - **Who: ABI / POO, step 1: the data** (2026-12-02). Positions and past sells carry `who`
   (`whoOf()`: anything without one is ABI's, so all existing data is ABI's, the owner's call). ABI's
   cash stays in `state.cash` (so older devices and payloads mean the same thing); POO's is
