@@ -214,6 +214,29 @@ const section = t => console.log(`\n── ${t} ──`);
     await O.ctx.close();
   }
 
+  /* ── 7. the gate's look: one floating figure at a time, no scrollbar strip ── */
+  section('7. the money figures rise one at a time, and no scrollbar strip shows beside the gate');
+  {
+    const O = await locked('"123456"'); const p = O.page;
+    await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(300);
+    const g = await p.evaluate(() => [document.documentElement.classList.contains('pin-locked'),
+      getComputedStyle(document.documentElement).scrollbarGutter, getComputedStyle(document.documentElement).overflowY]);
+    check(g[0] && g[1] === 'auto' && g[2] === 'hidden', '7: while locked the page reserves no scrollbar strip', JSON.stringify(g));
+    let most = 0;
+    for (let i = 0; i < 24; i++) {
+      const n = await p.evaluate(() => [...document.querySelectorAll('.pin-float')].filter(e => +getComputedStyle(e).opacity > .15).length);
+      most = Math.max(most, n); await p.waitForTimeout(150);
+    }
+    check(most <= 1, '7: never more than one floating figure showing at once (sampled over 3.6s)', String(most));
+    const x = await p.evaluate(() => [...new Set([...document.querySelectorAll('.pin-float')].map(e => getComputedStyle(e).marginLeft))]);
+    check(x.length === 1, '7: ...all rising from the same spot', JSON.stringify(x));
+    for (const k of '123456') await p.keyboard.press(k);
+    await p.waitForTimeout(800);
+    check(await p.evaluate(() => !document.documentElement.classList.contains('pin-locked')), '7: unlocking gives the page its scrollbar back');
+    check(O.errs.length === 0, '7: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nPIN LOCK: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

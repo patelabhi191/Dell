@@ -2452,6 +2452,12 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 13 · PIN screen tidy** (2026-12-02, #14). The four floating "+$" figures each animated for the whole
+  3.6s cycle from their own spot, so all four overlapped each other and the sparkline. Each now owns a
+  0.9s slot (`pinFloat` visible 0–25%, the existing delays hand it on) and rises from one spot above the
+  sparkline's end, clear of the ticker. While the gate is up `html.pin-locked` drops the reserved
+  scrollbar strip (`overflow:hidden; scrollbar-gutter:auto`); removed on unlock and on every path that
+  hides the gate. Pinned in `test-pin.js` §7.
 - **QA 12 · Monthly import fields line up** (2026-12-02, #12). "Statement source (optional)" wrapped on a
   phone, putting its box ~13px below "Allot all to". Label now "Source (optional)" and the row is
   `align-items:end`, so the two controls share a bottom line. Pinned in `test-who.js` §12.

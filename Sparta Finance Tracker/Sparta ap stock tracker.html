@@ -2907,16 +2907,25 @@ select{color-scheme:dark}
 .pin-float.c-mov{ color:#E55959; text-shadow:0 0 9px rgba(229,89,89,.5) }
 .pin-float.c-sav{ color:#06B6D4; text-shadow:0 0 9px rgba(6,182,212,.5) }
 .pin-float.c-off{ color:#D98D4C; text-shadow:0 0 9px rgba(217,141,76,.5) }
-.pin-float.f1{ margin-left:-70px; animation-delay:0s }
-.pin-float.f2{ margin-left:-20px; animation-delay:.9s }
-.pin-float.f3{ margin-left:30px; animation-delay:1.8s }
-.pin-float.f4{ margin-left:60px; animation-delay:2.7s }
+/* ONE AT A TIME, IN ONE SPOT (Sarjan's QA, 2026-12-02). Each figure used to
+   float for the whole 3.6s cycle from its own position, so all four were up
+   at once and piled onto each other and the sparkline. Each now owns a 0.9s
+   slot of the cycle -- the delays hand it on -- and rises from the same place. */
+/* the spot: above the sparkline's rising end, clear of the ticker in the middle */
+.pin-float{ left:auto; right:0; margin-left:0; bottom:58% }
+.pin-float.f1{ animation-delay:0s }
+.pin-float.f2{ animation-delay:.9s }
+.pin-float.f3{ animation-delay:1.8s }
+.pin-float.f4{ animation-delay:2.7s }
 @keyframes pinFloat{
   0%{ opacity:0; transform:translateY(0) scale(.8) }
-  15%{ opacity:1; transform:translateY(-10px) scale(1) }
-  85%{ opacity:.9 }
-  100%{ opacity:0; transform:translateY(-64px) scale(.9) }
+  5%{ opacity:1; transform:translateY(-8px) scale(1) }
+  20%{ opacity:.9; transform:translateY(-30px) scale(1) }
+  25%{ opacity:0; transform:translateY(-38px) scale(.9) }
+  100%{ opacity:0; transform:translateY(-38px) scale(.9) }
 }
+/* while the gate is up the page cannot scroll, so it reserves no scrollbar strip */
+html.pin-locked{overflow:hidden;scrollbar-gutter:auto}
 /* ── dots ── */
 .pin-dots{ display:flex; gap:14px; margin-bottom:10px }
 .pin-dots span{
@@ -3297,7 +3306,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
       try{ if(sessionStorage.getItem('sparta.pinOk') === String(h>>>0)) locked = false; }catch(e){}
     }
     if(!locked) document.getElementById('pinGate').style.display = 'none';
-    else document.body.style.overflow = 'hidden';
+    else { document.body.style.overflow = 'hidden'; document.documentElement.classList.add('pin-locked'); }
   }catch(e){ document.getElementById('pinGate').style.display = 'none'; }
 })();
 </script>
@@ -12839,7 +12848,7 @@ function pinOpen(mode){                       // 'unlock' | 'setup' | 'change'
     if(mode!=='unlock') return;
     // an unlock we can't verify must not trap the user out of their own data
     store.set('sparta.pinOn',false);
-    $('pinGate').style.display='none'; document.body.style.overflow='';
+    $('pinGate').style.display='none'; document.body.style.overflow=''; document.documentElement.classList.remove('pin-locked');
     return;
   }
   pinMode=mode; pinBuf=''; pinFirstEntry='';
@@ -12849,7 +12858,7 @@ function pinOpen(mode){                       // 'unlock' | 'setup' | 'change'
   $('pinGate').classList.remove('unlocking');
   $('pinGate').style.display='flex';
   $('pinGate').classList.add('pinlocked');
-  document.body.style.overflow='hidden';
+  document.body.style.overflow='hidden'; document.documentElement.classList.add('pin-locked');
   pinInert(true);
   pinStartTicker(); pinStartPhases();
 }
@@ -12860,7 +12869,7 @@ function pinCloseOverlay(){                    // used for setup/change completi
   setTimeout(()=>{
     $('pinGate').style.display='none';
     $('pinGate').classList.remove('unlocking');
-    document.body.style.overflow='';
+    document.body.style.overflow=''; document.documentElement.classList.remove('pin-locked');
   },420);
 }
 async function pinSubmit(){
