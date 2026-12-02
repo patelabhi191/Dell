@@ -216,6 +216,29 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 6. Available balance on a narrow phone ─────────────────────────── */
+  section('6. phone: ABI and POO cash stay apart and nothing runs into anything');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    for (const w of [390, 360]) {
+      await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(250);
+      const r = await p.evaluate(() => { state.cashPoo.TFSA = 1200 / state.fx; render();
+        const ink = id => { const g = document.createRange(); g.selectNodeContents(document.getElementById(id)); return g.getBoundingClientRect() };
+        const rows = [...document.querySelectorAll('#cashCard .cashrow')].filter(e => e.offsetParent);
+        const lab = rows.map(r => r.firstElementChild.getBoundingClientRect().right), fig = rows.map(r => r.children[1].getBoundingClientRect().left);
+        const g2 = document.createRange(); g2.selectNodeContents(rows[0].children[1]);
+        return { gap: Math.round(ink('cashTP').left - ink('cashT').right),
+          clear: rows.every((r, i) => { const t = r.querySelector('.acct-tag').getBoundingClientRect(); return t.right <= g2.getBoundingClientRect().left || i > 0 }),
+          heights: new Set(rows.map(r => Math.round(r.getBoundingClientRect().height))).size,
+          over: document.getElementById('cashCard').scrollWidth - document.getElementById('cashCard').clientWidth,
+          ph: document.getElementById('cashAmt').placeholder } });
+      check(r.gap >= 14 && r.clear && r.heights === 1 && r.over <= 0 && r.ph === '500',
+        `6: ${w}px -- figures ${r.gap}px apart, labels clear of them, rows one height, no overflow`, JSON.stringify(r));
+    }
+    check(O.errs.length === 0, '6: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

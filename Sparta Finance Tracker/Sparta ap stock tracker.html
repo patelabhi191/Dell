@@ -844,8 +844,18 @@ body.rrsp-off .rrsp-only, body.fhsa-off .fhsa-only{display:none!important}
 #addCard .hform.six>div.full{grid-column:1/-1}
 @media(max-width:520px){
   #addCard .hform.six>div{grid-column:span 3} #addCard .hform.six>div.who{grid-column:1/-1}
+  /* the two figures read as one string at 10px apart: wider gap and a faint
+     rule before POO's (Sarjan's QA, 2026-12-02) */
   #cashCard .cashrow .n,#cashCard .cashhead span{min-width:78px}
-  #cashCard .cashrow,#cashCard .cashhead{column-gap:10px}
+  #cashCard .cashrow,#cashCard .cashhead{column-gap:16px}
+  #cashCard .cashrow .cl{white-space:nowrap}
+}
+/* a narrow phone has no room for "TFSA cash" beside two figures; the coloured
+   tag already names the account, so it stands alone there */
+@media(max-width:420px){
+  #cashCard .cashrow .cl{display:none}
+  #cashCard .cashrow .acct-tag{margin-left:0}
+  #cashCard .cashrow .n:last-child,#cashCard .cashhead span:last-child{border-left:1px solid rgba(255,255,255,.08);padding-left:10px}
 }
 .cashrow:last-of-type{border-bottom:none}
 .cashrow .n{font-family:var(--font-display);font-variant-numeric:tabular-nums;font-size:17px;font-weight:600}
@@ -3901,10 +3911,10 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <h3>Available balance</h3>
         <!-- ABI's cash and POO's, side by side (owner, 2026-12-02) -->
         <div class="cashhead"><span></span><span class="who-abi">ABI</span><span class="who-poo">POO</span></div>
-        <div class="cashrow"><span>TFSA cash <span class="acct-tag is-acct tag-tfsa">TFSA</span></span><span class="n" id="cashT">$0.00</span><span class="n" id="cashTP">$0.00</span></div>
-        <div class="cashrow fhsa-only"><span>FHSA cash <span class="acct-tag is-acct tag-fhsa">FHSA</span></span><span class="n" id="cashF">$0.00</span><span class="n" id="cashFP">$0.00</span></div>
-        <div class="cashrow rrsp-only"><span>RRSP cash <span class="acct-tag is-acct tag-rrsp">RRSP</span></span><span class="n" id="cashR">$0.00</span><span class="n" id="cashRP">$0.00</span></div>
-        <div class="cashrow"><span>Other cash <span class="acct-tag is-acct tag-other">OTHER</span></span><span class="n" id="cashO">$0.00</span><span class="n" id="cashOP">$0.00</span></div>
+        <div class="cashrow"><span><span class="cl">TFSA cash</span> <span class="acct-tag is-acct tag-tfsa">TFSA</span></span><span class="n" id="cashT">$0.00</span><span class="n" id="cashTP">$0.00</span></div>
+        <div class="cashrow fhsa-only"><span><span class="cl">FHSA cash</span> <span class="acct-tag is-acct tag-fhsa">FHSA</span></span><span class="n" id="cashF">$0.00</span><span class="n" id="cashFP">$0.00</span></div>
+        <div class="cashrow rrsp-only"><span><span class="cl">RRSP cash</span> <span class="acct-tag is-acct tag-rrsp">RRSP</span></span><span class="n" id="cashR">$0.00</span><span class="n" id="cashRP">$0.00</span></div>
+        <div class="cashrow"><span><span class="cl">Other cash</span> <span class="acct-tag is-acct tag-other">OTHER</span></span><span class="n" id="cashO">$0.00</span><span class="n" id="cashOP">$0.00</span></div>
         <div class="cashform three">
           <div>
             <label for="cashAcct">Account</label>
@@ -3913,7 +3923,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
           <div class="who"><label for="cashWho">Who</label><select id="cashWho"><option>ABI</option><option>POO</option></select></div>
           <div>
             <label for="cashAmt">Amount ($)</label>
-            <input id="cashAmt" type="number" min="0" step="0.01" placeholder="500.00">
+            <input id="cashAmt" type="number" min="0" step="0.01" placeholder="500">
           </div>
           <div class="duo full">
             <button class="btn primary" id="addCash">Add money</button>
