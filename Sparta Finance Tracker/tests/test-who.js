@@ -326,6 +326,23 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 12. Monthly import: the two fields share a bottom line ──────────── */
+  section('12. phone: Monthly import fields line up');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    for (const w of [390, 360]) {
+      await p.setViewportSize({ width: w, height: 1100 }); await p.evaluate(() => applyView('monthly')); await p.waitForTimeout(300);
+      const r = await p.evaluate(() => { const a = document.getElementById('meImpAllot'), b = document.getElementById('meImpSrc');
+        a.closest('details') && (a.closest('details').open = true);
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        return { shown: !!(a.offsetParent && b.offsetParent), bottom: [Math.round(ra.bottom), Math.round(rb.bottom)], h: [Math.round(ra.height), Math.round(rb.height)],
+          label: document.querySelector('label[for="meImpSrc"]').textContent } });
+      check(r.shown && r.bottom[0] === r.bottom[1] && r.h[0] === r.h[1] && /^Source/.test(r.label),
+        `12: ${w}px -- "Allot all to" and "Source (optional)" share a bottom line and a height`, JSON.stringify(r));
+    }
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

@@ -2452,6 +2452,9 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 12 · Monthly import fields line up** (2026-12-02, #12). "Statement source (optional)" wrapped on a
+  phone, putting its box ~13px below "Allot all to". Label now "Source (optional)" and the row is
+  `align-items:end`, so the two controls share a bottom line. Pinned in `test-who.js` §12.
 - **QA 11 · the ABI | POO tiles come up on a phone** (2026-12-02, #10). In the one-column layout
   (≤900px) the tiles stacked after Holdings, Eye on Stocks and the calculator, ~3 screens down.
   `dashLayout()` now puts `statRow` straight after `heroCard` there (desktop columns unchanged), and a

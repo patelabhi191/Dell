@@ -4534,13 +4534,15 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <input id="meFile" type="file" accept=".csv,text/csv" hidden>
       </label>
 
-      <div class="hform" style="margin-top:12px">
+      <!-- align-items:end: the two controls share a bottom line even when a label
+           wraps on a phone (Sarjan's QA, 2026-12-02) -->
+      <div class="hform" style="margin-top:12px;align-items:end">
         <div>
           <label for="meImpAllot">Allot all to</label>
           <select id="meImpAllot"></select>
         </div>
         <div>
-          <label for="meImpSrc">Statement source <span>(optional)</span></label>
+          <label for="meImpSrc">Source <span>(optional)</span></label>
           <input id="meImpSrc" maxlength="40" placeholder="Amex Gold">
         </div>
         <div class="full"><div class="note" id="meImpAllotNote" style="margin-top:0"></div></div>
