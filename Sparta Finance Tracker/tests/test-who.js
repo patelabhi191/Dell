@@ -132,6 +132,39 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 4. POO's tiles and the Who filter ────────────────────────────────── */
+  section("4. POO's column shows POO's money; the Who filter scopes the total and holdings, not the chart");
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 1440, height: 1100 }); await p.waitForTimeout(300);
+    await p.evaluate(() => { state.cashPoo.TFSA = 1200 / state.fx;
+      state.holdings.push({ id: 'pp', sym: 'XEQT', acct: 'TFSA', who: 'POO', qty: 100, avg: 30, ccy: 'CAD', nat: true, price: 31, manual: true }); render() });
+    const t = await p.evaluate(() => ['pooVal', 'pooTVal', 'pooTCash', 'pooFVal'].map(id => document.getElementById(id).textContent));
+    check(t.join('|') === 'C$4,300.00|C$4,300.00|Cash C$1,200.00|C$0.00', "4: POO's tiles show POO's positions and cash", t.join(' | '));
+    check(await p.evaluate(() => !document.querySelector('#statRow .ph')), '4: no greyed placeholders left');
+    const vis = await p.evaluate(() => !!document.getElementById('dWhoSeg').offsetParent);
+    check(vis, '4: the Who filter shows on the Dashboard');
+    const hero = () => p.evaluate(() => [document.getElementById('heroLabel').textContent, document.getElementById('heroValue').textContent,
+      [...document.querySelectorAll('#holdingsCard tbody tr .sym')].map(e => e.textContent.trim().split(/\s/)[0]).join(','),
+      state.history.length ? state.history[state.history.length - 1].v.ALL : null]);
+    const all = await hero();
+    await p.click('#dWhoSeg [data-who="POO"]'); await p.waitForTimeout(200);
+    const poo = await hero();
+    check(/· POO$/.test(poo[0]) && poo[1] === 'C$4,300.00' && /^XEQT/.test(poo[2]) && !poo[2].includes(','), '4: POO picked -- the total and holdings are POO\'s alone', JSON.stringify(poo));
+    await p.click('#dWhoSeg [data-who="ABI"]'); await p.waitForTimeout(200);
+    const abi = await hero();
+    check(!/XEQT/.test(abi[2]) && abi[2].split(',').length === 4, '4: ABI picked -- ABI\'s holdings only', abi[2]);
+    await p.evaluate(() => snapshot(true));
+    const h = await p.evaluate(() => { const v = state.history[state.history.length - 1].v; return Math.abs(v.ALL - (marketVal(state.holdings) + cashAll())) < 1e-6 });
+    check(h, '4: the history chart stays the household whatever the filter says');
+    await p.click('#dWhoSeg [data-who="ALL"]'); await p.waitForTimeout(200);
+    check((await hero())[1] === all[1], '4: All brings back the household total', all[1]);
+    await p.evaluate(() => applyView('yearly'));
+    check(!(await p.evaluate(() => !!document.getElementById('dWhoSeg').offsetParent)), '4: ...and it is not shown on other tabs');
+    check(O.errs.length === 0, '4: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

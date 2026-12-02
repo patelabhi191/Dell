@@ -3624,6 +3624,13 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <button data-acct="RRSP" class="rrsp-only">RRSP</button>
         <button data-acct="Other">Other</button>
       </div>
+      <!-- Dashboard: whose money the big total and the holdings show (owner, 2026-12-02).
+           The history chart stays the household whatever this says. -->
+      <div class="seg" id="dWhoSeg" role="tablist" aria-label="Whose money">
+        <button data-who="ALL" class="active all">All</button>
+        <button data-who="ABI">ABI</button>
+        <button data-who="POO">POO</button>
+      </div>
       <div class="seg" id="cWhoSeg" role="tablist" aria-label="Contributor filter" style="display:none">
         <button data-who="ALL" class="active all">All</button>
         <button data-who="ABI">ABI</button>
@@ -3852,19 +3859,18 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
     <!-- RIGHT COLUMN -->
     <div class="col">
       <!-- ABI on the left, POO on the right; a row per account (owner, 2026-12-01).
-           POO's column is a placeholder at $0 until positions and cash record
-           whose they are -- nothing writes to it and it is in no total. -->
+           Each column is that person's own positions and cash (2026-12-02). -->
       <div class="acctbox" id="statRow">
         <div class="acct-heads"><span>ABI</span><span>POO</span></div>
         <div class="acct-wrap"><div class="acct-grid">
           <section class="panel stat tot"><div class="label"><span>Total</span></div><div class="num" id="totVal">$0.00</div><div class="foot" id="totFoot">All accounts</div></section>
-          <section class="panel stat tot ph"><div class="label"><span>Total</span></div><div class="num" id="pooVal">$0.00</div><div class="foot" id="pooCash">All accounts</div></section>
+          <section class="panel stat tot"><div class="label"><span>Total</span></div><div class="num" id="pooVal">$0.00</div><div class="foot" id="pooCash">All accounts</div></section>
           <section class="panel stat"><div class="label"><span class="acct-tag is-acct tag-tfsa">TFSA</span></div><div class="num" id="tfsaVal">$0.00</div><div class="foot" id="tfsaCash">Cash $0.00</div></section>
-          <section class="panel stat ph"><div class="label"><span class="acct-tag is-acct tag-tfsa">TFSA</span></div><div class="num" id="pooTVal">$0.00</div><div class="foot" id="pooTCash">Cash $0.00</div></section>
+          <section class="panel stat"><div class="label"><span class="acct-tag is-acct tag-tfsa">TFSA</span></div><div class="num" id="pooTVal">$0.00</div><div class="foot" id="pooTCash">Cash $0.00</div></section>
           <section class="panel stat fhsa-only"><div class="label"><span class="acct-tag is-acct tag-fhsa">FHSA</span></div><div class="num" id="fhsaVal">$0.00</div><div class="foot" id="fhsaCash">Cash $0.00</div></section>
-          <section class="panel stat fhsa-only ph"><div class="label"><span class="acct-tag is-acct tag-fhsa">FHSA</span></div><div class="num" id="pooFVal">$0.00</div><div class="foot" id="pooFCash">Cash $0.00</div></section>
+          <section class="panel stat fhsa-only"><div class="label"><span class="acct-tag is-acct tag-fhsa">FHSA</span></div><div class="num" id="pooFVal">$0.00</div><div class="foot" id="pooFCash">Cash $0.00</div></section>
           <section class="panel stat rrsp-only"><div class="label"><span class="acct-tag is-acct tag-rrsp">RRSP</span></div><div class="num" id="rrspVal">$0.00</div><div class="foot" id="rrspCash">Cash $0.00</div></section>
-          <section class="panel stat rrsp-only ph"><div class="label"><span class="acct-tag is-acct tag-rrsp">RRSP</span></div><div class="num" id="pooRVal">$0.00</div><div class="foot" id="pooRCash">Cash $0.00</div></section>
+          <section class="panel stat rrsp-only"><div class="label"><span class="acct-tag is-acct tag-rrsp">RRSP</span></div><div class="num" id="pooRVal">$0.00</div><div class="foot" id="pooRCash">Cash $0.00</div></section>
         </div></div>
       </div>
 
@@ -5217,7 +5223,8 @@ const isoLocal=(d=new Date())=>{
 };
 
 /* ============ derived values ============ */
-function inScope(h){ return state.filter==='ALL' || h.acct===state.filter }
+function inScope(h){ return (state.filter==='ALL' || h.acct===state.filter) && (dWho==='ALL' || whoOf(h)===dWho) }
+let dWho='ALL';   // Dashboard's Who filter: 'ALL' | 'ABI' | 'POO'
 // Holdings store avg/price in their OWN currency (h.ccy). These helpers convert to
 // the app's base (USD) so totals across a mixed CAD/USD portfolio add up correctly.
 function natToBase(v,ccy){ return ccy==='CAD' ? v/state.fx : v }
@@ -5270,6 +5277,7 @@ function acctSegPaint(){
   });
 }
 function cashInScope(){
+  if(dWho!=='ALL') return state.filter==='ALL' ? cashAll(dWho) : (cashBox(dWho)[state.filter]||0);
   if(state.filter==='ALL') return cashAll();
   return cashAcct(state.filter);
 }
@@ -5303,7 +5311,7 @@ function render(){
   const pl=mv-inv, plPct=inv>0?(pl/inv*100):0;
   const total=mv+cash;
 
-  $('heroLabel').textContent='Total portfolio · '+(state.filter==='ALL'?'All accounts':state.filter);
+  $('heroLabel').textContent='Total portfolio · '+(state.filter==='ALL'?'All accounts':state.filter)+(dWho==='ALL'?'':' · '+dWho);
   $('heroValue').textContent=fmt(total);
   const plEl=$('heroPL');
   plEl.textContent=(pl===0?'—':signed(pl))+' ('+(pl>=0?'+':'')+plPct.toFixed(2)+'%) unrealized';
@@ -5329,10 +5337,12 @@ function render(){
   $('totVal').textContent=fmt(marketVal(heldBy('ABI'))+cashAll('ABI'));
   $('rrspVal').textContent=fmt(marketVal(rr)+state.cash.RRSP);
   $('rrspCash').textContent='Cash '+fmt(state.cash.RRSP);
-  /* POO: zero, but formatted the same way as the rest -- so it follows the
-     USD/CAD switch and reads C$0.00 beside the others rather than a bare 0. */
-  ['pooVal','pooTVal','pooFVal','pooRVal'].forEach(id=>{ $(id).textContent=fmt(0) });
-  ['pooTCash','pooFCash','pooRCash'].forEach(id=>{ $(id).textContent='Cash '+fmt(0) });
+  // POO's column: POO's positions and POO's cash (owner, 2026-12-02)
+  const pv=a=>marketVal(heldBy('POO',a))+(state.cashPoo[a]||0);
+  $('pooVal').textContent=fmt(marketVal(heldBy('POO'))+cashAll('POO'));
+  $('pooTVal').textContent=fmt(pv('TFSA')); $('pooFVal').textContent=fmt(pv('FHSA')); $('pooRVal').textContent=fmt(pv('RRSP'));
+  $('pooTCash').textContent='Cash '+fmt(state.cashPoo.TFSA); $('pooFCash').textContent='Cash '+fmt(state.cashPoo.FHSA);
+  $('pooRCash').textContent='Cash '+fmt(state.cashPoo.RRSP);
   acctCorners();
   statFit();
 
@@ -7331,6 +7341,12 @@ function moveCash(dir){
 }
 
 /* ============ wiring ============ */
+$('dWhoSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  dWho=b.dataset.who;
+  $('dWhoSeg').querySelectorAll('button').forEach(x=>{ x.className='' });
+  b.className='active '+(dWho==='POO'?'poo':dWho==='ALL'?'all':'');
+  render();
+});
 $('acctSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
   if($('acctSeg').classList.contains('locked')) return;  // guard: ignore clicks while locked
   state.filter=b.dataset.acct;
@@ -7611,6 +7627,7 @@ function applyView(view){
   // filter (one shared header slot, whichever tab owns it) replaces them elsewhere
   $('ccySeg').style.display=dash?'':'none';
   $('acctSeg').style.display=dash?'':'none';
+  $('dWhoSeg').style.display=dash?'':'none';
   $('cWhoSeg').style.display=contrib?'':'none';
   $('yfWhoSeg').style.display=view==='yearly'?'':'none';
   $('meWhoSeg').style.display=view==='monthly'?'':'none';

@@ -2452,6 +2452,11 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Who step 3: POO's tiles and the Who filter** (2026-12-02). POO's grid column shows POO's own
+  positions and cash (no more greyed placeholders). A Dashboard-only All / ABI / POO filter (`#dWhoSeg`,
+  `dWho`) sits beside the account filter: it scopes `inScope()` and `cashInScope()`, so the big total,
+  its label ("… · POO") and the holdings list follow it. The history chart stays the household
+  whatever it says (owner's choice). Pinned in `test-who.js` §4.
 - **Who step 2: the forms** (2026-12-02). Add a position gets a Who drop-down (`#fWho`): Symbol |
   Account | Who on the first line (`.hform.six`; Who takes its own line on a phone), Quantity | Buy
   price below. Available balance shows each account's cash for ABI and POO side by side under
