@@ -2452,6 +2452,17 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 3 · Contributions follow the switches** (2026-12-02, #6). "Total contributions by year" builds
+  its columns from `yearlyAccts()`: TFSA always; FHSA and RRSP while switched on or while any deposit in
+  them exists (a switched-off FHSA's history keeps its columns until it is empty). RRSP gets ABI/POO
+  columns, RRSP-only years are listed again, draft rows offer RRSP boxes and `saveYearly()` writes
+  them (`rrspAbi`/`rrspPoo`, coerced with the others). The chart legend shows FHSA and RRSP exactly when
+  their bars can show (`#lgF`/`#lgR`); the help text says "each account's totals". Pinned in
+  `test-accounts.js` §6.
+- **Fix: the history chart drew at NaN with two points in one millisecond** (2026-12-02). `x()` divides
+  by the time span, so two snapshots at the same moment gave every path NaN coordinates (a rare page
+  error, seen once under full-suite load). Now treated as "not enough history yet". Pinned in
+  `test-accounts.js` §7.
 - **QA 2 · Contributions cards stay in line** (2026-12-02, #5). The RRSP card's "No limit set — type
   your RRSP room in Annual limit" wrapped and pushed its bar and form ~17px below the others'. Now "No
   limit set — add RRSP room below", and the cards are flex columns with the bar at `margin-top:auto`,

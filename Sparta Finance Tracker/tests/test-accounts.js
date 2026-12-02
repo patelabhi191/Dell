@@ -297,6 +297,56 @@ const section = t => console.log(`\n── ${t} ──`);
     await O.ctx.close();
   }
 
+  /* ── 6. the yearly totals table and the legend follow the switches ───── */
+  section('6. Total contributions by year and the chart legend follow the account switches');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 1440, height: 1100 }); await p.waitForTimeout(300);
+    const look = () => p.evaluate(() => { applyView('contrib'); render();
+      return { head: [...document.querySelectorAll('#yhead th')].map(t => t.textContent).join('|'),
+        years: [...document.querySelectorAll('#ybody tr .sym')].map(e => parseInt(e.textContent, 10)),
+        lgF: getComputedStyle(document.getElementById('lgF')).display, lgR: getComputedStyle(document.getElementById('lgR')).display } });
+    let r = await look();
+    check(/FHSA · Abi/.test(r.head) && !/RRSP/.test(r.head) && r.lgR === 'none', '6: default -- TFSA and FHSA columns, no RRSP column or legend', JSON.stringify(r));
+    await p.evaluate(() => { state.acctOn.RRSP = true; acctApply();
+      state.contribs.push({ id: 'ry', t: Date.UTC(2021, 5, 1), y: 2021, acct: 'RRSP', amt: 3000, cad: true, who: 'POO' }) });
+    r = await look();
+    check(/RRSP · Abi \(C\$\)\|RRSP · Poo/.test(r.head) && r.lgR === 'flex', '6: RRSP on -- RRSP columns and legend', r.head);
+    check(r.years.includes(2021), '6: a year with only RRSP money is listed', JSON.stringify(r.years));
+    const cell = await p.evaluate(() => { const tr = [...document.querySelectorAll('#ybody tr')].find(t => /2021/.test(t.textContent));
+      return [...tr.children].map(td => td.textContent.trim()) });
+    check(cell[6] === 'C$3,000.00', "6: ...with POO's RRSP in POO's column", JSON.stringify(cell));
+    // a draft row offers RRSP boxes, and saving writes RRSP deposits
+    await p.evaluate(() => { state.yearly.push({ id: 'd1', y: 2015, tfsaAbi: 0, tfsaPoo: 0, fhsaAbi: 0, fhsaPoo: 0 }); render() });
+    await p.fill('#ybody tr[data-rid="d1"] [data-f="rrspAbi"]', '1500');
+    await p.evaluate(() => saveYearly());
+    const saved = await p.evaluate(() => state.contribs.filter(c => c.y === 2015 && c.acct === 'RRSP').map(c => c.who + ':' + c.amt).join(','));
+    check(saved === 'ABI:1500', '6: a saved yearly entry can carry RRSP', saved);
+    // FHSA off with FHSA history: its columns stay; with none: they go
+    await p.evaluate(() => { state.acctOn.FHSA = false; acctApply() });
+    r = await look();
+    check(/FHSA/.test(r.head), '6: FHSA off but with past deposits -- its columns stay (the history is kept)', r.head);
+    await p.evaluate(() => { state.contribs = state.contribs.filter(c => c.acct !== 'FHSA') });
+    r = await look();
+    check(!/FHSA/.test(r.head) && r.lgF === 'none', '6: FHSA off with no FHSA money -- no FHSA column or legend', JSON.stringify(r));
+    check(O.errs.length === 0, '6: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
+  /* ── 7. the history chart with two points at one moment ───────────────── */
+  section('7. two history points in the same millisecond do not break the chart');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    const r = await p.evaluate(() => { const t = Date.now();
+      state.history = [{ t, k: String(t), v: { ALL: 100, TFSA: 50 } }, { t, k: t + 'b', v: { ALL: 120, TFSA: 60 } }];
+      state.range = '1D'; render();
+      return { empty: getComputedStyle(document.getElementById('chartEmpty')).display,
+        nan: /NaN/.test(document.getElementById('chart') ? document.getElementById('chart').innerHTML : '') } });
+    check(r.empty !== 'none' && !r.nan, '7: shown as "not enough history yet", nothing drawn at NaN', JSON.stringify(r));
+    check(O.errs.length === 0, '7: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nACCOUNTS: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
