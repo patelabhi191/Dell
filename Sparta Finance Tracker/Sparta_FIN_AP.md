@@ -2452,6 +2452,12 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 6 · phone tables** (2026-12-02, #1). Any `.tscroll` wider than its card fades at the right edge
+  while more is off to the side (`.more`, set by `tscrollFade()` on render, scroll, resize and tab
+  switch). On a phone (≤520px) the Holdings and "Total contributions by year" tables pin their first
+  column (`position:sticky`, opaque panel colour, soft right shadow); Holdings pins at `left:-6px` to
+  cover the 6px left padding its scroller keeps for the broker mark. Desktop unchanged. Pinned in
+  `test-who.js` §8.
 - **QA 5 · Total says how much Other it holds** (2026-12-02, #11). ABI's and POO's Total include Other,
   which has no tile (the owner's choice), so the column did not add up by eye. The foot now reads
   "incl. Other C$x" when that person has Other money, "All accounts" otherwise. Pinned in

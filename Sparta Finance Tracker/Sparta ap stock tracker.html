@@ -949,6 +949,23 @@ label{font-size:var(--fs-label);color:var(--text-faint);font-weight:var(--fw-lab
 .rm.sell{color:var(--text-faint);font-weight:700}
 .rm.sell:hover{color:var(--teal);background:rgba(94,234,212,.1)}
 .tscroll{overflow-x:auto}
+/* A table wider than its card fades at the right edge while more of it is
+   off to the side, so a cut-off column reads as "scroll", not as broken
+   (Sarjan's QA, 2026-12-02). .more is set by tscrollFade(). */
+.tscroll.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);
+  mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+/* ...and on a phone the Holdings and yearly-totals tables keep their first
+   column in view while the figures scroll under it */
+@media(max-width:520px){
+  #htable th:first-child,#htable td:first-child,#ytable th:first-child,#ytable td:first-child{
+    position:sticky;left:0;z-index:1}
+  #htable th:first-child,#htable td:first-child{background:#13202b;box-shadow:8px 0 10px -6px rgba(0,0,0,.55)}
+  #ytable th:first-child,#ytable td:first-child{background:#1c2b38;box-shadow:8px 0 10px -6px rgba(0,0,0,.55)}
+  /* the Holdings scroller keeps 6px of left padding for the broker mark (see
+     #holdingsCard .tscroll), so its pinned column sits 6px further left to
+     cover that strip instead of letting scrolled figures peek through it */
+  #htable th:first-child,#htable td:first-child{left:-6px}
+}
 /* The broker mark hangs 16px to the left of the ticker, but the first cell only
    has 10px of padding and .tscroll clips anything past its edge. Padding the
    scroller and pulling it back by the same amount widens what it will show
@@ -5350,6 +5367,12 @@ function statFit(){
   els.forEach(e=>{ e.style.fontSize=px+'px' });
 }
 window.addEventListener('resize',()=>{ clearTimeout(statFit.t); statFit.t=setTimeout(statFit,120) });
+function tscrollFade(root){
+  (root||document).querySelectorAll('.tscroll').forEach(el=>{
+    el.classList.toggle('more', el.scrollLeft+el.clientWidth < el.scrollWidth-2) });
+}
+document.addEventListener('scroll',e=>{ const t=e.target; if(t && t.classList && t.classList.contains('tscroll')) tscrollFade(t.parentNode) },true);
+window.addEventListener('resize',()=>{ clearTimeout(tscrollFade.t); tscrollFade.t=setTimeout(()=>tscrollFade(),150) });
 function render(){
   const scoped=state.holdings.filter(inScope);
   const inv=invested(scoped), mv=marketVal(scoped), cash=cashInScope();
@@ -5505,6 +5528,7 @@ function render(){
   renderSells();
   renderContribs();
   dashLayoutSoon();
+  tscrollFade();
 }
 
 /* ============ contributions ============ */
@@ -7671,6 +7695,7 @@ $('cashAmt').addEventListener('keydown',e=>{if(e.key==='Enter')moveCash(1)});
 
 /* ============ view tabs / currency ============ */
 function applyView(view){
+  setTimeout(()=>{ if(typeof tscrollFade==='function') tscrollFade() },0);   // tables just shown get their width
   if(view==='yearly'&&typeof renderYF==='function') renderYF();
   if(view==='monthly'&&typeof renderME==='function') renderME();
   if(view==='archive'&&typeof renderArchives==='function') renderArchives();

@@ -253,6 +253,30 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 8. phone tables: pinned first column and an edge fade ────────────── */
+  section('8. phone: Holdings and yearly totals keep their first column; a fade says there is more');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 390, height: 900 }); await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(500);
+    const st = sel => p.evaluate(sel => { const w = document.querySelector(sel).closest('.tscroll');
+      const c = document.querySelector(sel + ' tbody td:first-child').getBoundingClientRect();
+      return { more: w.classList.contains('more'), x: Math.round(c.left), w: Math.round(w.getBoundingClientRect().left), can: w.scrollWidth > w.clientWidth } }, sel);
+    const a = await st('#htable');
+    await p.evaluate(() => { const w = document.getElementById('htable').closest('.tscroll'); w.scrollLeft = w.scrollWidth; w.dispatchEvent(new Event('scroll')) });
+    await p.waitForTimeout(150);
+    const b = await st('#htable');
+    check(a.can && a.more && !b.more, '8: Holdings fades at the right edge until scrolled to the end', JSON.stringify([a, b]));
+    check(Math.abs(b.x - b.w) <= 1, '8: ...and its Symbol column stays at the left edge while the figures scroll', JSON.stringify(b));
+    await p.evaluate(() => { applyView('contrib'); render() }); await p.waitForTimeout(150);
+    const c = await p.evaluate(() => { const td = document.querySelector('#ytable tbody td:first-child'); return td ? getComputedStyle(td).position : null });
+    check(c === 'sticky', '8: the yearly totals table pins its Year column too', String(c));
+    await p.setViewportSize({ width: 1440, height: 900 }); await p.evaluate(() => applyView('dash')); await p.waitForTimeout(200);
+    const d = await p.evaluate(() => getComputedStyle(document.querySelector('#htable tbody td:first-child')).position);
+    check(d !== 'sticky', '8: desktop is unchanged (nothing pinned)', d);
+    check(O.errs.length === 0, '8: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
