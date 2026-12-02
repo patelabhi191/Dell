@@ -2452,6 +2452,11 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 2 · Contributions cards stay in line** (2026-12-02, #5). The RRSP card's "No limit set — type
+  your RRSP room in Annual limit" wrapped and pushed its bar and form ~17px below the others'. Now "No
+  limit set — add RRSP room below", and the cards are flex columns with the bar at `margin-top:auto`,
+  so a longer message on any card (e.g. the over-limit warning) can no longer misalign them. Pinned in
+  `test-accounts.js` §4.
 - **QA 1 · the navigation never jumps** (2026-12-02, Sarjan's QA #3). The filter row wrapped under the
   brand only on the Dashboard (its extra filters), so the page navigation moved ~55px between tabs.
   `.topctl` is now always its own line (`width:100%`) with `min-height:42px` (one control high), so on

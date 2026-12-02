@@ -1053,6 +1053,11 @@ footer{margin-top:34px;text-align:center;color:var(--text-faint);font-size:11.5p
 .rfill{background:linear-gradient(90deg,var(--rrsp),#FDBA74);box-shadow:0 0 14px rgba(251,146,60,.5)}
 /* Contributions: TFSA, FHSA and RRSP cards share the row, however many are on */
 .statrow.cstat{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+/* the cards stretch to one height; the bar and form sit at the bottom of each,
+   so a two-line message on one card cannot push its bar out of line with the
+   others' (Sarjan's QA, 2026-12-02) */
+.statrow.cstat>section{display:flex;flex-direction:column}
+.statrow.cstat>section>.cbar{margin-top:auto}
 .cfill.over{background:linear-gradient(90deg,var(--rose),#FCA5A5);box-shadow:0 0 14px rgba(251,113,133,.5)}
 
 /* ===================== Mobile (iPhone) refinements ===================== */
@@ -5603,7 +5608,7 @@ function renderContribs(){
     if(a==='FHSA'&&vy<2023){
       $(roomId).textContent='FHSA did not exist in '+vy+' (introduced April 2023)';
     } else if(a==='RRSP'&&!(lim>0)){
-      $(roomId).textContent='No limit set \u2014 type your RRSP room in Annual limit';
+      $(roomId).textContent='No limit set \u2014 add RRSP room below';
     } else if(a==='RRSP'){
       $(roomId).textContent=(room>=-0.005
         ? fmtCADterm(Math.max(room,0))+' room left of '+fmtCADterm(lim)+' limit'

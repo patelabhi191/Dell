@@ -221,6 +221,15 @@ const section = t => console.log(`\n── ${t} ──`);
       return { n: v.length, rows: new Set(v.map(e => Math.round(e.getBoundingClientRect().top))).size } });
     check(cards.n === 3 && cards.rows === 1, '4: TFSA, FHSA and RRSP cards share one row', JSON.stringify(cards));
     check(/No limit set/.test(await p.evaluate(() => document.getElementById('cRrspRoom').textContent)), '4: RRSP has no default limit -- it says so');
+    /* the three cards keep their bars and buttons in line whatever each says */
+    const line = await p.evaluate(() => { const t = id => Math.round(document.getElementById(id).getBoundingClientRect().top);
+      return [['cTfsaBar', 'cFhsaBar', 'cRrspBar'].map(t), ['depBtnT', 'depBtnF', 'depBtnR'].map(t)] });
+    check(new Set(line[0]).size === 1 && new Set(line[1]).size === 1, '4: the three cards\' bars and buttons line up', JSON.stringify(line));
+    await p.evaluate(() => { state.contribs.push({ id: 'ov', t: Date.now(), y: state.cYear, acct: 'TFSA', amt: 99999, cad: true, who: 'ABI' }); render() });
+    const over = await p.evaluate(() => { const t = id => Math.round(document.getElementById(id).getBoundingClientRect().top);
+      return ['cTfsaBar', 'cFhsaBar', 'cRrspBar'].map(t) });
+    check(new Set(over).size === 1, '4: ...even when one card carries the long over-limit warning', JSON.stringify(over));
+    await p.evaluate(() => { state.contribs = state.contribs.filter(c => c.id !== 'ov'); render() });
     const cash0 = await p.evaluate(() => JSON.stringify(state.cash));
     await p.fill('#limR', '12000'); await p.dispatchEvent('#limR', 'change');
     await p.fill('#depAmtR', '2000'); await p.click('#depBtnR'); await p.waitForTimeout(200);
