@@ -5035,12 +5035,18 @@ const cash3=o=>{ const c=Object.assign({TFSA:0,FHSA:0,RRSP:0,Other:0},o||{});
    FHSA is on until the owner buys a home and closes it; RRSP is off until they
    open one. Synced in corePayload, so every device shows the same accounts. */
 const ACCTS=['TFSA','FHSA','RRSP','Other'];
+/* WHOSE MONEY (owner, 2026-12-02). ABI's cash stays in state.cash, exactly as it
+   always was, so every older device and payload still means the same thing;
+   POO's is a second set of the same buckets in state.cashPoo. Positions and
+   sales carry who:'ABI'|'POO' -- anything without one is ABI's. */
+const whoOf=x=>(x && x.who==='POO') ? 'POO' : 'ABI';
 const acctOn2=o=>({ FHSA: !(o && o.FHSA===false), RRSP: !!(o && o.RRSP===true) });
 let sortBy='sym';   // 'sym' = A→Z (default) | 'pl' = highest P/L % first
 let state = {
   holdings: loadNS('sparta.dash.holdings','sparta.holdings', []),   // {id,sym,acct,qty,avg,price,manual}
   cash: cash3(loadNS('sparta.dash.cash','sparta.cash',{})),
   acctOn: acctOn2(store.get('sparta.dash.acctOn',null)),
+  cashPoo: cash3(store.get('sparta.dash.cashPoo',{})),
   history: histPts(loadNS('sparta.dash.history','sparta.history', [])),  // {t, v:{ALL,TFSA,FHSA,Other}, k}
   /* Closed positions. Each row keeps the NATIVE price and average cost plus the
      currency they were in -- never a converted total, because a record that
@@ -5108,6 +5114,7 @@ function persist(){
   store.set('sparta.dash.holdings',state.holdings);   // --- Dashboard store ---
   store.set('sparta.dash.cash',state.cash);
   store.set('sparta.dash.acctOn',state.acctOn);
+  store.set('sparta.dash.cashPoo',state.cashPoo);
   store.set('sparta.dash.history',state.history);
   store.set('sparta.dash.sells',state.sells);
   store.set('sparta.key',state.apiKey);
@@ -5201,7 +5208,12 @@ function marketVal(list){ return list.reduce((s,h)=>s+natToBase(h.qty*(h.price??
 function fmtNat(v,ccy){ const n=v||0;
   return (n<0?'\u2212':'')+(ccy==='CAD'?'C$':'$')+Math.abs(n).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2}) }
 function signedNat(v,ccy){ return (v>0?'+':v<0?'\u2212':'')+fmtNat(Math.abs(v),ccy) }
-function cashAll(){ return ACCTS.reduce((a,k)=>a+(state.cash[k]||0),0) }
+function cashBox(who){ return who==='POO' ? state.cashPoo : state.cash }
+/* cash across accounts: one person's, or (no argument) the household's */
+function cashAll(who){ return who ? ACCTS.reduce((a,k)=>a+(cashBox(who)[k]||0),0) : cashAll('ABI')+cashAll('POO') }
+/* one account's cash, both people together */
+function cashAcct(a){ return (state.cash[a]||0)+(state.cashPoo[a]||0) }
+const heldBy=(who,acct)=>state.holdings.filter(h=>whoOf(h)===who && (!acct || h.acct===acct));
 function acctIsOn(a){ return a==='TFSA' || a==='Other' || !!(state.acctOn && state.acctOn[a]) }
 /* one class per switched-off account on <body>; every RRSP/FHSA element in the
    markup hides by it, so turning one off is a class, not a hunt for elements */
@@ -5236,7 +5248,7 @@ function acctSegPaint(){
 }
 function cashInScope(){
   if(state.filter==='ALL') return cashAll();
-  return state.cash[state.filter]||0;
+  return cashAcct(state.filter);
 }
 
 /* ============ render ============ */
@@ -5276,7 +5288,8 @@ function render(){
   $('heroBreak').textContent='Invested '+fmt(inv)+' · Cash '+fmt(cash);
 
   // account cards
-  const tf=state.holdings.filter(h=>h.acct==='TFSA'), fh=state.holdings.filter(h=>h.acct==='FHSA');
+  // ABI's column of the grid: ABI's positions and ABI's cash
+  const tf=heldBy('ABI','TFSA'), fh=heldBy('ABI','FHSA');
   $('tfsaVal').textContent=fmt(marketVal(tf)+state.cash.TFSA);
   $('fhsaVal').textContent=fmt(marketVal(fh)+state.cash.FHSA);
   $('tfsaCash').textContent='Cash '+fmt(state.cash.TFSA);
@@ -5287,8 +5300,8 @@ function render(){
   $('cashR').textContent=fmt(state.cash.RRSP);
   /* ABI's Total is every account, Other included, whatever the filter says:
      the grid is the whole picture, the hero above it is the filtered one. */
-  const rr=state.holdings.filter(h=>h.acct==='RRSP');
-  $('totVal').textContent=fmt(marketVal(state.holdings)+cashAll());
+  const rr=heldBy('ABI','RRSP');
+  $('totVal').textContent=fmt(marketVal(heldBy('ABI'))+cashAll('ABI'));
   $('rrspVal').textContent=fmt(marketVal(rr)+state.cash.RRSP);
   $('rrspCash').textContent='Cash '+fmt(state.cash.RRSP);
   /* POO: zero, but formatted the same way as the rest -- so it follows the
@@ -5432,13 +5445,14 @@ function normalizeDash(){
     state[k]=(Array.isArray(state[k])?state[k]:[]).filter(r=>r&&typeof r==='object');
     state[k].forEach(r=>{ if(!idOk(r.id)) r.id=uid() });
   });
-  state.holdings.forEach(h=>{ if(typeof h.sym!=='string') h.sym=String(h.sym==null?'':h.sym) });
+  state.holdings.forEach(h=>{ if(typeof h.sym!=='string') h.sym=String(h.sym==null?'':h.sym); h.who=whoOf(h) });
+  state.cashPoo=cash3(state.cashPoo);
   state.yearly.forEach(r=>{ ['tfsaAbi','tfsaPoo','fhsaAbi','fhsaPoo'].forEach(f=>{
     if(r[f]!=null) r[f]=fin(r[f]) }) });
   /* A sale is money too, and nothing coerced it: one record with no price made
      its row and the Realised P/L tile read $NaN. */
   state.sells.forEach(s=>{ s.qty=fin(s.qty); s.price=fin(s.price); s.avg=fin(s.avg);
-    s.t=fin(s.t); s.ccy=s.ccy==='CAD'?'CAD':'USD' });
+    s.t=fin(s.t); s.ccy=s.ccy==='CAD'?'CAD':'USD'; s.who=whoOf(s) });
   /* THE YEAR IS COMPARED WITH ===, against a number off a <select> or the clock,
      so a deposit carrying the STRING "2026" was in the log and in no total: not
      in the hero card, not in the room left, not in the chart. */
@@ -6784,11 +6798,12 @@ function snapshot(force){
   const tf=state.holdings.filter(h=>h.acct==='TFSA'), fh=state.holdings.filter(h=>h.acct==='FHSA'),
         ot=state.holdings.filter(h=>h.acct==='Other'), rr=state.holdings.filter(h=>h.acct==='RRSP');
   const v={
+    // the household: both people's positions and cash (owner, 2026-12-02)
     ALL: marketVal(state.holdings)+cashAll(),
-    TFSA: marketVal(tf)+state.cash.TFSA,
-    FHSA: marketVal(fh)+state.cash.FHSA,
-    Other: marketVal(ot)+state.cash.Other,
-    RRSP: marketVal(rr)+state.cash.RRSP
+    TFSA: marketVal(tf)+cashAcct('TFSA'),
+    FHSA: marketVal(fh)+cashAcct('FHSA'),
+    Other: marketVal(ot)+cashAcct('Other'),
+    RRSP: marketVal(rr)+cashAcct('RRSP')
   };
   const last=state.history[state.history.length-1];
   let entry;
@@ -7035,9 +7050,10 @@ function addHolding(){
   if(!(qty>0)){ toast('Enter a quantity greater than 0'); return }
   if(!(price>0)){ toast('Enter the buy price you paid'); return }
   const cost=natToBase(qty*price,state.ccy);
-  if(state.cash[acct]>=cost){ state.cash[acct]-=cost; toast(`Bought ${sym} — ${money(cost)} from ${acct} cash`) }
-  else toast(`Added ${sym} (${acct} cash not deducted — insufficient balance)`);
-  const ex=state.holdings.find(h=>h.sym===sym&&h.acct===acct);
+  const who=$('fWho')?($('fWho').value==='POO'?'POO':'ABI'):'ABI', box=cashBox(who);
+  if(box[acct]>=cost){ box[acct]-=cost; toast(`Bought ${sym} — ${money(cost)} from ${who}'s ${acct} cash`) }
+  else toast(`Added ${sym} (${who}'s ${acct} cash not deducted — insufficient balance)`);
+  const ex=state.holdings.find(h=>h.sym===sym&&h.acct===acct&&whoOf(h)===who);
   if(ex){
     /* THE PRICE WAS TYPED IN THE DISPLAY CURRENCY; THE HOLDING KEEPS ITS OWN.
        ex.avg is native (h.ccy), so averaging the typed figure straight in mixed
@@ -7053,7 +7069,7 @@ function addHolding(){
        and is left to the live refresh, which is exactly what leaving that field
        blank used to do. A price typed by hand on an existing holding still
        wins -- h.manual is untouched here. */
-    state.holdings.push({id:uid(),sym,acct,qty,avg:price,ccy:state.ccy,nat:true,price,manual:false});
+    state.holdings.push({id:uid(),sym,acct,who,qty,avg:price,ccy:state.ccy,nat:true,price,manual:false});
   }
   $('fSym').value=$('fQty').value=$('fPrice').value='';
   snapshot(); persist(); render(); fetchPrices(false);
@@ -7110,13 +7126,13 @@ function editSell(id){
    and performs NO partial write -- it checks first, then mutates, so a refusal
    leaves the holding, the cash and the record exactly as they were. */
 function sellReverse(rec,q2,p2){
-  const q1=rec.qty, p1=rec.price, ccy=rec.ccy, acct=rec.acct;
+  const q1=rec.qty, p1=rec.price, ccy=rec.ccy, acct=rec.acct, who=whoOf(rec), box=cashBox(who);
   const dq=+(q1-q2).toFixed(8);                 // >0 shares come back, <0 more leave
-  let h=state.holdings.find(x=>x.sym===rec.sym&&x.acct===acct);
+  let h=state.holdings.find(x=>x.sym===rec.sym&&x.acct===acct&&whoOf(x)===who);
   if(dq<0 && (!h || h.qty+1e-9 < -dq))
     return {ok:false, msg:`You only hold ${h?h.qty:0} ${rec.sym} in ${acct} — cannot sell ${-dq} more`};
   const delta=natToBase(q2*p2-q1*p1,ccy);
-  state.cash[acct]=+(state.cash[acct]+delta).toFixed(8);
+  box[acct]=+(box[acct]+delta).toFixed(8);
   if(dq>0){
     if(h){
       // the returning shares carry their own cost, so the position re-averages
@@ -7124,7 +7140,7 @@ function sellReverse(rec,q2,p2){
       h.qty=+(h.qty+dq).toFixed(8);
     }else{
       // a full sale removed the row; the correction brings it back
-      state.holdings.push({id:uid(),sym:rec.sym,acct,qty:dq,avg:rec.avg,ccy,
+      state.holdings.push({id:uid(),sym:rec.sym,acct,who,qty:dq,avg:rec.avg,ccy,
         nat:true,price:rec.price,manual:false});
     }
   }else if(dq<0){
@@ -7132,7 +7148,7 @@ function sellReverse(rec,q2,p2){
     if(h.qty<=1e-9) state.holdings=state.holdings.filter(x=>x!==h);
   }
   rec.qty=q2; rec.price=p2;
-  return {ok:true, delta, dq, cash:state.cash[acct]};
+  return {ok:true, delta, dq, cash:box[acct]};
 }
 
 if($('sellSearch')) $('sellSearch').onclick=()=>{
@@ -7150,8 +7166,9 @@ if($('sellSearch')) $('sellSearch').onclick=()=>{
    figure already proven negative, the one sentence whose whole job is to announce
    an overdraft announced a credit, while the Available panel two inches away read
    the same number with its minus. fmt is what that panel uses. */
-function sellCashNote(acct){
-  return state.cash[acct]<-1e-9 ? ` — ${acct} cash is now ${fmt(state.cash[acct])}` : '';
+function sellCashNote(acct,who){
+  const box=cashBox(who);
+  return box[acct]<-1e-9 ? ` — ${who==='POO'?"POO's ":''}${acct} cash is now ${fmt(box[acct])}` : '';
 }
 
 function confirmSellEdit(){
@@ -7168,7 +7185,7 @@ function confirmSellEdit(){
   const moved=out.dq>0?`${out.dq} ${sym} back to your holding`
             : out.dq<0?`${-out.dq} more ${sym} sold`
             : 'price corrected';
-  toast(`${sym} sale corrected — ${moved}, ${signed(out.delta)} to ${acct} cash`+sellCashNote(acct));
+  toast(`${sym} sale corrected — ${moved}, ${signed(out.delta)} to ${acct} cash`+sellCashNote(acct,whoOf(r)));
 }
 
 function deleteSell(id){
@@ -7182,7 +7199,7 @@ function deleteSell(id){
   if(!out.ok){ toast(out.msg); return }
   state.sells=state.sells.filter(x=>x.id!==id);
   snapshot(true); persist(); render();
-  toast(`Sale undone — ${qty} ${sym} back in ${acct}, ${money(back)} out of cash`+sellCashNote(acct));
+  toast(`Sale undone — ${qty} ${sym} back in ${acct}, ${money(back)} out of cash`+sellCashNote(acct,whoOf(r)));
 }
 
 function updateSellPreview(){
@@ -7237,9 +7254,9 @@ function confirmSell(){
   /* Record the sale BEFORE the holding is touched: a full sale removes the row
      and h.avg goes with it. Native figures only -- what was paid and what was
      received, in the currency it happened in. */
-  state.sells.push({ id:uid(), t:Date.now(), sym:h.sym, acct:h.acct,
+  state.sells.push({ id:uid(), t:Date.now(), sym:h.sym, acct:h.acct, who:whoOf(h),
     qty:q, price:p, avg:h.avg, ccy:c });
-  state.cash[h.acct]+=proceeds;
+  cashBox(whoOf(h))[h.acct]+=proceeds;
   const full=Math.abs(q-h.qty)<1e-9;
   if(full) state.holdings=state.holdings.filter(x=>x.id!==sellId);
   else h.qty=+(h.qty-q).toFixed(8);             // average cost is unchanged by a partial sale
@@ -7271,6 +7288,7 @@ function removeHolding(id){
 function moveCash(dir){
   markUserEdit();
   const a=$('cashAcct').value, amt=toBase(parseFloat($('cashAmt').value));
+  const who=$('cashWho')?($('cashWho').value==='POO'?'POO':'ABI'):'ABI', box=cashBox(who);
   if(!(amt>0)){ toast('Enter an amount'); return }
   /* HALF A DISPLAYED CENT OF SLACK. Cash is held in the base currency and SHOWN
      converted and rounded, so typing back the balance on screen can come out a
@@ -7279,11 +7297,11 @@ function moveCash(dir){
      exactly the figure the panel says is there. Anything inside the rounding
      is the whole balance, and it lands on a true zero rather than on dust. */
   const slack=0.005/rate();
-  if(dir<0 && state.cash[a]+slack<amt){ toast('Not enough '+a+' cash'); return }
-  state.cash[a]+=dir*amt;
-  if(dir<0 && Math.abs(state.cash[a])<slack) state.cash[a]=0;
+  if(dir<0 && box[a]+slack<amt){ toast('Not enough '+(who==='POO'?"POO's ":'')+a+' cash'); return }
+  box[a]+=dir*amt;
+  if(dir<0 && Math.abs(box[a])<slack) box[a]=0;
   $('cashAmt').value='';
-  toast((dir>0?'Added ':'Withdrew ')+money(amt)+(dir>0?' to ':' from ')+a);
+  toast((dir>0?'Added ':'Withdrew ')+money(amt)+(dir>0?' to ':' from ')+(who==='POO'?"POO's ":'')+a);
   snapshot(); persist(); render();
 }
 
@@ -7382,7 +7400,7 @@ const RESET_ROWS=[
 ];
 const RESET_CLEAR={
   dash(){
-    state.holdings=[]; state.cash=cash3({}); state.history=[]; state.sells=[];
+    state.holdings=[]; state.cash=cash3({}); state.cashPoo=cash3({}); state.history=[]; state.sells=[];
     ['sparta.holdings','sparta.cash','sparta.history'].forEach(k=>store.del(k));   // legacy keys
     persist();
   },
@@ -7888,6 +7906,8 @@ function applyPayload(p){
   if(!p) return;
   fbApplying=true;
   state.holdings=p.holdings||[]; state.cash=cash3(p.cash);
+  // absent from a payload written before POO had cash: keep this device's
+  if(p.cashPoo && typeof p.cashPoo==='object') state.cashPoo=cash3(p.cashPoo);
   if(p.acctOn && typeof p.acctOn==='object'){ state.acctOn=acctOn2(p.acctOn); acctApply();
     if(typeof acctSwitchSync==='function') acctSwitchSync() }
   const full = p.v>=2;                       // see corePayload: absent then means emptied
@@ -8081,7 +8101,7 @@ function coreHoldings(){
    archives, so there an absent one means EMPTY. */
 function corePayload(){
   return { v:2, pin:{ on:store.get('sparta.pinOn',false), code:store.get('sparta.pinCode',null) },
-    holdings:coreHoldings(), cash:state.cash, acctOn:state.acctOn, contribs:state.contribs,
+    holdings:coreHoldings(), cash:state.cash, cashPoo:state.cashPoo, acctOn:state.acctOn, contribs:state.contribs,
     limits:state.limits, limitsY:state.limitsY, yearly:state.yearly, yf:state.yf, me:state.me,
     notes:state.notes, plan:state.plan, archives:state.archives, sells:state.sells,
     updatedAt:state.updatedAt||Date.now() };
@@ -8683,7 +8703,7 @@ function acctAfter(){
 function acctMoveHoldings(from,to){
   const moving=state.holdings.filter(h=>h.acct===from);
   moving.forEach(h=>{
-    const ex=state.holdings.find(x=>x!==h && x.acct===to && x.sym===h.sym && hCcy(x)===hCcy(h));
+    const ex=state.holdings.find(x=>x!==h && x.acct===to && x.sym===h.sym && hCcy(x)===hCcy(h) && whoOf(x)===whoOf(h));
     if(ex){ ex.avg=(ex.avg*ex.qty+h.avg*h.qty)/(ex.qty+h.qty); ex.qty+=h.qty;
       state.holdings=state.holdings.filter(x=>x!==h) }
     else h.acct=to;
@@ -8692,20 +8712,20 @@ function acctMoveHoldings(from,to){
 }
 function rrspTurnOff(){
   const n=state.holdings.filter(h=>h.acct==='RRSP').length,
-        d=state.contribs.filter(c=>c.acct==='RRSP').length, c=state.cash.RRSP||0;
+        d=state.contribs.filter(c=>c.acct==='RRSP').length, c=cashAcct('RRSP');
   const what=[]; if(Math.abs(c)>0.005) what.push(fmt(c)+' of RRSP cash goes to $0');
   if(n) what.push(n+' RRSP position'+(n===1?'':'s')+' will be removed');
   if(d) what.push(d+' RRSP deposit'+(d===1?'':'s')+' on Contributions will be removed');
   if(what.length && !confirm('Turn off RRSP?\n\n'+what.join('\n')+'\n\nThis cannot be undone.')){ acctSwitchSync(); return }
   markUserEdit();
-  state.cash.RRSP=0;
+  state.cash.RRSP=0; state.cashPoo.RRSP=0;
   state.holdings=state.holdings.filter(h=>h.acct!=='RRSP');
   state.contribs=state.contribs.filter(x=>x.acct!=='RRSP');
   state.acctOn.RRSP=false;
   acctAfter(); toast('RRSP turned off');
 }
 function fhsaOffOpen(){
-  const n=state.holdings.filter(h=>h.acct==='FHSA').length, c=state.cash.FHSA||0;
+  const n=state.holdings.filter(h=>h.acct==='FHSA').length, c=cashAcct('FHSA');
   const fh=state.holdings.filter(h=>h.acct==='FHSA');
   $('foSub').textContent='FHSA holds '+fmt(marketVal(fh)+c)+': '+fmt(c)+' cash and '+n+' position'+(n===1?'':'s')+'. Where should it go?';
   $('foRRSP').checked=true;
@@ -8718,10 +8738,10 @@ function fhsaOffConfirm(){
   markUserEdit();
   if(to){
     if(to==='RRSP') state.acctOn.RRSP=true;
-    state.cash[to]=(state.cash[to]||0)+(state.cash.FHSA||0);
+    [state.cash,state.cashPoo].forEach(b=>{ b[to]=(b[to]||0)+(b.FHSA||0) });   // each person's to their own
     acctMoveHoldings('FHSA',to);
   } else state.holdings=state.holdings.filter(h=>h.acct!=='FHSA');
-  state.cash.FHSA=0;
+  state.cash.FHSA=0; state.cashPoo.FHSA=0;
   state.acctOn.FHSA=false;
   $('fhsaOffModal').classList.remove('open'); modalRestore('fhsaOffModal');
   acctAfter(); toast(to?'FHSA turned off \u2014 its money moved to '+to:'FHSA turned off');

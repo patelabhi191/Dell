@@ -2452,6 +2452,18 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Who: ABI / POO, step 1: the data** (2026-12-02). Positions and past sells carry `who`
+  (`whoOf()`: anything without one is ABI's, so all existing data is ABI's, the owner's call). ABI's
+  cash stays in `state.cash` (so older devices and payloads mean the same thing); POO's is
+  `state.cashPoo` (`sparta.dash.cashPoo`, synced as `cashPoo`; a payload without it leaves the local
+  copy alone). Helpers: `cashBox(who)`, `cashAll(who?)` (no argument = household), `cashAcct(a)` (both
+  people), `heldBy(who,acct?)`. Buying, selling, correcting and undoing a sale use the owner's cash and
+  match the owner's position; Add money/Withdraw and Add a position read `#cashWho`/`#fWho` (ABI until
+  step 2 adds them). The big total, the account filter and the history chart are the HOUSEHOLD -- the
+  owner chose one combined chart, no per-person line. ABI's grid column now counts only ABI's
+  positions and cash. RRSP off clears both people's RRSP cash; FHSA off moves each person's money to
+  their own target account, and never merges positions across people. Dashboard shortcuts (Base
+  TFSA/FHSA/RRSP) stay ABI's -- the owner no longer uses them. New suite `tests/test-who.js`.
 - **Account labels: soft rectangle** (2026-12-01). Owner chose none of Sarjan's three new treatments;
   instead the current label with "mostly rectangle, soft corners". Account labels (TFSA / FHSA / RRSP /
   Other: grid tiles, Available balance, Contributions card headers, deposit-log Account column) carry
