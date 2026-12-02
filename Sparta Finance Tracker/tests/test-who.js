@@ -239,6 +239,20 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 7. the Total foot says how much Other it holds ──────────────────── */
+  section('7. Total tiles: "incl. Other" when that person has Other money');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    const r = await p.evaluate(() => { render();
+      const a = document.getElementById('totFoot').textContent, b = document.getElementById('pooCash').textContent;
+      const want = fmt(marketVal(heldBy('ABI', 'Other')) + state.cash.Other);
+      state.cashPoo.Other = 100 / state.fx; render();
+      return { a, b, want, b2: document.getElementById('pooCash').textContent } });
+    check(r.a === 'incl. Other ' + r.want, "7: ABI's Total foot says how much Other it includes", JSON.stringify(r));
+    check(r.b === 'All accounts' && r.b2 === 'incl. Other C$100.00', "7: POO's says All accounts until POO has Other money", JSON.stringify([r.b, r.b2]));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

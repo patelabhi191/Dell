@@ -5380,11 +5380,17 @@ function render(){
      the grid is the whole picture, the hero above it is the filtered one. */
   const rr=heldBy('ABI','RRSP');
   $('totVal').textContent=fmt(marketVal(heldBy('ABI'))+cashAll('ABI'));
+  /* Total includes Other, which has no tile: the foot says how much, so the
+     column adds up by eye (Sarjan's QA, 2026-12-02) */
+  const otherFoot=who=>{ const o=marketVal(heldBy(who,'Other'))+(cashBox(who).Other||0);
+    return Math.abs(o)>0.005 ? 'incl. Other '+fmt(o) : 'All accounts' };
+  $('totFoot').textContent=otherFoot('ABI');
   $('rrspVal').textContent=fmt(marketVal(rr)+state.cash.RRSP);
   $('rrspCash').textContent='Cash '+fmt(state.cash.RRSP);
   // POO's column: POO's positions and POO's cash (owner, 2026-12-02)
   const pv=a=>marketVal(heldBy('POO',a))+(state.cashPoo[a]||0);
   $('pooVal').textContent=fmt(marketVal(heldBy('POO'))+cashAll('POO'));
+  $('pooCash').textContent=otherFoot('POO');
   $('pooTVal').textContent=fmt(pv('TFSA')); $('pooFVal').textContent=fmt(pv('FHSA')); $('pooRVal').textContent=fmt(pv('RRSP'));
   $('pooTCash').textContent='Cash '+fmt(state.cashPoo.TFSA); $('pooFCash').textContent='Cash '+fmt(state.cashPoo.FHSA);
   $('pooRCash').textContent='Cash '+fmt(state.cashPoo.RRSP);

@@ -2452,6 +2452,10 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 5 · Total says how much Other it holds** (2026-12-02, #11). ABI's and POO's Total include Other,
+  which has no tile (the owner's choice), so the column did not add up by eye. The foot now reads
+  "incl. Other C$x" when that person has Other money, "All accounts" otherwise. Pinned in
+  `test-who.js` §7.
 - **QA 4 · phone cash columns** (2026-12-02, #13). At ≤520px the ABI and POO figures are 16px apart with
   a faint rule before POO's; each account name stays on one line (`.cl`); at ≤420px the name is hidden
   and the coloured tag alone names the row (no room for "TFSA cash" beside two figures). Amount
