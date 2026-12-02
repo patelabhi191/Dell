@@ -2452,6 +2452,11 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Header: the filter row's gap is back** (2026-12-02). With the All / ABI / POO filter, `.topctl` no
+  longer fits beside the brand on desktop and wraps under it; desktop `header` had `gap:0;
+  margin-bottom:0` (the tall logo used to provide the spacing), so the page navigation sat flush under
+  the filters. Desktop header now `row-gap:14px; margin-bottom:16px` (16px filters→navigation at
+  1440/1280/1024; the phone rule is unchanged, 12px). Pinned in `test-ui.js`.
 - **Who step 4: holdings marks, shared rows, import per person** (2026-12-02). Each holdings row's
   sub-line starts with a blue **A** and/or purple **P** (`.ap b.a/.p`), then the account and "manual";
   CAD/USD is gone (the C$ / $ on the figures says it). A stock both people hold in the same account,

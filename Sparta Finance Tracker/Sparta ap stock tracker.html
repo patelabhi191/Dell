@@ -381,7 +381,10 @@ body.contrib-view .cbar{background:rgba(0,0,0,.4)}
 @media (prefers-reduced-motion: reduce){.panel,.panel:hover{transform:none;transition:none}}
 
 /* ---------- Top bar ---------- */
-header{display:flex;align-items:center;justify-content:space-between;gap:0px;margin-bottom:0px;flex-wrap:wrap}
+/* The filter row no longer fits beside the brand once the All / ABI / POO
+   filter joined it, so it wraps under; the row gap and the margin below keep it
+   off the brand and off the page navigation (owner, 2026-12-02). */
+header{display:flex;align-items:center;justify-content:space-between;gap:0px;row-gap:14px;margin-bottom:16px;flex-wrap:wrap}
 .tabbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
 .tabbar .seg{-webkit-overflow-scrolling:touch;flex-wrap:nowrap}
 .tabbar .seg button{padding:9px 22px;font-size:13.5px;white-space:nowrap}

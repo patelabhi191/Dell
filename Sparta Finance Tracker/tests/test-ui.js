@@ -995,6 +995,20 @@ const section = t => console.log(`\n── ${t} ──`);
     await E.ctx.close();
   }
 
+  /* ── THE FILTER ROW KEEPS ITS DISTANCE FROM THE NAVIGATION ─────────────
+     With the All / ABI / POO filter the row wraps under the brand on desktop
+     too, and the header had no spacing of its own (owner, 2026-12-02). */
+  {
+    const G = await open(browser, url);
+    for (const w of [1440, 1024, 390]) {
+      await G.page.setViewportSize({ width: w, height: 900 }); await G.page.waitForTimeout(300);
+      const g = await G.page.evaluate(() => Math.round(document.querySelector('.tabbar').getBoundingClientRect().top -
+        document.querySelector('.topctl').getBoundingClientRect().bottom));
+      check(g >= 12, `${w}px: the filter row sits at least 12px above the page navigation`, g + 'px');
+    }
+    await G.ctx.close();
+  }
+
   /* ── THE ACCOUNT GRID ────────────────────────────────────────────────────
      ABI on the left, POO on the right, a row per switched-on account: Total,
      TFSA, FHSA, RRSP (owner, 2026-12-01). Every tile the same size; Other has
