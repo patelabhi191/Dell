@@ -165,6 +165,57 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 5. the holdings list and the import ─────────────────────────────── */
+  section('5. A / P marks, one row when both hold it, Sell and Remove ask whose, import per person');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    let dialogs = 0; p.on('dialog', d => { dialogs++; d.accept() });
+    await p.setViewportSize({ width: 1440, height: 1100 }); await p.waitForTimeout(300);
+    await p.evaluate(() => { state.holdings.push({ id: 'pv', sym: 'VFV', acct: 'TFSA', who: 'POO', qty: 5, avg: 140, ccy: 'CAD', nat: true, price: 148.9, manual: true }); render() });
+    const rows = await p.evaluate(() => [...document.querySelectorAll('#hbody tr')].map(tr => ({
+      sym: tr.querySelector('.sym').childNodes[1].textContent.trim(), marks: [...tr.querySelectorAll('.ap b')].map(b => b.textContent).join(''),
+      sub: tr.querySelector('.sym small').textContent, qty: tr.children[1].textContent.trim(), ids: tr.querySelector('.rm.sell').dataset.id })));
+    const vfv = rows.filter(r => /VFV/.test(r.sym));
+    check(vfv.length === 1 && vfv[0].marks === 'AP' && vfv[0].qty === '30', '5: VFV held by both is ONE row, marked A P, shares added', JSON.stringify(vfv));
+    check(rows.filter(r => r.marks === 'A').length === 3, '5: positions only ABI holds carry a blue A', JSON.stringify(rows.map(r => r.marks)));
+    check(rows.every(r => !/\b(CAD|USD)\b/.test(r.sub)), '5: no CAD / USD on the sub-line (the C$ / $ on the figures says it)', rows.map(r => r.sub).join(' | '));
+    const css = await p.evaluate(() => { const a = document.querySelector('.ap b.a'), b = document.querySelector('.ap b.p');
+      return [getComputedStyle(a).color, getComputedStyle(b).color] });
+    check(css[0] === 'rgb(125, 211, 252)' && css[1] === 'rgb(216, 180, 254)', '5: A is blue, P is purple', JSON.stringify(css));
+    // Sell on the shared row asks whose
+    await p.click('#hbody tr:has(.ap b.p) .rm.sell'); await p.waitForTimeout(150);
+    const pick = await p.evaluate(() => [document.getElementById('whoPickModal').classList.contains('open'),
+      [...document.querySelectorAll('#wpBtns button')].map(b => b.textContent).join(' / ')]);
+    check(pick[0] && /ABI/.test(pick[1]) && /POO/.test(pick[1]), '5: Sell on a shared row asks whose shares', pick[1]);
+    await p.click('#wpBtns [data-wp="pv"]'); await p.waitForTimeout(150);
+    const sell = await p.evaluate(() => [document.getElementById('sellModal').classList.contains('open'), sellId]);
+    check(sell[0] && sell[1] === 'pv', "5: ...picking POO opens the sale for POO's shares", JSON.stringify(sell));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+    // Remove on the shared row asks whose, then removes only that one
+    await p.click('#hbody tr:has(.ap b.p) .rm:not(.sell)'); await p.waitForTimeout(150);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+    check(await p.evaluate(() => !document.getElementById('whoPickModal').classList.contains('open') && state.holdings.some(h => h.id === 'pv')),
+      '5: Escape cancels the picker and changes nothing');
+    await p.click('#hbody tr:has(.ap b.p) .rm:not(.sell)'); await p.waitForTimeout(150);
+    await p.click('#wpBtns [data-wp="pv"]'); await p.waitForTimeout(200);
+    const rm = await p.evaluate(() => state.holdings.filter(h => h.sym === 'VFV').map(h => h.who + ':' + h.qty).join(','));
+    check(rm === 'ABI:25', "5: Remove picks POO's -- ABI's VFV is untouched", rm);
+    // import: Who beside Select account; a POO import touches only POO's positions
+    const line = await p.evaluate(() => [document.getElementById('impAcct'), document.getElementById('impWho')].map(e => Math.round(e.getBoundingClientRect().top)));
+    check(line[0] === line[1], '5: Select account and Who share one line in Import', JSON.stringify(line));
+    const imp = await p.evaluate(() => {
+      document.getElementById('impWho').value = 'POO'; document.getElementById('impAcct').value = 'TFSA';
+      document.getElementById('impPrune').checked = true;
+      handleCSV('Symbol,Quantity,Average Cost\nXEQT,12,30\n');
+      applyImport();
+      return { poo: state.holdings.filter(h => h.who === 'POO').map(h => h.sym + ':' + h.acct + ':' + h.qty).join(','),
+        abi: state.holdings.filter(h => h.who === 'ABI').length };
+    });
+    check(imp.poo === 'XEQT:TFSA:12' && imp.abi === 4, "5: a POO import adds POO's position and prunes nothing of ABI's", JSON.stringify(imp));
+    check(O.errs.length === 0, '5: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

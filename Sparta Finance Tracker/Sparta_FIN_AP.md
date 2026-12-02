@@ -2452,6 +2452,15 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Who step 4: holdings marks, shared rows, import per person** (2026-12-02). Each holdings row's
+  sub-line starts with a blue **A** and/or purple **P** (`.ap b.a/.p`), then the account and "manual";
+  CAD/USD is gone (the C$ / $ on the figures says it). A stock both people hold in the same account,
+  currency and broker is ONE row: shares and cost added, average from the total cost, both marks.
+  Sell and Remove on such a row open `#whoPickModal` ("Sell whose VFV?", one button per person with
+  their share count; Escape/backdrop/Cancel close it); the Q broker toggle applies to both. Import
+  has Select account and Who (`#impWho`) on one line; an import matches, updates and (with "remove
+  not in file") prunes only that person's positions. Print gets solid teal/violet for the marks and
+  the cash-column heads. Pinned in `test-who.js` §5.
 - **Who step 3: POO's tiles and the Who filter** (2026-12-02). POO's grid column shows POO's own
   positions and cash (no more greyed placeholders). A Dashboard-only All / ABI / POO filter (`#dWhoSeg`,
   `dWho`) sits beside the account filter: it scopes `inScope()` and `cashInScope()`, so the big total,

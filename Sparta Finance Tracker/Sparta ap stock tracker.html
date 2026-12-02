@@ -819,6 +819,12 @@ body.rrsp-off .rrsp-only, body.fhsa-off .fhsa-only{display:none!important}
 #cashCard .cashrow .n,#cashCard .cashhead span{text-align:right;min-width:92px}
 #cashCard .cashhead{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:18px;padding:0 0 4px;
   font-size:11px;font-weight:700;letter-spacing:.14em;border-bottom:1px solid rgba(255,255,255,.06)}
+.ap{display:inline-flex;gap:3px;margin-right:6px;vertical-align:1px}
+.ap b{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:4px;font-size:9.5px;font-weight:800;letter-spacing:0}
+.ap b.a{background:rgba(125,211,252,.16);color:#7DD3FC;box-shadow:inset 0 0 0 1px rgba(125,211,252,.35)}
+.ap b.p{background:rgba(192,132,252,.16);color:#D8B4FE;box-shadow:inset 0 0 0 1px rgba(192,132,252,.38)}
+#wpBtns .btn small{opacity:.8;font-weight:500;margin-left:4px}
+#wpBtns .wp-a{border-color:rgba(125,211,252,.45)} #wpBtns .wp-p{border-color:rgba(192,132,252,.5)}
 .who-abi,.who-poo{-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 .who-abi{background-image:linear-gradient(135deg,var(--teal),#7DD3FC)}
 .who-poo{background-image:linear-gradient(135deg,var(--violet),#F0ABFC)}
@@ -3153,6 +3159,10 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
   /* ABI / POO grid headings: gradient text does not print, so solid ink */
   .acct-heads span:first-child,.acct-heads span:last-child{background:none!important;-webkit-text-fill-color:currentColor!important}
   .acct-heads span:first-child{color:var(--teal)!important} .acct-heads span:last-child{color:var(--violet)!important}
+  .who-abi,.who-poo{background:none!important;-webkit-text-fill-color:currentColor!important}
+  .who-abi{color:var(--teal)!important} .who-poo{color:var(--violet)!important}
+  .ap b{background:none!important;box-shadow:inset 0 0 0 1px currentColor!important}
+  .ap b.a{color:var(--teal)!important} .ap b.p{color:var(--violet)!important}
   .ay-yr{color:var(--text)!important}
   /* The empty states carry their own hardcoded greys -- #8695AB and #7F8C9C --
      which are about 3:1 on white. They are a sentence the reader needs when the
@@ -3935,9 +3945,13 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
           <input id="csvFile" type="file" accept=".csv,text/csv" hidden>
         </label>
         <div class="hform" style="margin-top:12px">
-          <div class="full">
+          <div>
             <label for="impAcct">Select account</label>
             <select id="impAcct"><option>TFSA</option><option class="fhsa-only">FHSA</option><option class="rrsp-only">RRSP</option><option>Other</option></select>
+          </div>
+          <div>
+            <label for="impWho">Who</label>
+            <select id="impWho"><option>ABI</option><option>POO</option></select>
           </div>
           <div class="full">
             <label for="quoteUrl">Quote link — where the ↗ beside a ticker goes</label>
@@ -4630,6 +4644,14 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
   <footer><span id="verStamp" style="color:var(--text-dim)">build 2026-11-12</span> · SPARTA AP runs entirely in your browser · Not investment advice · Prices may be delayed</footer>
 </div>
 
+<div class="modal" id="whoPickModal" role="dialog" aria-modal="true" aria-labelledby="wpTitle">
+  <div class="modal-card" style="max-width:360px">
+    <h3 id="wpTitle">Whose shares?</h3>
+    <p class="note" style="margin:0 0 12px">ABI and POO both hold this. Pick whose shares.</p>
+    <div class="duo" id="wpBtns"></div>
+    <button class="btn ghost" id="wpCancel" style="width:100%;margin-top:10px">Cancel</button>
+  </div>
+</div>
 <div class="modal" id="fhsaOffModal" role="dialog" aria-modal="true" aria-labelledby="foTitle">
   <div class="modal-card" style="max-width:440px">
     <h3 id="foTitle">Turn off FHSA</h3>
@@ -5349,7 +5371,22 @@ function render(){
   // table
   const rowPL=h=>{ const price=h.price??h.avg, cost=h.qty*h.avg;
     return cost>0 ? ((h.qty*price-cost)/cost*100) : 0 };
-  const rows=scoped.slice().sort((a,b)=> sortBy==='pl'
+  /* ONE ROW PER STOCK PER ACCOUNT, whoever holds it (owner, 2026-12-02): when
+     ABI and POO both hold it, the row adds their shares and cost together and
+     carries both marks; Sell and Remove then ask whose. Kept apart by currency
+     and broker, which a combined average could not honestly mix. */
+  const groups=[], gk=new Map();
+  scoped.forEach(h=>{
+    const k=[h.sym,h.acct,hCcy(h),h.broker||''].join('|');
+    let g=gk.get(k);
+    if(!g){ g={sym:h.sym, acct:h.acct, ccy:hCcy(h), broker:h.broker||'', manual:false, qty:0, cost:0,
+      price:h.price, hs:[]}; gk.set(k,g); groups.push(g) }
+    g.hs.push(h); g.qty+=h.qty; g.cost+=h.qty*h.avg; g.manual=g.manual||!!h.manual;
+    if(h.manual && h.price!=null) g.price=h.price;
+  });
+  groups.forEach(g=>{ g.qty=+g.qty.toFixed(8); g.avg=g.qty>0?g.cost/g.qty:0; if(g.price==null) g.price=g.avg;
+    g.id=g.hs.map(h=>h.id).join(','); g.whos=[...new Set(g.hs.map(whoOf))].sort() });
+  const rows=groups.slice().sort((a,b)=> sortBy==='pl'
     ? rowPL(b)-rowPL(a)                                   // highest % first
     : a.sym.localeCompare(b.sym,undefined,{numeric:true}) // A → Z
   );
@@ -5420,7 +5457,7 @@ function render(){
         ><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
           ><path d="M14 4h6v6"/><path d="M20 4l-8.6 8.6"/><path d="M18 13.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5.5"/></svg
-        ></a><small>${esc(h.acct)}${h.ccy?' · '+esc(h.ccy):''}${h.manual?' · manual':''}</small></span></td>
+        ></a><small><span class="ap">${h.whos.includes('ABI')?'<b class="a" title="ABI">A</b>':''}${h.whos.includes('POO')?'<b class="p" title="POO">P</b>':''}</span>${esc(h.acct)}${h.manual?' · manual':''}</small></span></td>
       <td>${h.qty}</td>
       <td>${fmtNat(h.avg,c)}</td>
       <td class="${pxCls}" style="font-weight:600">${fmtNat(price,c)}<br><span style="font-size:10.5px">${arrow} ${(pxDiff>=0?'+':'')+pxDiff.toFixed(2)}%</span></td>
@@ -5431,9 +5468,9 @@ function render(){
   });
   $('htable').style.display=rows.length?'table':'none';
   $('hEmpty').style.display=rows.length?'none':'block';
-  tb.querySelectorAll('.bk').forEach(b=>b.onclick=()=>toggleBroker(b.dataset.bk));
-  tb.querySelectorAll('.rm.sell').forEach(b=>b.onclick=()=>sellHolding(b.dataset.id));
-  tb.querySelectorAll('.rm:not(.sell)').forEach(b=>b.onclick=()=>removeHolding(b.dataset.id));
+  tb.querySelectorAll('.bk').forEach(b=>b.onclick=()=>b.dataset.bk.split(',').forEach(toggleBroker));
+  tb.querySelectorAll('.rm.sell').forEach(b=>b.onclick=()=>whoThen(b.dataset.id,'Sell',sellHolding));
+  tb.querySelectorAll('.rm:not(.sell)').forEach(b=>b.onclick=()=>whoThen(b.dataset.id,'Remove',removeHolding));
 
   drawChart();
   renderSells();
@@ -7311,6 +7348,25 @@ function toggleBroker(id){
   h.broker = h.broker==='Q' ? '' : 'Q';
   persist(); render();
 }
+/* A row both people hold: Sell and Remove ask whose shares first. */
+let whoThenAct=null;
+function whoThen(ids,verb,act){
+  const list=String(ids).split(',').filter(Boolean);
+  if(list.length<2){ act(list[0]); return }
+  const hs=list.map(id=>state.holdings.find(x=>x.id===id)).filter(Boolean);
+  $('wpTitle').textContent=verb+' whose '+hs[0].sym+'?';
+  $('wpBtns').innerHTML=hs.map(h=>'<button class="btn '+(whoOf(h)==='POO'?'wp-p':'wp-a')+'" data-wp="'+h.id+'">'+
+    whoOf(h)+' <small>'+h.qty+' shares</small></button>').join('');
+  whoThenAct=act;
+  modalRemember('whoPickModal'); $('whoPickModal').classList.add('open');
+  setTimeout(()=>{ const f=$('wpBtns').querySelector('button'); if(f) f.focus() },0);
+}
+function whoPickClose(){ $('whoPickModal').classList.remove('open'); whoThenAct=null; modalRestore('whoPickModal') }
+$('wpBtns').addEventListener('click',e=>{ const b=e.target.closest('[data-wp]'); if(!b) return;
+  const act=whoThenAct, id=b.dataset.wp; $('whoPickModal').classList.remove('open'); whoThenAct=null;
+  if(act) act(id) });
+$('wpCancel').onclick=whoPickClose;
+$('whoPickModal').addEventListener('click',e=>{ if(e.target===$('whoPickModal')) whoPickClose() });
 function removeHolding(id){
   markUserEdit();
   const h=state.holdings.find(x=>x.id===id); if(!h) return;
@@ -7371,6 +7427,8 @@ document.addEventListener('keydown',e=>{
      a dialog that does not answer Escape is a trap. */
   const ah=$('askHelpModal');
   if(ah&&ah.classList.contains('open')){ if(e.key==='Escape') askHelpClose(); return }
+  const wp=$('whoPickModal');
+  if(wp&&wp.classList.contains('open')){ if(e.key==='Escape') whoPickClose(); return }
   const fo=$('fhsaOffModal');
   if(fo&&fo.classList.contains('open')){ if(e.key==='Escape') fhsaOffClose(); return }
   const ced=$('cedModal');
@@ -8612,8 +8670,12 @@ function renderImportPreview(){
     .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const tb=$('impBody'); tb.innerHTML='';
   let nNew=0,nUpd=0;
+  /* An import is ONE person's holdings (the Who picker): it matches, updates
+     and -- with "remove not in file" -- prunes only that person's positions,
+     never the other's. */
+  const iw=impWhoVal();
   impRows.forEach((r,i)=>{
-    const ex=state.holdings.find(h=>h.sym===r.sym&&h.acct===r.acct);
+    const ex=state.holdings.find(h=>h.sym===r.sym&&h.acct===r.acct&&whoOf(h)===iw);
     r.action=ex?'update':'new';
     if(ex) nUpd++; else nNew++;
     const tr=document.createElement('tr');
@@ -8628,30 +8690,32 @@ function renderImportPreview(){
   tb.querySelectorAll('input[data-imp]').forEach(cb=>cb.onchange=()=>{
     impRows[+cb.dataset.imp].include=cb.checked;
   });
-  const missing=state.holdings.filter(h=>!impRows.some(r=>r.sym===h.sym&&r.acct===h.acct)).length;
+  const missing=state.holdings.filter(h=>whoOf(h)===iw && !impRows.some(r=>r.sym===h.sym&&r.acct===h.acct)).length;
   $('impSummary').textContent=`${nNew} new · ${nUpd} update${missing?` · ${missing} not in file`:''}`;
   $('impPreview').style.display='block';
 }
+function impWhoVal(){ return $('impWho') && $('impWho').value==='POO' ? 'POO' : 'ABI' }
 function applyImport(){
   markUserEdit();
   const chosen=impRows.filter(r=>r.include);
   if(!chosen.length){ toast('No rows selected'); return }
   let added=0,updated=0,removed=0;
+  const iw=impWhoVal();
   chosen.forEach(r=>{
-    const ex=state.holdings.find(h=>h.sym===r.sym&&h.acct===r.acct);
+    const ex=state.holdings.find(h=>h.sym===r.sym&&h.acct===r.acct&&whoOf(h)===iw);
     if(ex){
       ex.qty=r.qty; ex.avg=r.avg; ex.ccy=r.ccy; ex.nat=true;
       if(r.px!=null){ ex.price=r.px; ex.manual=false }
       updated++;
     } else {
-      state.holdings.push({id:uid(),sym:r.sym,acct:r.acct,qty:r.qty,avg:r.avg,ccy:r.ccy,nat:true,
+      state.holdings.push({id:uid(),sym:r.sym,acct:r.acct,who:iw,qty:r.qty,avg:r.avg,ccy:r.ccy,nat:true,
         price:r.px!=null?r.px:r.avg,manual:false});
       added++;
     }
   });
   if($('impPrune').checked){
     const before=state.holdings.length;
-    state.holdings=state.holdings.filter(h=>chosen.some(r=>r.sym===h.sym&&r.acct===h.acct));
+    state.holdings=state.holdings.filter(h=>whoOf(h)!==iw || chosen.some(r=>r.sym===h.sym&&r.acct===h.acct));
     removed=before-state.holdings.length;
   }
   impRows=[]; $('impPreview').style.display='none'; $('csvFile').value=''; $('dzName').textContent='or drag the file here';
