@@ -2452,6 +2452,9 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 16 · FHSA label clears 4.5:1** (2026-12-03, minor). The FHSA account label's text is `#C4B5FD`
+  (a step lighter than `--violet`), lifting it from 4.44 to over 4.5:1 on the Contributions glass; the
+  `test-contrast.js` exception for it is removed, so the suite now enforces the bar there.
 - **QA 15 · Monthly's panels sit like the rest** (2026-12-03, minor). Panels were ~8px apart with a bright
   .50 top highlight and side/bottom rims that read as heavier borders. `#monthlyView>.skeu-panel` now
   20px apart (overriding the inline 8px), and `.skeu-panel` uses the shared `--stroke`/`--stroke-top`

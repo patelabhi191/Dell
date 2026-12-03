@@ -754,7 +754,9 @@ body.rrsp-off .rrsp-only, body.fhsa-off .fhsa-only{display:none!important}
    also colour the ABI / POO tags in tables, which keep the pill. FHSA's wash is
    lighter: violet on 15% measured ~4.3:1 on the lighter Contributions cards. */
 .acct-tag.is-acct{border-radius:5px}
-.acct-tag.is-acct.tag-fhsa{background:rgba(167,139,250,.10)}
+/* ...and its text a step lighter than --violet: 4.44:1 on the lighter
+   Contributions glass at --violet, over 4.5 at #C4B5FD (Sarjan's QA) */
+.acct-tag.is-acct.tag-fhsa{background:rgba(167,139,250,.10);color:#C4B5FD}
 /* Which broker a holding sits with. Blank is the default and means Wealthsimple
    -- the common case stays unmarked, so only the exception carries a letter.
    It is blank but NOT invisible: the box keeps its width so the tickers stay in
