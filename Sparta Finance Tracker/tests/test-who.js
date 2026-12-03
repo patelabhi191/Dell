@@ -426,6 +426,17 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 20. Import's quote-link label fits one line on a phone ─────────── */
+  section('20. phone: the Quote link label is one line, its explanation kept as a tooltip');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 360, height: 900 }); await p.waitForTimeout(250);
+    const r = await p.evaluate(() => { const l = document.querySelector('label[for="quoteUrl"]');
+      return { t: l.textContent, h: Math.round(l.getBoundingClientRect().height), tip: document.getElementById('quoteUrl').title } });
+    check(r.t === 'Quote link' && r.h < 20 && /ticker/.test(r.tip), '20: one short line, explanation in the tooltip', JSON.stringify(r));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

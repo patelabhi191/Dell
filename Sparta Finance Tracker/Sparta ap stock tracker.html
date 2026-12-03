@@ -4037,9 +4037,12 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
             <select id="impWho"><option>ABI</option><option>POO</option></select>
           </div>
           <div class="full">
-            <label for="quoteUrl">Quote link — where the ↗ beside a ticker goes</label>
+            <!-- short so it fits one line on a phone; the explanation moved to the
+                 field's tooltip (Sarjan's QA, 2026-12-03) -->
+            <label for="quoteUrl">Quote link</label>
             <div class="urlrow">
-              <input id="quoteUrl" type="url" spellcheck="false" placeholder="https://ca.finance.yahoo.com/quote/">
+              <input id="quoteUrl" type="url" spellcheck="false" placeholder="https://ca.finance.yahoo.com/quote/"
+                title="Where the ↗ beside a ticker goes">
               <button class="btn" id="quoteUrlSave">Save</button>
             </div>
           </div>

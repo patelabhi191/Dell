@@ -2452,6 +2452,9 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 23 · short Quote link label** (2026-12-03, minor). "Quote link — where the ↗ beside a ticker
+  goes" wrapped on a phone; it is now "Quote link", with the explanation as the field's tooltip. Pinned
+  in `test-who.js` §20. This completes Sarjan's QA list (groups 1–2, the mint buttons and the minor items).
 - **QA 22 · tab-order arrows you can hit** (2026-12-03, minor). The ‹ › in Settings → Tab order were
   ~10px, 11px, in the faint ink. They are now 24×24 targets in `--text-dim` at 13px; the pills trim
   their padding (5px 2px 5px 8px, 3px gaps) so they keep the 36px height and still fit one line with
