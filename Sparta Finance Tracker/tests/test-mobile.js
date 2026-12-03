@@ -458,7 +458,8 @@ const VIEWS = ['dash', 'contrib', 'yearly', 'monthly', 'archive', 'plan'];
         off = Math.abs((t.left + t.width / 2) - (q.left + q.width / 2)); }
       const shown = tip.style.opacity;
       sc.scrollLeft = from > 60 ? from - 60 : from + 60;
-      await new Promise(r => setTimeout(r, 150));
+      // the scroll event is asynchronous; under full-suite load 150ms was not always enough
+      for (let i = 0; i < 20 && tip.style.opacity !== '0'; i++) await new Promise(r => setTimeout(r, 50));
       return { w: Math.round(svg.getBoundingClientRect().width), label: labels.length ? Math.min(...labels) : 0,
         max, opened, marks: marks.length, off, shown, afterScroll: tip.style.opacity,
         tipInScroller: sc.contains(tip),

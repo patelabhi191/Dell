@@ -1244,6 +1244,9 @@ footer{margin-top:34px;text-align:center;color:var(--text-faint);font-size:11.5p
   .chart-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
   .chart-scroll>svg{width:760px!important;max-width:none}
   .chart-scroll>#cChart{width:520px!important}
+  /* a chart with nothing to plot keeps the card's width, so its message is
+     centred in view instead of 300px off to the right (Sarjan's QA 2) */
+  .chart-scroll.nodata>svg{width:100%!important}
 }
 .ctip{position:absolute;transform:translate(-50%,-100%);pointer-events:none;opacity:0;
   transition:opacity .15s ease;background:rgba(9,20,32,.95);border:1px solid var(--stroke-top);
@@ -4686,6 +4689,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
           <tbody id="meMatrixBody"></tbody>
         </table>
       </div>
+      <div class="empty" id="meMatrixEmpty" style="display:none;padding:18px 10px"></div>
     </section>
 
     <!-- month transactions -->
@@ -11409,6 +11413,7 @@ function renderMEChart(){
   $('meTrendYear').textContent=year;
   const data=meMonthlyByCat(year);
   const chosen=meChartCats().filter(c=>data[c]);
+  if(svg.parentElement) svg.parentElement.classList.toggle('nodata', !chosen.length);
   const W=1100,H=260,L=68,R=16,T=18,B=34;
   const tip=$('meChartTip'); if(tip) tip.style.opacity='0';
   let peak=0;
@@ -11483,7 +11488,13 @@ function renderMEMatrix(){
   // the `v>0` test, so it hid a negative column total too
   body+=`<tr class="tot"><td>TOTAL</td>`+colTot.map(cell).join('')+
     `<td class="col-tot">${Math.round(grand).toLocaleString('en-CA')}</td></tr>`;
-  $('meMatrixBody').innerHTML=cats.length?body:'<tr><td colspan="14" style="text-align:center;color:var(--text-dim);padding:14px">No expenses recorded for '+year+'</td></tr>';
+  /* With nothing to show, the message replaces the table rather than sitting in
+     a row of it: centred across the 877px phone table it was off-screen, and on
+     desktop the empty row read as a dark band (Sarjan's QA 2). */
+  $('meMatrixBody').innerHTML=cats.length?body:'';
+  $('meMatrix').style.display=cats.length?'':'none';
+  $('meMatrixEmpty').style.display=cats.length?'none':'block';
+  $('meMatrixEmpty').textContent='No expenses recorded for '+year;
 }
 function renderMEGear(){
   const list=$('mePopList'); if(!list) return;

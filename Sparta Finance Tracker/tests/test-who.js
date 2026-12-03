@@ -437,6 +437,22 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 21. Monthly's empty messages are in view on a phone ──────────────── */
+  section("21. phone: Monthly's empty chart and table messages are in view");
+  {
+    const O = await open(browser, url); const p = O.page;
+    for (const w of [390, 360]) {
+      await p.setViewportSize({ width: w, height: 900 }); await p.evaluate(() => applyView('monthly')); await p.waitForTimeout(300);
+      const r = await p.evaluate(() => { const vw = innerWidth;
+        const t = [...document.querySelectorAll('#meChart text')].find(e => /No data/.test(e.textContent)), tb = t && t.getBoundingClientRect();
+        const m = document.getElementById('meMatrixEmpty'), mb = m.getBoundingClientRect();
+        return { chart: !!tb && tb.left >= 0 && tb.right <= vw, matrix: m.offsetParent !== null && mb.left >= 0 && mb.right <= vw && /No expenses/.test(m.textContent),
+          table: getComputedStyle(document.getElementById('meMatrix')).display } });
+      check(r.chart && r.matrix && r.table === 'none', `21: ${w}px -- both "nothing yet" messages sit fully on screen`, JSON.stringify(r));
+    }
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

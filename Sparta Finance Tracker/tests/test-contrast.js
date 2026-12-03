@@ -658,6 +658,8 @@ const CONTRAST = (root) => {
     await go('monthly');
     const mm = await page.evaluate(() => {
       const t = document.getElementById('meMatrix'), ths = [...t.querySelectorAll('thead th')];
+      // an empty year hides the table behind a message (QA 2, 2026-12-03); the probe needs it laid out
+      const hid = t.style.display; t.style.display = '';
       const tr = document.createElement('tr');
       tr.innerHTML = ths.map((h, i) => `<td>${i ? '1,234' : 'Probe'}</td>`).join('');
       t.querySelector('tbody').appendChild(tr);
@@ -667,7 +669,7 @@ const CONTRAST = (root) => {
       for (let i = 1; i < ths.length; i++)
         worst = Math.max(worst, Math.abs((rng(ths[i]).right - ls) - rng(tr.children[i]).right));
       const left = rng(ths[0]).left - rng(tr.children[0]).left;
-      tr.remove();
+      tr.remove(); t.style.display = hid;
       return { cols: ths.length, worst: +worst.toFixed(2), left: +left.toFixed(2) };
     });
     check(mm.cols === 14 && mm.worst <= 1,

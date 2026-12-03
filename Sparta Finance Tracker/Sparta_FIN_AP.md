@@ -2452,6 +2452,13 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA2 1 · Monthly's empty messages in view on a phone** (2026-12-03, Sarjan's second pass #1). The
+  trend chart's "No data" was centred across its 760px phone width (only "No" showed) and the empty
+  Category-by-month row across an 877px table. An empty chart's scroller gets `.nodata` (SVG back to
+  100% width); an empty matrix is hidden behind `#meMatrixEmpty`, a plain centred message (which also
+  removes the dark empty band on desktop). `test-contrast.js` §8's heading probe now shows the table it
+  measures; a `test-mobile.js` tooltip check polls for the scroll event instead of waiting 150ms.
+  Pinned in `test-who.js` §21.
 - **QA 23 · short Quote link label** (2026-12-03, minor). "Quote link — where the ↗ beside a ticker
   goes" wrapped on a phone; it is now "Quote link", with the explanation as the field's tooltip. Pinned
   in `test-who.js` §20. This completes Sarjan's QA list (groups 1–2, the mint buttons and the minor items).
