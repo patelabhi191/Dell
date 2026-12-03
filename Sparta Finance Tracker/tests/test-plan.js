@@ -581,7 +581,9 @@ const section = t => console.log(`\n── ${t} ──`);
   await page.waitForTimeout(150);
   await page.click('.pl-seg[data-id="A"] .pl-row .pl-act.edit');
   await page.waitForTimeout(120);
-  await page.click('.pl-seg[data-id="B"] .pl-row:last-of-type .pl-act.edit');
+  /* by the item's own row, not "the last row": the date above is fixed, so once
+     the calendar passes it the row sorts among past items and stops being last */
+  await page.click('.pl-seg[data-id="B"] .pl-row[data-id="b2"] .pl-act.edit');
   await page.waitForTimeout(150);
   const moved = await page.evaluate(() => ({
     id: plEditId,

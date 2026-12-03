@@ -2452,6 +2452,11 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 14 · one main-button look** (2026-12-03, #8). Monthly's "Add expense" / "Add to expenses"
+  (`.skeu-btn.primary`) and Plan's "Add to plan" (`.pl-addbtn`) were bright mint pills with dark text;
+  they now use the app's main-button glass gradient (as `.btn.primary`) with light text. Also: a Plan
+  test clicked "the last row" for an item dated 2026-12-02, which stopped being last once the calendar
+  passed it; it now clicks that item's own row. Pinned in `test-who.js` §13.
 - **QA 13 · PIN screen tidy** (2026-12-02, #14). The four floating "+$" figures each animated for the whole
   3.6s cycle from their own spot, so all four overlapped each other and the sparkline. Each now owns a
   0.9s slot (`pinFloat` visible 0–25%, the existing delays hand it on) and rises from one spot above the

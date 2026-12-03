@@ -343,6 +343,22 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 13. one main-button look everywhere ─────────────────────────────── */
+  section("13. Monthly's and Plan's main buttons match the app's main button");
+  {
+    const O = await open(browser, url); const p = O.page;
+    await p.setViewportSize({ width: 1440, height: 1100 }); await p.waitForTimeout(300);
+    const ref = await p.evaluate(() => { const c = getComputedStyle(document.getElementById('addCash')); return [c.backgroundImage, c.color] });
+    await p.evaluate(() => applyView('monthly')); await p.waitForTimeout(200);
+    const me = await p.evaluate(() => ['meSave', 'meApply'].map(id => { const c = getComputedStyle(document.getElementById(id)); return [c.backgroundImage, c.color] }));
+    await p.evaluate(() => applyView('plan')); await p.waitForTimeout(200); await p.click('#plNewSeg'); await p.waitForTimeout(250);
+    const pl = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.pl-addbtn')); return [c.backgroundImage, c.color] });
+    check([...me, pl].every(x => x[0] === ref[0] && x[1] === ref[1]), '13: Add expense, Add to expenses and Add to plan use the shared main-button look',
+      JSON.stringify({ ref, me, pl }).slice(0, 300));
+    check(O.errs.length === 0, '13: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
