@@ -2452,6 +2452,10 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 22 · tab-order arrows you can hit** (2026-12-03, minor). The ‹ › in Settings → Tab order were
+  ~10px, 11px, in the faint ink. They are now 24×24 targets in `--text-dim` at 13px; the pills trim
+  their padding (5px 2px 5px 8px, 3px gaps) so they keep the 36px height and still fit one line with
+  "Reset to default" (the drawer's no-scroll budget, `test-storage.js`). Pinned in `test-who.js` §19.
 - **QA 21 · Category by month heading** (2026-12-03, minor). The pinned CATEGORY header cell's dark fill
   read as a stray block over an empty table. Above 520px (where the matrix fits and nothing scrolls under
   it) the header cell is transparent; a phone keeps the fill. `test-contrast.js`'s matrix-chrome check

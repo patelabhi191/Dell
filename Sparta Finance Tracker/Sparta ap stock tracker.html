@@ -2713,7 +2713,9 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 /* one per line at phone width anyway, so let them fill it rather than leaving
    a ragged right edge */
 @media(max-width:560px){.drawer .taborder-row{flex:1 1 auto}}
-.taborder-row{display:flex;align-items:center;gap:7px;padding:7px 8px 7px 12px;border-radius:999px;
+/* 5px top/bottom and tighter gaps make room for the 24px arrows below inside
+   the same 36px pill height and width the drawer's one-line layout needs */
+.taborder-row{display:flex;align-items:center;gap:3px;padding:5px 2px 5px 8px;border-radius:999px;
   background:var(--glass);border:1px solid var(--stroke);cursor:grab;font-size:12.5px;
   transition:background .15s,transform .15s}
 .taborder-row:hover{background:rgba(255,255,255,.07)}
@@ -2722,9 +2724,12 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .taborder-row .pos{color:var(--text-faint);font-size:11px;font-variant-numeric:tabular-nums;
   min-width:14px;text-align:center}
 .taborder-row .nm{white-space:nowrap}
-.taborder-row .mvgrp{display:flex;gap:1px;margin-left:2px}
-.taborder-row .mv{border:none;background:transparent;color:var(--text-faint);cursor:pointer;
-  padding:2px 5px;border-radius:6px;font-size:11px;line-height:1}
+.taborder-row .mvgrp{display:flex;gap:0;margin-left:0}
+/* 24px tap targets in the dim ink: at 11px in the faint ink they were about
+   10px across and hard to see or hit (Sarjan's QA, 2026-12-03) */
+.taborder-row .mv{border:none;background:transparent;color:var(--text-dim);cursor:pointer;
+  min-width:24px;min-height:24px;padding:0;display:inline-grid;place-items:center;
+  border-radius:6px;font-size:13px;line-height:1}
 .taborder-row .mv:hover{color:var(--teal);background:rgba(94,234,212,.1)}
 /* .25 ON AN ALREADY-DIM TOKEN IS NOT DE-EMPHASIS, IT IS ABSENCE. --text-faint
    times .25 measured 1.52:1 on the drawer, so the first row's left arrow and the

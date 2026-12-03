@@ -416,6 +416,16 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 19. Settings tab-order arrows are real tap targets ──────────────── */
+  section('19. Settings: the tab-order arrows are at least 24px across');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 1440, height: 1000 }); await p.click('#settingsBtn'); await p.waitForTimeout(250);
+    const r = await p.evaluate(() => [...document.querySelectorAll('.taborder-row .mv')].map(b => { const x = b.getBoundingClientRect(); return [Math.round(x.width), Math.round(x.height)] }));
+    check(r.length > 0 && r.every(([w, h]) => w >= 24 && h >= 24), '19: every arrow is a 24px target', JSON.stringify(r.slice(0, 4)));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
