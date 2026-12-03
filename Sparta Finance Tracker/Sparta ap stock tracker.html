@@ -1512,6 +1512,11 @@ label.dropzone,label.skeu-drop{letter-spacing:normal;text-transform:none}
   border:1px solid var(--stroke-top);border-radius:20px;padding:22px;
   box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .modal-card h3{font-family:var(--font-display);font-size:17px;margin-bottom:4px}
+/* number boxes in dialogs: no native spinner, whose light chrome sat out of
+   the dark theme in the Sell box (Sarjan's QA, 2026-12-03) */
+.modal input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.modal input[type=number]::-webkit-inner-spin-button,
+.modal input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .sell-sum{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 0;
   border-bottom:1px solid rgba(255,255,255,.07)}
 .sell-sum span{color:var(--text-dim)}

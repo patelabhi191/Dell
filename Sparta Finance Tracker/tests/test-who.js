@@ -382,6 +382,17 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 16. no native spinner in dialog number boxes ────────────────────── */
+  section('16. the Sell box has no light native spinner');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    const r = await p.evaluate(() => { sellHolding(state.holdings[0].id); const c = getComputedStyle(document.getElementById('sellQty'));
+      const sp = getComputedStyle(document.getElementById('sellQty'), '::-webkit-inner-spin-button'); closeSell();
+      return [c.appearance, sp.webkitAppearance || sp.appearance] });
+    check(r[0] === 'textfield', '16: the quantity box is a plain text field (no spinner)', JSON.stringify(r));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
