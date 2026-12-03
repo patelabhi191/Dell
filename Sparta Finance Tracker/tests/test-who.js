@@ -395,6 +395,16 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 17. Archives empty state in a panel ─────────────────────────────── */
+  section('17. Archives: the empty message sits in a panel');
+  {
+    const O = await open(browser, url); const p = O.page;
+    const r = await p.evaluate(() => { applyView('archive'); state.archives = []; renderArchives();
+      const e = document.querySelector('#arcList .arc-empty'); return e ? [e.classList.contains('panel'), /No years archived yet/.test(e.textContent)] : null });
+    check(r && r[0] && r[1], '17: "No years archived yet" is inside a panel', JSON.stringify(r));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

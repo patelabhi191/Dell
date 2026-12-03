@@ -2160,6 +2160,8 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
    to win. Everything else on the tab stays on the one prose spec on purpose. */
 #archiveView .ay-bh{font-size:var(--fs-label);line-height:1.3}
 #archiveView .arc-none{font-size:11.5px;line-height:1.65}
+#archiveView .arc-empty{padding:30px 18px;text-align:center}
+#archiveView .arc-empty .arc-none{font-size:13.5px}
 #archiveView input,#archiveView select{background:rgba(255,255,255,.04);
   border:1px solid rgba(255,255,255,.12);border-radius:8px;color:var(--text);box-shadow:none}
 #archiveView .empty{color:var(--text-dim)}
@@ -6684,8 +6686,9 @@ function renderArchives(){
   if(arcEditId && !state.archives.some(a=>a.id===arcEditId)) arcEditEnd();   // its year went away
   box.innerHTML = state.archives.length
     ? state.archives.map(arcCardHTML).join('')
-    : '<p class="arc-none" style="padding:18px 2px">No years archived yet — press <b>+ Add year</b> to seal '+
-      new Date().getFullYear()+'.';
+    /* in a panel, centred, like every other empty state (Sarjan's QA, 2026-12-03) */
+    : '<div class="panel arc-empty"><p class="arc-none">No years archived yet — press <b>+ Add year</b> to seal '+
+      new Date().getFullYear()+'.</p></div>';
   if(arcEditId) arcLifeGrow(box);
 }
 /* One delegated listener on the list, bound once. The cards are rebuilt on every
