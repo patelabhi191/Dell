@@ -2452,6 +2452,12 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA2 B · the $ scale stays in view on phone charts** (2026-12-03, second pass #3). Phone charts are
+  drawn wider than their card and scroll; their y-axis labels scrolled away (Contributions showed no C$
+  scale, Yearly opened on Aug–Dec with none). `chartAxisPin(svgId)` lays a copy of the axis labels
+  (`.yaxis-pin`, with a fade so bars slide under it) over the scroller's left edge, outside it; drawn
+  after each chart render, on resize and on tab switch, and only while the chart actually scrolls.
+  (The suggested "scroll Yearly's month table with the chart" was not done.) Pinned in `test-who.js` §23.
 - **QA2 A · phone sizing** (2026-12-03, second pass #2, #5, #6 and the #10 leftovers). On phones (≤560px)
   every `input`, `select` and `textarea` is 16px (`!important`, as tabs size their own fields more
   specifically) so iOS never zooms on tap; form buttons (`.cashform/.hform/.calc-actions .btn`,

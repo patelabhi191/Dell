@@ -1264,6 +1264,9 @@ footer{margin-top:34px;text-align:center;color:var(--text-faint);font-size:11.5p
      centred in view instead of 300px off to the right (Sarjan's QA 2) */
   .chart-scroll.nodata>svg{width:100%!important}
 }
+.yaxis-pin{position:absolute;width:48px;pointer-events:none;z-index:2;
+  background:linear-gradient(90deg,rgba(12,24,34,.96) 70%,rgba(12,24,34,0))}
+.yaxis-pin span{position:absolute;right:10px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ctip{position:absolute;transform:translate(-50%,-100%);pointer-events:none;opacity:0;
   transition:opacity .15s ease;background:rgba(9,20,32,.95);border:1px solid var(--stroke-top);
   border-radius:10px;padding:7px 11px;font-size:12px;line-height:1.45;white-space:nowrap;
@@ -7774,7 +7777,8 @@ $('cashAmt').addEventListener('keydown',e=>{if(e.key==='Enter')moveCash(1)});
 
 /* ============ view tabs / currency ============ */
 function applyView(view){
-  setTimeout(()=>{ if(typeof tscrollFade==='function') tscrollFade() },0);   // tables just shown get their width
+  setTimeout(()=>{ if(typeof tscrollFade==='function') tscrollFade();       // tables just shown get their width
+    if(typeof chartAxisPinAll==='function') chartAxisPinAll() },0);
   if(view==='yearly'&&typeof renderYF==='function') renderYF();
   if(view==='monthly'&&typeof renderME==='function') renderME();
   if(view==='archive'&&typeof renderArchives==='function') renderArchives();
@@ -8546,6 +8550,30 @@ function chartScrollTo(svgId, frac, key){
   sc.dataset.pos=String(key);
   sc.scrollLeft=Math.max(0, Math.min(max, frac*sc.scrollWidth - sc.clientWidth/2));
 }
+/* THE $ SCALE STAYS IN VIEW ON A PHONE (Sarjan's QA 2, 2026-12-03). A phone
+   chart is drawn wider than its card and scrolls sideways, and its y-axis
+   labels scrolled away with it: Contributions showed bars with no C$ scale,
+   Yearly opened on Aug-Dec with none. A copy of the labels is laid over the
+   scroller's left edge, OUTSIDE it, so the bars slide under a scale that stays.
+   Only while the chart actually scrolls; desktop is untouched. */
+function chartAxisPin(svgId){
+  const svg=$(svgId), sc=svg&&svg.parentElement; if(!sc || !sc.classList.contains('chart-scroll')) return;
+  const host=sc.parentElement; if(!host) return;
+  let pin=host.querySelector(':scope > .yaxis-pin[data-for="'+svgId+'"]');
+  const labs=[...svg.querySelectorAll('text')].filter(t=>t.getAttribute('text-anchor')==='end' &&
+    +t.getAttribute('x')<100 && /^C?\$/.test(t.textContent.trim()));
+  if(sc.scrollWidth<=sc.clientWidth+1 || !labs.length || !sc.offsetParent){ if(pin) pin.remove(); return }
+  if(getComputedStyle(host).position==='static') host.style.position='relative';
+  if(!pin){ pin=document.createElement('div'); pin.className='yaxis-pin'; pin.dataset.for=svgId;
+    pin.setAttribute('aria-hidden','true'); host.appendChild(pin) }
+  const hr=host.getBoundingClientRect(), sr=sc.getBoundingClientRect();
+  pin.style.left=(sr.left-hr.left)+'px'; pin.style.top=(sr.top-hr.top)+'px'; pin.style.height=sr.height+'px';
+  pin.innerHTML=labs.map(t=>{ const r=t.getBoundingClientRect();
+    return '<span style="top:'+(r.top-sr.top).toFixed(1)+'px;font-size:'+Math.max(9,r.height*0.82).toFixed(1)+'px;color:'+
+      (t.getAttribute('fill')||'currentColor')+'">'+t.textContent.replace(/[<&]/g,'')+'</span>' }).join('');
+}
+function chartAxisPinAll(){ ['cChart','yfChart','meChart'].forEach(chartAxisPin) }
+window.addEventListener('resize',()=>{ clearTimeout(chartAxisPinAll.t); chartAxisPinAll.t=setTimeout(chartAxisPinAll,160) });
 function chartScrollPending(){
   document.querySelectorAll('.chart-scroll[data-want]').forEach(sc=>{
     const svg=sc.querySelector('svg'), i=sc.dataset.want.indexOf('|');
@@ -8692,6 +8720,7 @@ function renderContribChart(){
   });
   // years run left to right, so the current one is at the far end
   chartScrollTo('cChart', 1, years[years.length-1]);
+  chartAxisPin('cChart');
 }
 
 /* ============ Wealthsimple CSV import ============ */
@@ -10293,6 +10322,7 @@ function renderYF(){
   // opens on the latest month that has entries (never past this month), so a
   // phone does not open on empty months while the table below starts at JAN
   chartScrollTo('yfChart', chartOpenFrac(state.yfYear, t=>t.tab!=='me'), state.yfYear);
+  chartAxisPin('yfChart');
 
   // ----- monthly table -----
   $('yfMHead').innerHTML='<th style="text-align:left"></th>'+YF_MONTHS.map(m=>`<th>${m}</th>`).join('')+'<th>TOTAL</th>';
@@ -11471,6 +11501,7 @@ function renderMEChart(){
     h.addEventListener('mouseleave',()=>tip.style.opacity='0');
   });
   chartScrollTo('meChart', chartOpenFrac(year, t=>t.tab==='me'), year);
+  chartAxisPin('meChart');
   $('meLegend').innerHTML=chosen.map(c=>`<span><i style="background:${meColor(c)}"></i>${tagEsc(c)}</span>`).join('')
     || '<span style="color:var(--text-dim)">No categories selected</span>';
 }

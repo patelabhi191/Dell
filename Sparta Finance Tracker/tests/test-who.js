@@ -480,6 +480,26 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 23. phone charts keep their $ scale in view ─────────────────────── */
+  section('23. phone: a scrolling chart keeps its $ scale on screen');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 390, height: 900 }); await p.reload({ waitUntil: 'load' }); await p.waitForTimeout(400);
+    for (const [v, id] of [['contrib', 'cChart'], ['yearly', 'yfChart']]) {
+      await p.click(`#viewSeg button[data-view="${v}"]`); await p.waitForTimeout(500);
+      const r = await p.evaluate(id => { const sc = document.getElementById(id).parentElement; sc.scrollLeft = sc.scrollWidth; sc.dispatchEvent(new Event('scroll'));
+        const pin = document.querySelector('.yaxis-pin[data-for="' + id + '"]'); if (!pin) return null;
+        const pr = pin.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+        return { labels: [...pin.children].map(s => s.textContent), inside: pr.left >= sr.left - 1 && pr.left < sr.left + 10, outside: !sc.contains(pin) } }, id);
+      check(r && r.labels.length >= 2 && r.labels.every(t => /\$/.test(t)) && r.inside && r.outside,
+        `23: ${v} -- its $ labels stay over the left edge, scrolled to the end`, JSON.stringify(r));
+    }
+    await p.setViewportSize({ width: 1440, height: 900 }); await p.evaluate(() => { applyView('contrib'); chartAxisPinAll() }); await p.waitForTimeout(250);
+    check(await p.evaluate(() => !document.querySelector('.yaxis-pin[data-for="cChart"]')), '23: desktop draws no copy (nothing scrolls)');
+    check(O.errs.length === 0, '23: no page errors', O.errs.join(' | '));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
