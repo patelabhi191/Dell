@@ -453,6 +453,33 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 22. phone sizing: header filter, 16px fields, button heights, dates ── */
+  section('22. phone: filters fit at 360, every field is 16px, buttons match fields, dates on one line');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 360, height: 900 });
+    await p.evaluate(() => { state.acctOn.RRSP = true; acctApply(); applyView('dash') }); await p.waitForTimeout(250);
+    const seg = await p.evaluate(() => { const s = document.getElementById('acctSeg'); return [s.scrollWidth, s.clientWidth] });
+    check(seg[0] <= seg[1] + 1, '22: 360px -- all five account options fit the header filter', JSON.stringify(seg));
+    const small = [];
+    for (const v of ['dash', 'contrib', 'yearly', 'monthly', 'plan']) {
+      await p.evaluate(v => applyView(v), v); await p.waitForTimeout(200);
+      if (v === 'plan') { await p.click('#plNewSeg').catch(() => {}); await p.waitForTimeout(200); }
+      small.push(...await p.evaluate(v => [...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea')]
+        .filter(e => e.offsetParent && !e.closest('#pinGate,.drawer')).filter(e => parseFloat(getComputedStyle(e).fontSize) < 16)
+        .map(e => v + ':' + (e.id || e.className || e.tagName)), v));
+    }
+    check(small.length === 0, '22: every field on every tab is 16px (no iOS zoom on tap)', JSON.stringify(small.slice(0, 8)));
+    await p.evaluate(() => applyView('dash')); await p.waitForTimeout(200);
+    const h = await p.evaluate(() => ['addCash', 'addHolding'].map(id => Math.round(document.getElementById(id).getBoundingClientRect().height)));
+    check(h.every(x => x >= 42), '22: Add money and Add to portfolio stand as tall as the fields', JSON.stringify(h));
+    await p.evaluate(() => applyView('yearly')); await p.waitForTimeout(250);
+    const d = await p.evaluate(() => [...document.querySelectorAll('#yfTxBody tr td:first-child')].filter(td => td.offsetParent)
+      .map(td => { const r = document.createRange(); r.selectNodeContents(td); return r.getClientRects().length }));
+    check(d.length > 0 && d.every(n => n === 1), '22: every transaction date is on one line', JSON.stringify(d.slice(0, 6)));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

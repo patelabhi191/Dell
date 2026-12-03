@@ -2452,6 +2452,13 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA2 A · phone sizing** (2026-12-03, second pass #2, #5, #6 and the #10 leftovers). On phones (≤560px)
+  every `input`, `select` and `textarea` is 16px (`!important`, as tabs size their own fields more
+  specifically) so iOS never zooms on tap; form buttons (`.cashform/.hform/.calc-actions .btn`,
+  `#meSave`, `#sellSearch`) are 42px like the fields; Yearly transaction dates never wrap. At ≤380px the
+  header filter buttons tighten so five account options fit 360px. At ≤360px Past sells' two date boxes
+  stack (at 16px they no longer fit side by side; `test-mobile.js` 320px reachability caught it).
+  Pinned in `test-who.js` §22.
 - **QA2 1 · Monthly's empty messages in view on a phone** (2026-12-03, Sarjan's second pass #1). The
   trend chart's "No data" was centred across its 760px phone width (only "No" showed) and the empty
   Category-by-month row across an 877px table. An empty chart's scroller gets `.nodata` (SVG back to
