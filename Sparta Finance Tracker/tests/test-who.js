@@ -371,6 +371,17 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 15. Available balance names each account once ──────────────────── */
+  section('15. Available balance: "Cash" + the account tag, tags in one column');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 1440, height: 1000 }); await p.waitForTimeout(250);
+    const r = await p.evaluate(() => { const rows = [...document.querySelectorAll('#cashCard .cashrow')].filter(e => e.offsetParent);
+      return { words: [...new Set(rows.map(r => r.querySelector('.cl').textContent))], x: [...new Set(rows.map(r => Math.round(r.querySelector('.acct-tag').getBoundingClientRect().left)))] } });
+    check(r.words.join() === 'Cash' && r.x.length === 1, '15: each row says "Cash" once, and the tags line up', JSON.stringify(r));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

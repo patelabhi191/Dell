@@ -2452,6 +2452,9 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 17 · "Cash" + tag** (2026-12-03, minor). Available balance rows read "TFSA cash [TFSA]", naming the
+  account twice, with the tags at uneven x. Each row's word is now "Cash" (`.cl`), so the coloured tag
+  names the account and the tags line up (phones still show the tag alone). Pinned in `test-who.js` §15.
 - **QA 16 · FHSA label clears 4.5:1** (2026-12-03, minor). The FHSA account label's text is `#C4B5FD`
   (a step lighter than `--violet`), lifting it from 4.44 to over 4.5:1 on the Contributions glass; the
   `test-contrast.js` exception for it is removed, so the suite now enforces the bar there. The fixed

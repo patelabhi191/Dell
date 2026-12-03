@@ -3951,12 +3951,14 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
 
       <section class="panel cash" id="cashCard">
         <h3>Available balance</h3>
-        <!-- ABI's cash and POO's, side by side (owner, 2026-12-02) -->
+        <!-- ABI's cash and POO's, side by side (owner, 2026-12-02). Each row reads
+             "Cash" + the coloured account tag: "TFSA cash [TFSA]" named it twice,
+             and the one shared word lines the tags up (Sarjan's QA, 2026-12-03). -->
         <div class="cashhead"><span></span><span class="who-abi">ABI</span><span class="who-poo">POO</span></div>
-        <div class="cashrow"><span><span class="cl">TFSA cash</span> <span class="acct-tag is-acct tag-tfsa">TFSA</span></span><span class="n" id="cashT">$0.00</span><span class="n" id="cashTP">$0.00</span></div>
-        <div class="cashrow fhsa-only"><span><span class="cl">FHSA cash</span> <span class="acct-tag is-acct tag-fhsa">FHSA</span></span><span class="n" id="cashF">$0.00</span><span class="n" id="cashFP">$0.00</span></div>
-        <div class="cashrow rrsp-only"><span><span class="cl">RRSP cash</span> <span class="acct-tag is-acct tag-rrsp">RRSP</span></span><span class="n" id="cashR">$0.00</span><span class="n" id="cashRP">$0.00</span></div>
-        <div class="cashrow"><span><span class="cl">Other cash</span> <span class="acct-tag is-acct tag-other">OTHER</span></span><span class="n" id="cashO">$0.00</span><span class="n" id="cashOP">$0.00</span></div>
+        <div class="cashrow"><span><span class="cl">Cash</span> <span class="acct-tag is-acct tag-tfsa">TFSA</span></span><span class="n" id="cashT">$0.00</span><span class="n" id="cashTP">$0.00</span></div>
+        <div class="cashrow fhsa-only"><span><span class="cl">Cash</span> <span class="acct-tag is-acct tag-fhsa">FHSA</span></span><span class="n" id="cashF">$0.00</span><span class="n" id="cashFP">$0.00</span></div>
+        <div class="cashrow rrsp-only"><span><span class="cl">Cash</span> <span class="acct-tag is-acct tag-rrsp">RRSP</span></span><span class="n" id="cashR">$0.00</span><span class="n" id="cashRP">$0.00</span></div>
+        <div class="cashrow"><span><span class="cl">Cash</span> <span class="acct-tag is-acct tag-other">OTHER</span></span><span class="n" id="cashO">$0.00</span><span class="n" id="cashOP">$0.00</span></div>
         <div class="cashform three">
           <div>
             <label for="cashAcct">Account</label>
