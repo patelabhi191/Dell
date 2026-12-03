@@ -500,6 +500,27 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 24. Archives key, empty panel, FHSA-off focus ring ─────────────── */
+  section('24. Archives bars have a key; its empty panel is a real panel; the FHSA dialog focus ring is round-safe');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 1440, height: 1000 });
+    const r = await p.evaluate(() => { applyView('archive'); state.archives = []; const d = arcDummyRec(2019); d.id = 'k';
+      state.archives.push(d); normalizeArchives(); arcOpen.add('k'); renderArchives();
+      const key = [...document.querySelectorAll('.ay[data-id="k"] .arc-key > span')].map(s => [s.textContent, getComputedStyle(s.querySelector('i')).backgroundColor]);
+      state.archives = []; renderArchives(); const e = getComputedStyle(document.querySelector('.arc-empty'));
+      return { key, radius: e.borderTopLeftRadius, blur: e.backdropFilter } });
+    check(r.key.length === 2 && r.key[0][0] === 'Income' && r.key[1][0] === 'Spent' && r.key[0][1] !== r.key[1][1],
+      '24: Month by month has an Income / Spent key in the two bar colours', JSON.stringify(r.key));
+    check(r.radius === '22px' && /blur/.test(r.blur), '24: the empty state is a standard glass panel', JSON.stringify(r));
+    await p.click('#settingsBtn'); await p.waitForTimeout(200); await p.click('#swFHSA'); await p.waitForTimeout(250);
+    const f = await p.evaluate(() => { const i = document.getElementById('foRRSP'); i.focus();
+      return [getComputedStyle(i).outlineStyle, getComputedStyle(i.closest('.fo-opt')).outlineStyle] });
+    await p.keyboard.press('Escape');
+    check(f[0] === 'none', '24: the round radio draws no square focus box', JSON.stringify(f));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

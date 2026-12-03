@@ -2452,6 +2452,12 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA2 C · Archives key and empty panel; FHSA dialog focus** (2026-12-03, second pass #7–#9).
+  Month by month gets an Income / Spent key (`.arc-key`) in the OWNER's Archives colours (Sarjan
+  suggested Yearly's; the owner picked these in October, so they stay). The empty state is the standard
+  glass panel (22px radius, blur) instead of Archives' flat inner-panel look. The FHSA-off radios drop
+  the global square focus outline; the focused option card is outlined instead. Pinned in
+  `test-who.js` §24.
 - **QA2 B · the $ scale stays in view on phone charts** (2026-12-03, second pass #3). Phone charts are
   drawn wider than their card and scroll; their y-axis labels scrolled away (Contributions showed no C$
   scale, Yearly opened on Aug–Dec with none). `chartAxisPin(svgId)` lays a copy of the axis labels
