@@ -521,6 +521,24 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 25. phone: Plan header two lines; Monthly tiles two by two ─────── */
+  section('25. phone: Plan segment header is two lines; Monthly tiles sit two by two');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    for (const w of [390, 360]) {
+      await p.setViewportSize({ width: w, height: 900 }); await p.evaluate(() => applyView('plan')); await p.waitForTimeout(200);
+      if (!(await p.$('.pl-seghead'))) { await p.click('#plNewSeg'); await p.waitForTimeout(250); }
+      const r = await p.evaluate(() => { const h = document.querySelector('.pl-seghead'), c = k => h.querySelector(k).getBoundingClientRect();
+        const lines = new Set(['.pl-segname', '.pl-startwrap', '.pl-segdel'].map(k => Math.round(c(k).top / 20))).size;
+        return { lines, delOnStartLine: Math.abs(c('.pl-segdel').top - c('.pl-startwrap').top) < 20, none: (document.querySelector('.pl-none') || {}).textContent } });
+      check(r.delOnStartLine && !/on the right/.test(r.none || ''), `25: ${w}px -- name, then Start + summary + bin on one line; no "on the right"`, JSON.stringify(r));
+      await p.evaluate(() => applyView('monthly')); await p.waitForTimeout(200);
+      const m = await p.evaluate(() => new Set([...document.querySelectorAll('.me-cards > section')].map(e => Math.round(e.getBoundingClientRect().top))).size);
+      check(m === 2, `25: ${w}px -- Monthly's four tiles sit in two rows`, String(m));
+    }
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

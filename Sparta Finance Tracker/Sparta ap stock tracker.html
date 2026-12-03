@@ -1707,7 +1707,9 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 #monthlyView>.skeu-panel{margin-top:20px!important}
 .me-cards{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:8px}
 @media(max-width:1000px){.me-cards{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.me-cards{grid-template-columns:1fr}}
+/* a phone keeps them two by two: four full-width tiles took ~470px before
+   anything else (Sarjan's QA 2) */
+@media(max-width:560px){.me-cards{grid-template-columns:1fr 1fr}}
 
 /* frosted card: translucent fill, heavy blur, bright hairline, soft lift */
 .skeu-panel{position:relative;padding:var(--pad-panel);border-radius:var(--r-panel);color:var(--sk-ink);
@@ -1999,6 +2001,15 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
   .pl-startwrap .pl-start{width:112px;min-width:0}
   .pl-segsum{order:3;flex:1 1 auto;text-align:right;min-width:0;font-size:10.5px}
   .pl-segdel{order:4;flex:none}
+}
+/* a phone: the name on its own line, then Start on the left and the summary
+   and bin on the right of ONE second line -- the 40px indent pushed them onto
+   a ragged third (Sarjan's QA 2) */
+@media(max-width:520px){
+  .pl-seghead{column-gap:8px}
+  .pl-startwrap{margin-left:0}
+  .pl-startwrap .pl-start{width:78px}
+  .pl-segsum{font-size:10px}
 }
 
 /* ---- Body: list 60% on the left, entry form in the remaining 40% ---- */
@@ -12551,7 +12562,8 @@ function plListHTML(seg){
         '<button class="pl-act del" title="Delete" aria-label="Delete item">'+PL_DEL+'</button>'+
       '</div></div>';
   });
-  if(!rows.length) out='<p class="pl-none">Nothing planned yet — add something on the right.</p>';
+  // no "on the right": on a phone the form is below (Sarjan's QA 2)
+  if(!rows.length) out='<p class="pl-none">Nothing planned yet — add your first item with the form.</p>';
   const lowTxt = lowDate
     ? 'Lowest point <b class="low">'+plMoney(low)+'</b> · '+
       (+lowDate.slice(8,10))+' '+(PL_MON[+lowDate.slice(5,7)-1]||'').charAt(0)+

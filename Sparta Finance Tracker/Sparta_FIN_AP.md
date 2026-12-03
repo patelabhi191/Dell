@@ -2452,6 +2452,14 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA2 D · Plan header and Monthly tiles on a phone** (2026-12-03, second pass #10, #12). The Plan
+  segment header broke into three ragged lines (a 40px-indented Start pushed the summary and bin down).
+  At ≤520px: no indent, 8px gaps, a 78px Start box, 10px summary -- name on one line, Start + summary +
+  bin on the next, down to 360px. The empty list says "add your first item with the form" (it said "on
+  the right", but on a phone the form is below). Monthly's four summary tiles sit two by two on phones
+  instead of four full-width. (Nested-card padding was left as is.) Pinned in `test-who.js` §25.
+  This completes the recommended items from Sarjan's second pass; #4 (input fills per tab), #11
+  (Contributions chart width) and the minor list were left for the owner.
 - **QA2 C · Archives key and empty panel; FHSA dialog focus** (2026-12-03, second pass #7–#9).
   Month by month gets an Income / Spent key (`.arc-key`) in the OWNER's Archives colours (Sarjan
   suggested Yearly's; the owner picked these in October, so they stay). The empty state is the standard
