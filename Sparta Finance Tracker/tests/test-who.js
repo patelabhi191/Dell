@@ -405,6 +405,17 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 18. Monthly matrix heading: no stray dark block on desktop ─────── */
+  section('18. Monthly: the CATEGORY heading carries no dark block where the table fits');
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    const bg = async w => { await p.setViewportSize({ width: w, height: 900 }); await p.evaluate(() => applyView('monthly')); await p.waitForTimeout(200);
+      return p.evaluate(() => { const th = document.querySelector('.me-matrix th'); return th ? getComputedStyle(th).backgroundImage : null }) };
+    const d = await bg(1440), m = await bg(390);
+    check(d === 'none' && /gradient/.test(m || ''), '18: plain on desktop, filled on a phone (where it scrolls)', JSON.stringify([d, (m || '').slice(0, 30)]));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

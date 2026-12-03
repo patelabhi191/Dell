@@ -2452,6 +2452,10 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 21 · Category by month heading** (2026-12-03, minor). The pinned CATEGORY header cell's dark fill
+  read as a stray block over an empty table. Above 520px (where the matrix fits and nothing scrolls under
+  it) the header cell is transparent; a phone keeps the fill. `test-contrast.js`'s matrix-chrome check
+  now reads a body cell (header only checked for stickiness). Pinned in `test-who.js` §18.
 - **QA 20 · Archives empty state** (2026-12-03, minor). "No years archived yet" was a bare line; it now
   sits centred in a panel (`.arc-empty`), like every other empty state. Pinned in `test-who.js` §17.
 - **QA 19 · coloured names in "Sell whose …?"** (2026-12-03, minor). The picker's ABI / POO wear the

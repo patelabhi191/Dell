@@ -1860,6 +1860,10 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .me-matrix th:first-child,.me-matrix td:first-child{text-align:left;width:132px;
   overflow:hidden;text-overflow:ellipsis;position:sticky;left:0;
   background:linear-gradient(90deg,rgba(11,22,32,.96),rgba(11,22,32,.88))}
+/* where the matrix fits there is nothing to scroll under the CATEGORY heading,
+   and its dark fill read as a stray block over an empty table (Sarjan's QA,
+   2026-12-03); a phone, which scrolls it, keeps the fill */
+@media(min-width:521px){.me-matrix th:first-child{background:transparent}}
 .me-matrix tr.tot td{font-weight:800;color:var(--sk-amber);border-top:1px solid rgba(255,255,255,.14)}
 .me-matrix td.col-tot,.me-matrix th.col-tot{font-weight:700;color:var(--sk-ink)}
 .me-matrix td.zero{color:#5D6B7D}

@@ -507,11 +507,13 @@ const CONTRAST = (root) => {
   check(hold === '10px',
     'Holdings keeps the 10px first-cell gutter the broker mark hangs in', `padding-left ${hold}`);
   await go('monthly');
+  /* the BODY cells carry the chrome; the header cell is plain where the table
+     fits (QA 21, 2026-12-03), so with no rows only its stickiness is checked */
   const mx = await page.evaluate(() => {
-    const c = document.querySelector('.me-matrix td:first-child, .me-matrix th:first-child');
-    if (!c) return null;
+    const td = document.querySelector('.me-matrix td:first-child'), th = document.querySelector('.me-matrix th:first-child');
+    const c = td || th; if (!c) return null;
     const cs = getComputedStyle(c);
-    return { pad: cs.paddingLeft, pos: cs.position, bg: cs.backgroundImage !== 'none' };
+    return { pad: cs.paddingLeft, pos: cs.position, bg: td ? cs.backgroundImage !== 'none' : true };
   });
   check(mx && mx.pos === 'sticky' && mx.bg,
     'the category matrix still declares its edge with sticky chrome, so its inset is allowed',
