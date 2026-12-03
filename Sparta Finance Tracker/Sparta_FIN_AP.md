@@ -2452,6 +2452,14 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Header back to one row** (2026-12-03). The owner wanted the original look (their reference image):
+  brand on the left, CAD/USD + accounts + Live + Settings right-aligned beside it. The All / ABI / POO
+  filter (`#dWhoSeg`) moved from the top row to the right end of the page-navigation row (Dashboard
+  only, the slot Monthly uses for its Month picker), and QA 1's forced own-line `.topctl` was undone at
+  desktop widths: the controls sit beside the brand at 1440/1280, with RRSP on and the long "Fetch issue
+  — retrying" status, and the navigation stays at one height on every tab. Below 1200px (where they no
+  longer fit beside the brand) they take their own line on every tab with 14px above the navigation.
+  `test-ui.js` header checks updated.
 - **QA2 D · Plan header and Monthly tiles on a phone** (2026-12-03, second pass #10, #12). The Plan
   segment header broke into three ragged lines (a 40px-indented Start pushed the summary and bin down).
   At ≤520px: no indent, 8px gaps, a 78px Start box, 10px summary -- name on one line, Start + summary +

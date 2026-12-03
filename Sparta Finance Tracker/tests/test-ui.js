@@ -1000,7 +1000,20 @@ const section = t => console.log(`\n── ${t} ──`);
      too, and the header had no spacing of its own (owner, 2026-12-02). */
   {
     const G = await open(browser, url);
-    for (const w of [1440, 1024, 390]) {
+    /* desktop: brand left, filters right-aligned BESIDE it (the owner's
+       reference, 2026-12-03), All / ABI / POO at the right of the navigation */
+    for (const w of [1440, 1280]) {
+      await G.page.setViewportSize({ width: w, height: 900 }); await G.page.waitForTimeout(300);
+      const r = await G.page.evaluate(() => { state.acctOn.RRSP = true; acctApply(); applyView('dash');
+        const br = document.querySelector('.brand').getBoundingClientRect(), tc = document.querySelector('.topctl').getBoundingClientRect(),
+          nav = document.querySelector('.tabbar'), dw = document.getElementById('dWhoSeg');
+        const out = { beside: tc.top < br.bottom && tc.left > br.right, inNav: nav.contains(dw),
+          right: Math.round(nav.getBoundingClientRect().right - dw.getBoundingClientRect().right) };
+        state.acctOn.RRSP = false; acctApply(); return out });
+      check(r.beside && r.inNav && r.right <= 1, `${w}px: filters beside the brand; All / ABI / POO at the navigation's right end`, JSON.stringify(r));
+    }
+    /* narrower: the filters take their own line, clear of the navigation */
+    for (const w of [1024, 390]) {
       await G.page.setViewportSize({ width: w, height: 900 }); await G.page.waitForTimeout(300);
       const g = await G.page.evaluate(() => Math.round(document.querySelector('.tabbar').getBoundingClientRect().top -
         document.querySelector('.topctl').getBoundingClientRect().bottom));
@@ -1008,7 +1021,7 @@ const section = t => console.log(`\n── ${t} ──`);
     }
     /* ...and the navigation never jumps between tabs on desktop: the filter row
        is always its own line, one control high (Sarjan's QA, 2026-12-02) */
-    for (const w of [1440, 1024]) {
+    for (const w of [1440, 1280, 1024]) {
       await G.page.setViewportSize({ width: w, height: 900 }); await G.page.waitForTimeout(250);
       const tops = await G.page.evaluate(() => { const out = [];
         for (const on of [{ FHSA: true, RRSP: false }, { FHSA: false, RRSP: false }, { FHSA: true, RRSP: true }])

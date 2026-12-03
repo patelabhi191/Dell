@@ -381,10 +381,10 @@ body.contrib-view .cbar{background:rgba(0,0,0,.4)}
 @media (prefers-reduced-motion: reduce){.panel,.panel:hover{transform:none;transition:none}}
 
 /* ---------- Top bar ---------- */
-/* The filter row no longer fits beside the brand once the All / ABI / POO
-   filter joined it, so it wraps under; the row gap and the margin below keep it
-   off the brand and off the page navigation (owner, 2026-12-02). */
-header{display:flex;align-items:center;justify-content:space-between;gap:0px;row-gap:14px;margin-bottom:16px;flex-wrap:wrap}
+/* Brand on the left, the filters right-aligned beside it, as the owner's
+   reference (2026-12-03). The row gap only shows when a narrower screen wraps
+   the filters under the brand. */
+header{display:flex;align-items:center;justify-content:space-between;gap:0px;row-gap:14px;margin-bottom:0px;flex-wrap:wrap}
 .tabbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
 .tabbar .seg{-webkit-overflow-scrolling:touch;flex-wrap:nowrap}
 .tabbar .seg button{padding:9px 22px;font-size:13.5px;white-space:nowrap}
@@ -406,12 +406,14 @@ header{display:flex;align-items:center;justify-content:space-between;gap:0px;row
 }
 .brand h1{font-family:var(--font-display);font-size:clamp(28px,3.4vw,36px);font-weight:700;letter-spacing:.01em;line-height:1.05}
 .brand small{display:block;color:var(--text-faint);font-size:var(--fs-lede);letter-spacing:var(--ls-lede);text-transform:uppercase;font-weight:600;margin-top:3px}
-/* Always its own line under the brand, on every tab: the Dashboard's extra
-   filters made it wrap there and nowhere else, so the page navigation jumped
-   ~55px between tabs (Sarjan's QA, 2026-12-02). */
-.topctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;width:100%;min-height:42px}
-/* the phone wraps the Dashboard's filters onto several lines; reserving that on
-   every tab would cost half a screen, so the minimum applies to one line only */
+/* Beside the brand again (owner, 2026-12-03): with the All / ABI / POO filter
+   moved down to the page-navigation row the filters fit here, so nothing wraps
+   and the navigation sits at one height on every tab. */
+.topctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* below ~1200px they no longer fit beside the brand on every tab, so there they
+   take their own line on EVERY tab (no jump between tabs) with room above the
+   navigation */
+@media(max-width:1200px){.topctl{width:100%;min-height:42px} header{margin-bottom:14px}}
 .pill{
   background:var(--glass);border:1px solid var(--stroke);border-radius:999px;
   padding:9px 16px;color:var(--text-dim);font-size:13px;display:flex;align-items:center;gap:8px;
@@ -3761,13 +3763,6 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <button data-acct="RRSP" class="rrsp-only">RRSP</button>
         <button data-acct="Other">Other</button>
       </div>
-      <!-- Dashboard: whose money the big total and the holdings show (owner, 2026-12-02).
-           The history chart stays the household whatever this says. -->
-      <div class="seg" id="dWhoSeg" role="tablist" aria-label="Whose money">
-        <button data-who="ALL" class="active all">All</button>
-        <button data-who="ABI">ABI</button>
-        <button data-who="POO">POO</button>
-      </div>
       <div class="seg" id="cWhoSeg" role="tablist" aria-label="Contributor filter" style="display:none">
         <button data-who="ALL" class="active all">All</button>
         <button data-who="ABI">ABI</button>
@@ -3797,6 +3792,15 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
       <button data-view="monthly">Monthly</button>
       <button data-view="archive">Archives</button>
       <button data-view="plan">Plan</button>
+    </div>
+    <!-- Dashboard: whose money the big total and the holdings show (owner, 2026-12-02).
+         The history chart stays the household whatever this says. It sits at the
+         right of the page navigation (where Monthly shows its Month picker) so the
+         top row keeps the brand + filters on one line (owner, 2026-12-03). -->
+    <div class="seg" id="dWhoSeg" role="tablist" aria-label="Whose money">
+      <button data-who="ALL" class="active all">All</button>
+      <button data-who="ABI">ABI</button>
+      <button data-who="POO">POO</button>
     </div>
     <div class="yearbar" id="yearBar">
       <label for="viewYear">Contribution year</label>
