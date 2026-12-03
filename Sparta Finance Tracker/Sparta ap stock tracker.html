@@ -1669,6 +1669,9 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 
 /* ═════════ Monthly Expense — iOS-style glass, tuned to the app backdrop ═════════ */
 #monthlyView{--sk-ink:#EAF0FA;--sk-amber:#5EEAD4;--sk-green:#4ADE80;--sk-red:#FB7185}
+/* panels 20px apart, as on the Dashboard and Contributions (the inline 8px
+   on each section is overridden here) */
+#monthlyView>.skeu-panel{margin-top:20px!important}
 .me-cards{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:8px}
 @media(max-width:1000px){.me-cards{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.me-cards{grid-template-columns:1fr}}
@@ -1681,13 +1684,13 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
     linear-gradient(155deg,rgba(255,255,255,.055),rgba(255,255,255,.014));
   backdrop-filter:blur(40px) saturate(210%) brightness(1.06);
   -webkit-backdrop-filter:blur(40px) saturate(210%) brightness(1.06);
-  border:1px solid rgba(255,255,255,.11);
+  /* edges softened to the rest of the app's glass: the .50 top highlight and
+     the bright side/bottom rims read as heavier borders than any other tab
+     (Sarjan's QA, 2026-12-03) */
+  border:1px solid var(--stroke);border-top-color:var(--stroke-top);
   box-shadow:0 18px 52px rgba(0,0,0,.34),
              0 2px 8px rgba(0,0,0,.18),
-             inset 0 1px 0 rgba(255,255,255,.50),
-             inset 1px 0 0 rgba(255,255,255,.14),
-             inset -1px 0 0 rgba(255,255,255,.10),
-             inset 0 -1px 0 rgba(255,255,255,.20);
+             inset 0 1px 0 rgba(255,255,255,.08);
   overflow:hidden;
   transition:box-shadow .3s,border-color .3s}
 .skeu-panel:hover{border-color:rgba(255,255,255,.16);

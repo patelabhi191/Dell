@@ -359,6 +359,18 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     await O.ctx.close();
   }
 
+  /* ── 14. Monthly's panels sit like every other tab's ─────────────────── */
+  section("14. Monthly: panels 20px apart, with the app's soft glass edge");
+  {
+    const O = await open(browser, url, SEED); const p = O.page;
+    await p.setViewportSize({ width: 1440, height: 1300 }); await p.evaluate(() => applyView('monthly')); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => { const ps = [...document.querySelectorAll('#monthlyView>.skeu-panel')].filter(e => e.offsetParent);
+      const b = ps.map(e => e.getBoundingClientRect());
+      return { gaps: [...new Set(b.slice(1).map((x, i) => Math.round(x.top - b[i].bottom)))], shadow: getComputedStyle(ps[0]).boxShadow } });
+    check(r.gaps.join() === '20' && !/0\.5\)/.test(r.shadow), '14: every gap is 20px and the bright .50 rim is gone', JSON.stringify(r).slice(0, 200));
+    await O.ctx.close();
+  }
+
   await browser.close(); srv.close();
   console.log(`\nWHO: ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
