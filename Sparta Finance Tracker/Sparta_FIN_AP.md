@@ -2452,6 +2452,8 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **QA 19 · coloured names in "Sell whose …?"** (2026-12-03, minor). The picker's ABI / POO wear the
+  `.who-abi` / `.who-poo` gradient text, as everywhere else Who appears. Pinned in `test-who.js` §5.
 - **QA 18 · no spinner in dialogs** (2026-12-03, minor). `.modal input[type=number]` is a plain text field
   (`appearance:textfield`, WebKit spin buttons hidden): the light native spinner in the Sell box sat out
   of the dark theme. Pinned in `test-who.js` §16.

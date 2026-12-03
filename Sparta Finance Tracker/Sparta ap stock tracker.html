@@ -7460,8 +7460,9 @@ function whoThen(ids,verb,act){
   if(list.length<2){ act(list[0]); return }
   const hs=list.map(id=>state.holdings.find(x=>x.id===id)).filter(Boolean);
   $('wpTitle').textContent=verb+' whose '+hs[0].sym+'?';
+  // the names in their colours, like everywhere else Who appears (Sarjan's QA)
   $('wpBtns').innerHTML=hs.map(h=>'<button class="btn '+(whoOf(h)==='POO'?'wp-p':'wp-a')+'" data-wp="'+h.id+'">'+
-    whoOf(h)+' <small>'+h.qty+' shares</small></button>').join('');
+    '<span class="'+(whoOf(h)==='POO'?'who-poo':'who-abi')+'">'+whoOf(h)+'</span> <small>'+h.qty+' shares</small></button>').join('');
   whoThenAct=act;
   modalRemember('whoPickModal'); $('whoPickModal').classList.add('open');
   setTimeout(()=>{ const f=$('wpBtns').querySelector('button'); if(f) f.focus() },0);

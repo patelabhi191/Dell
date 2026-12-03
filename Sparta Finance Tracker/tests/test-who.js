@@ -187,6 +187,8 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     const pick = await p.evaluate(() => [document.getElementById('whoPickModal').classList.contains('open'),
       [...document.querySelectorAll('#wpBtns button')].map(b => b.textContent).join(' / ')]);
     check(pick[0] && /ABI/.test(pick[1]) && /POO/.test(pick[1]), '5: Sell on a shared row asks whose shares', pick[1]);
+    const ink = await p.evaluate(() => [...document.querySelectorAll('#wpBtns button > span')].map(e => e.className).join(','));
+    check(ink === 'who-abi,who-poo' || ink === 'who-poo,who-abi', '5: ...with ABI and POO in their colours', ink);
     await p.click('#wpBtns [data-wp="pv"]'); await p.waitForTimeout(150);
     const sell = await p.evaluate(() => [document.getElementById('sellModal').classList.contains('open'), sellId]);
     check(sell[0] && sell[1] === 'pv', "5: ...picking POO opens the sale for POO's shares", JSON.stringify(sell));
