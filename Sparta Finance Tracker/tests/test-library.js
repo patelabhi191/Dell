@@ -375,6 +375,57 @@ const section = t => console.log(`\n── ${t} ──`);
   check(QX && QX.kind === 'row' && QX.label === 'CIBC Aventura' && /flight chart/.test(QX.note) && QX.card,
     'Ask answers from a pasted Excel table: the Aventura row, its explanation, its values', JSON.stringify(QX));
 
+  section('10. Table tools: rows, columns, Tab, drag to resize');
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.evaluate(() => { state.plan = { segments: [], notes: [{ id: 'tt', title: 'Tables', tags: [], versions: [{ t: '2026-12-04T00:00:00Z', html: '<p>Intro</p>' }] }],
+    sel: { kind: 'note', id: 'tt' } }; normalizePlan(); renderPlan(); });
+  await page.waitForTimeout(150);
+  check(await page.evaluate(() => document.querySelector('.ne-tt').hidden), 'the table strip is hidden while the caret is not in a table');
+  await page.click('.ne-body p'); await page.keyboard.press('End');
+  await page.click('.ne-bar [data-cmd="table"]'); await page.waitForTimeout(150);
+  const shape = () => page.evaluate(() => { const t = document.querySelector('.ne-body table'); if (!t) return null;
+    return { rows: t.querySelectorAll('tr').length, cols: Math.max(...[...t.querySelectorAll('tr')].map(r => r.children.length)), th: t.querySelectorAll('th').length,
+      strip: !document.querySelector('.ne-tt').hidden } });
+  check(JSON.stringify(await shape()) === '{"rows":3,"cols":3,"th":3,"strip":false}', 'Table inserts 3 columns: a header row and two rows', JSON.stringify(await shape()));
+  await page.click('.ne-body tbody tr:first-child td:first-child'); await page.waitForTimeout(100);
+  check((await shape()).strip, 'with the caret in a cell, the strip shows');
+  await page.keyboard.type('CIBC Aventura'); await page.keyboard.press('Tab'); await page.keyboard.type('0.63¢');
+  check(await page.evaluate(() => [...document.querySelectorAll('.ne-body tbody tr:first-child td')].map(c => c.textContent).slice(0, 2).join('|')) === 'CIBC Aventura|0.63¢',
+    'Tab moves to the next cell');
+  await page.keyboard.press('Shift+Tab'); await page.keyboard.type('!');
+  check(await page.evaluate(() => document.querySelector('.ne-body tbody td').textContent) === 'CIBC Aventura!', 'Shift+Tab moves back');
+  await page.click('.ne-body tbody tr:last-child td:last-child'); await page.keyboard.press('Tab');
+  check((await shape()).rows === 4, 'Tab in the last cell adds a row', JSON.stringify(await shape()));
+  await page.click('.ne-tt [data-tt="addrow"]'); check((await shape()).rows === 5, '+ Row adds a row');
+  await page.click('.ne-body tbody tr:first-child td:first-child'); await page.click('.ne-tt [data-tt="addcol"]');
+  const c4 = await page.evaluate(() => { const t = document.querySelector('.ne-body table'); return { cols: [...t.querySelectorAll('tr')].map(r => r.children.length), head: t.querySelector('thead tr').children[1].tagName,
+    after: t.querySelector('tbody tr').children[1].textContent, colEls: t.querySelectorAll('colgroup col').length } });
+  check(c4.cols.every(n => n === 4) && c4.head === 'TH' && c4.after === '' && c4.colEls === 4, '+ Column adds an empty column right of the caret, in every row (a heading cell in the header)', JSON.stringify(c4));
+  await page.click('.ne-tt [data-tt="delcol"]'); check((await shape()).cols === 3, '− Column removes it');
+  await page.click('.ne-body tbody tr:last-child td'); await page.click('.ne-tt [data-tt="delrow"]'); check((await shape()).rows === 4, '− Row removes the row');
+
+  // drag the right edge of the first column -- the edge is measured fresh before every drag
+  const edgeAt = () => page.evaluate(() => { const c = document.querySelector('.ne-body thead th'); const r = c.getBoundingClientRect(); return { x: r.right - 2, y: r.top + r.height / 2, w: r.width } });
+  const drag = async dx => { const e = await edgeAt(); await page.mouse.move(e.x, e.y); await page.mouse.down();
+    await page.mouse.move(e.x + dx, e.y, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(50); };
+  const box = await edgeAt();
+  await page.mouse.move(box.x, box.y);
+  check(await page.evaluate(() => document.querySelector('.ne-body').classList.contains('ne-resize')), 'the cursor turns into a column-resize arrow at a cell edge');
+  await drag(90);
+  const after = await page.evaluate(() => { const c = document.querySelector('.ne-body thead th'); return { w: c.getBoundingClientRect().width, col: document.querySelector('.ne-body colgroup col').style.width } });
+  check(after.w > box.w + 60 && /^\d+px$/.test(after.col), 'dragging the edge widens the column', JSON.stringify([box.w, after]));
+  await drag(-600);
+  check(await page.evaluate(() => document.querySelector('.ne-body colgroup col').style.width) === '40px', 'and narrower, never under 40px');
+  await drag(110);
+  await page.waitForTimeout(1000);
+  const saved = await page.evaluate(() => { const h = plVerHTML(state.plan.notes[0].versions[state.plan.notes[0].versions.length - 1]);
+    return { col: (h.match(/<col style="width:(\d+)px">/) || [])[1], rows: (h.match(/<tr>/g) || []).length, cell: /CIBC Aventura!/.test(h), cls: /class=|ne-resize/.test(h) } });
+  check(+saved.col === 150 && saved.rows === 4 && saved.cell && !saved.cls, 'the width, the rows and the typing are saved with the page (no editor leftovers)', JSON.stringify(saved));
+  await page.evaluate(() => { renderPlan(); });
+  check(await page.evaluate(() => Math.round(document.querySelector('.ne-body thead th').getBoundingClientRect().width)) === 150, 'and the column comes back at that width');
+  await page.click('.ne-body tbody td'); await page.click('.ne-tt [data-tt="deltable"]'); await page.waitForTimeout(100);
+  check(await shape() === null && await page.evaluate(() => document.querySelector('.ne-tt').hidden), 'Delete table removes it and the strip goes');
+
   check(errs.length === 0, 'no page errors', JSON.stringify(errs));
   await ctx.close(); await browser.close(); srv.close();
   console.log(`\nLibrary: ${pass} passed, ${fail} failed`);

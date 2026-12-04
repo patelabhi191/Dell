@@ -2452,6 +2452,16 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan round 2 · step 4: table tools** (2026-12-04). With the caret in a table a strip (`.ne-tt`)
+  appears under the toolbar: + Row (below the caret's row; from the header, at the top of the body),
+  + Column (right of the caret, a heading cell in the header), − Row, − Column (an emptied table
+  becomes a paragraph) and Delete table (`plTableOp`). Tab / Shift+Tab walk the cells; Tab in the last
+  cell adds a row (`plTabCell`). The last 6px of any cell is a resize handle (the cursor turns into
+  col-resize): dragging sets that column's `<col>` width, 40–600px. `plCols` makes one `<col>` per
+  column (splitting `span`) from the current widths the first time. Tables with widths use a fixed
+  layout; widths are saved with the page (the one style `plClean` keeps) and come back on reopening.
+  A table wider than the note scrolls sideways inside it. Tests: `test-library.js` §10 (real clicks,
+  Tab presses and mouse drags).
 - **Plan round 2 · step 3: the OneNote-style editor** (2026-12-04). No Edit/Save any more: the title
   (`.ne-title`), Tags and the page (`.ne-body`, contenteditable) are live. A toolbar (`.ne-bar`):
   Text · H1 · H2 | B · I · U | bulleted · numbered list | Table (3 columns, header + 2 rows) |
