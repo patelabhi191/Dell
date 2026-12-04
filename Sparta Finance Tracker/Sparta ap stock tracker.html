@@ -2191,6 +2191,16 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .pl-ntbl th:first-child,.pl-ntbl td:first-child{text-align:left;font-weight:600}
 .pl-ntbl tr.hit td{background:rgba(94,234,212,.09)}
 .pl-nsrc{font-size:11px;color:var(--text-dim);margin-top:10px}
+.pl-spend{margin-top:14px;padding:14px 16px;border-radius:14px;border:1px solid rgba(249,168,124,.25);background:rgba(249,168,124,.04)}
+.pl-spend .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pl-spend .hd b{font-size:var(--fs-micro);letter-spacing:.12em;color:var(--pl-exp)}
+.pl-spend .hd small{color:var(--text-dim);font-size:11px}
+.pl-spend .tot{font-size:26px;font-weight:700;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+.pl-spend .row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.pl-spend .row b{font-variant-numeric:tabular-nums}
+.pl-spend .row.who{border:none;padding:4px 0}
+.pl-spend .row.who:first-of-type{margin-top:6px}
+.pl-spend .row.who span{color:var(--text-dim)}
 .pl-nsrc a{color:var(--teal);text-decoration:none}
 .pl-nsrc a:hover{text-decoration:underline}
 @media(max-width:560px){.pl-ntbl{font-size:11px}.pl-ntbl th,.pl-ntbl td{padding:6px 4px}}
@@ -7943,6 +7953,8 @@ function applyView(view){
   $('monthlyView').style.display=view==='monthly'?'block':'none';
   $('archiveView').style.display=view==='archive'?'block':'none';
   $('planView').style.display=view==='plan'?'block':'none';
+  // a dated note's spend reads the ledger, which may have changed on another tab
+  if(view==='plan' && typeof plRefreshLive==='function') plRefreshLive();
   // the tab has a width now: place any phone chart that was drawn while hidden
   if(typeof chartScrollPending==='function') chartScrollPending();
   // ...and fit the account balances, which cannot be measured while hidden
@@ -12780,7 +12792,12 @@ const plDay=(v,noYear)=>{ const d=new Date(v); if(isNaN(d)) return '';
   return d.getDate()+' '+d.toLocaleString('en-CA',{month:'short'}).replace('.','')+(noYear?'':' '+d.getFullYear()) };
 // "27 Nov – 1 Dec 2026": the year once when both ends share it
 const plRange=n=>{ const f=(x,ny)=>plDay(x+'T00:00:00',ny);
-  if(n.from && n.to) return f(n.from, n.from.slice(0,4)===n.to.slice(0,4))+' – '+f(n.to);
+  if(n.from && n.to){
+    if(n.from===n.to) return f(n.from);
+    // "1 – 2 Jan 2025" within a month, "27 Nov – 1 Dec 2026" within a year
+    if(n.from.slice(0,7)===n.to.slice(0,7)) return Number(n.from.slice(8))+' – '+f(n.to);
+    return f(n.from, n.from.slice(0,4)===n.to.slice(0,4))+' – '+f(n.to);
+  }
   return n.from ? 'from '+f(n.from) : n.to ? 'to '+f(n.to) : '' };
 function plSegRailHTML(seg){
   const { end } = plRun(seg), sel=state.plan.sel, on=sel&&sel.kind==='seg'&&sel.id===seg.id;
@@ -12795,7 +12812,7 @@ function plNoteRailHTML(n){
   return '<button type="button" class="pl-ri'+(on?' on':'')+'" data-kind="note" data-id="'+n.id+'"'+
     (on?' aria-current="true"':'')+'><b>'+plEsc(n.title||'Untitled note')+
     (rng?'<span class="pl-sp">SPEND</span>':'')+'</b><small>'+
-    (rng ? plEsc(rng) : 'v'+n.versions.length+' · '+plDay(last.t))+'</small></button>';
+    (rng ? plEsc(rng)+(typeof plNoteSpend==='function' ? ' · '+yf$2(plNoteSpend(n).total) : '') : 'v'+n.versions.length+' · '+plDay(last.t))+'</small></button>';
 }
 // The list alone: rebuilt freely, since nothing in it is ever being typed into.
 function plRenderRail(){
@@ -13055,6 +13072,45 @@ if($('plAnswer')) $('plAnswer').addEventListener('click',e=>{
   if(m){ const h=A.best ? A.more[+m.dataset.more] : (A.weak && +m.dataset.more===0 && e.target.closest('.open') ? A.weak : A.more[+m.dataset.more]); plOpenHit(h) }
 });
 
+/* ============ Notes with dates: what was spent in that range ============
+   Worked out live from the ledger, never stored, so an entry added on Yearly
+   or Monthly afterwards shows up the next time the note is opened. Spend only,
+   the same rule as Yearly's "Who spent what": an expense, and not a Monthly
+   allocation of a bill (counting both would count the bill twice). A note with
+   only From runs to today; with only To, from the start of the ledger. */
+function plNoteSpend(n){
+  if(!n || (!n.from && !n.to)) return null;
+  const from=n.from||'0000-01-01', to=n.to||isoLocal();
+  const tx=(state.yf&&state.yf.txns||[]).filter(t=>t.type==='expense' && !t.allot && t.date>=from && t.date<=to);
+  const cats={}; let abi=0, poo=0;
+  tx.forEach(t=>{ const c=t.cat||YF_NOCAT; cats[c]=(cats[c]||0)+t.amt; if(t.who==='POO') poo+=t.amt; else abi+=t.amt });
+  const byCat=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+  return { total:abi+poo, byCat, abi, poo, count:tx.length, from, to };
+}
+function plSpendHTML(n){
+  const S=plNoteSpend(n); if(!S) return '';
+  const range=plRange(n);
+  if(!S.count) return '<div class="pl-spend"><div class="hd"><b>SPEND IN THIS RANGE</b></div>'+
+    '<p class="pl-none" style="text-align:left;padding:6px 0 0">Nothing spent '+plEsc(range)+' in your Yearly and Monthly entries.</p></div>';
+  const top=S.byCat.slice(0,6), rest=S.byCat.slice(6);
+  const restSum=rest.reduce((a,c)=>a+c[1],0);
+  return '<div class="pl-spend"><div class="hd"><b>SPEND IN THIS RANGE</b><small>'+S.count+' entr'+(S.count===1?'y':'ies')+
+    ' from your Yearly + Monthly entries</small></div>'+
+    '<div class="tot">'+yf$2(S.total)+'</div>'+
+    top.map(([c,v])=>'<div class="row"><span>'+plEsc(c)+'</span><b>'+yf$2(v)+'</b></div>').join('')+
+    (rest.length?'<div class="row"><span>'+rest.length+' more categor'+(rest.length===1?'y':'ies')+'</span><b>'+yf$2(restSum)+'</b></div>':'')+
+    '<div class="row who"><span>ABI</span><b>'+yf$2(S.abi)+'</b></div>'+
+    '<div class="row who"><span>POO</span><b>'+yf$2(S.poo)+'</b></div></div>';
+}
+// Coming back to the tab: redraw what reads the ledger, without touching a form being typed in.
+function plRefreshLive(){
+  if(!$('plRail')) return;
+  plRenderRail();
+  const sel=state.plan.sel;
+  if(sel && sel.kind==='note' && plNoteEditId!==sel.id && $('plNoteView'))
+    $('plNoteView').innerHTML=plNoteViewHTML(plNote(sel.id));
+}
+
 let plNoteEditId=null;                   // the note whose edit form is open
 let plNoteVer=null;                      // {id, i}: an older version being looked at
 let plNoteHit=null;                      // {id, t, r}: the table row an answer pointed at
@@ -13076,6 +13132,7 @@ function plNoteViewHTML(n){
     vers+old+
     (V[at].text ? plNoteBodyHTML(V[at].text, plNoteHit && plNoteHit.id===n.id && at===last ? plNoteHit : null)
                 : '<p class="pl-none">Empty — press Edit and paste your notes in.</p>')+
+    plSpendHTML(n)+
     (n.tags.length ? '<div class="pl-ntags">'+n.tags.map(t=>'<span>'+plEsc(t)+'</span>').join('')+'</div>' : '')+
     '</div>';
 }

@@ -2452,6 +2452,15 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan · Segments + Notes, step 6: spend for a date range** (2026-12-04). A note with From/To shows
+  **Spend in this range** under its text: the total, categories largest first (six, then "N more"),
+  then ABI and POO, with the entry count. `plNoteSpend(n)` works it out live from `state.yf.txns`
+  (never stored): expenses only, Monthly allocations (`allot`) left out — the same rule as Yearly's
+  "Who spent what", so nothing is counted twice; From/To inclusive; From alone runs to today, To alone
+  from the start. The list shows the range and total ("27 Nov – 1 Dec 2026 · $1,846.20"); same-month
+  ranges read "1 – 2 Jan 2025". Coming back to the Plan tab (`applyView` → `plRefreshLive`) redraws
+  the list and an open note, so an entry added on Yearly/Monthly shows up, without touching a form
+  being typed in. No spending in the range says so. Tests: `test-library.js` §7.
 - **Plan · Segments + Notes, step 5: Ask** (2026-12-04). An ask box (`#plAskForm`/`#plAsk`) sits left of the
   two New buttons; the answer card (`#plAnswer`) appears above the detail. Answers come only from what
   is saved (no AI, nothing leaves the device). `plAsk(q)`: filler words dropped; words stemmed

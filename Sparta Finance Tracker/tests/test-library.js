@@ -264,6 +264,51 @@ const section = t => console.log(`\n── ${t} ──`);
   }
   await page.setViewportSize({ width: 1440, height: 1200 });
 
+  section('7. A note with dates shows what was spent');
+  const L = await page.evaluate(() => {
+    state.yf.txns = state.yf.txns.concat([
+      { id: 'b1', date: '2026-11-27', type: 'expense', cat: 'Electronics', desc: 'TV', amt: 899, who: 'ABI' },
+      { id: 'b2', date: '2026-11-28', type: 'expense', cat: 'Clothing', desc: 'Coat', amt: 210.4, who: 'POO' },
+      { id: 'b3', date: '2026-12-01', type: 'expense', cat: 'Electronics', desc: 'Headphones', amt: 200, who: 'POO' },
+      { id: 'b4', date: '2026-11-29', type: 'expense', cat: 'Home', desc: 'Allocated', amt: 50, who: 'ABI', allot: 'x' },
+      { id: 'b5', date: '2026-11-29', type: 'income', cat: 'Paycheck', desc: 'Pay', amt: 4200, who: 'ABI' },
+      { id: 'b6', date: '2026-12-02', type: 'expense', cat: 'Home', desc: 'After', amt: 75, who: 'ABI' },
+      { id: 'b7', date: '2026-11-26', type: 'expense', cat: 'Home', desc: 'Before', amt: 60, who: 'ABI' }]);
+    state.plan = { segments: [], notes: [{ id: 'bf', title: 'Black Friday 2026', tags: [], from: '2026-11-27', to: '2026-12-01',
+      versions: [{ t: '2026-12-02T12:00:00Z', text: 'Waited for the TV deal.' }] }], sel: { kind: 'note', id: 'bf' } };
+    normalizePlan(); renderPlan();
+    // the reference: every spend row in range, the same rule as Yearly's "Who spent what"
+    const ref = state.yf.txns.filter(t => t.type === 'expense' && !t.allot && t.date >= '2026-11-27' && t.date <= '2026-12-01').reduce((a, t) => a + t.amt, 0);
+    const S = plNoteSpend(state.plan.notes[0]);
+    const c = document.querySelector('#plNoteView .pl-spend');
+    return { ref, S, tot: c && c.querySelector('.tot').textContent,
+      rows: c && [...c.querySelectorAll('.row')].map(r => r.textContent),
+      rail: document.querySelector('#plRail .pl-ri[data-id="bf"]').textContent };
+  });
+  check(Math.abs(L.S.total - L.ref) < 1e-9, 'the total equals the ledger sum for the range', `${L.S.total} vs ${L.ref}`);
+  check(L.S.total === 1309.4 && L.S.count === 3, 'from/to are inclusive; income, a Monthly allocation and days outside are left out', JSON.stringify(L.S));
+  check(L.tot === '$1,309.40', 'shown as the big figure', L.tot);
+  check(JSON.stringify(L.rows) === '["Electronics$1,099.00","Clothing$210.40","ABI$899.00","POO$410.40"]', 'by category (largest first), then ABI and POO', JSON.stringify(L.rows));
+  check(/27 Nov – 1 Dec 2026 · \$1,309\.40/.test(L.rail), 'the list shows the range and the total', L.rail);
+
+  await page.evaluate(() => { applyView('yearly'); state.yf.txns.push({ id: 'b8', date: '2026-11-30', type: 'expense', cat: 'Home', desc: 'Lamp', amt: 40.6, who: 'ABI' }); applyView('plan'); });
+  await page.waitForTimeout(150);
+  const back = await page.evaluate(() => { const ref = state.yf.txns.filter(t => t.type === 'expense' && !t.allot && t.date >= '2026-11-27' && t.date <= '2026-12-01').reduce((a, t) => a + t.amt, 0);
+    return { shown: document.querySelector('#plNoteView .pl-spend .tot').textContent, want: yf$2(ref), lamp: state.yf.txns.some(t => t.id === 'b8') } });
+  check(back.lamp && back.shown === back.want, 'an entry added on another tab shows when you come back', JSON.stringify(back));
+  const E = await page.evaluate(() => { state.plan.notes[0].from = '2025-01-01'; state.plan.notes[0].to = '2025-01-02'; renderPlan();
+    return document.querySelector('#plNoteView .pl-spend').textContent });
+  check(/Nothing spent 1 – 2 Jan 2025/.test(E), 'a range with no spending says so', E);
+  const N = await page.evaluate(() => { state.plan.notes[0].from = ''; state.plan.notes[0].to = ''; renderPlan();
+    return !document.querySelector('#plNoteView .pl-spend') && plNoteSpend(state.plan.notes[0]) === null });
+  check(N, 'a note without dates has no spend card');
+  const F = await page.evaluate(() => { state.plan.notes[0].from = '2026-12-01'; renderPlan(); return plNoteSpend(state.plan.notes[0]) });
+  check(F.to === await page.evaluate(() => isoLocal()) && F.count >= 2, 'From alone runs to today', JSON.stringify(F));
+  // editing a note keeps the form: coming back to the tab does not wipe typing
+  await page.evaluate(() => { plNoteEditId = 'bf'; renderPlan(); document.querySelector('.pl-n-text').value = 'typing…'; applyView('yearly'); applyView('plan'); });
+  check(await page.evaluate(() => document.querySelector('.pl-n-text') && document.querySelector('.pl-n-text').value === 'typing…'), 'switching tabs mid-edit keeps what was typed');
+  await page.evaluate(() => { plNoteEditId = null; renderPlan(); });
+
   check(errs.length === 0, 'no page errors', JSON.stringify(errs));
   await ctx.close(); await browser.close(); srv.close();
   console.log(`\nLibrary: ${pass} passed, ${fail} failed`);
