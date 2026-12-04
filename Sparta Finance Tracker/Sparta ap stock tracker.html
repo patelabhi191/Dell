@@ -2141,6 +2141,22 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .pl-nview h4.pl-ntitle{text-transform:none;letter-spacing:0;color:var(--text);font-size:17px;font-weight:700;margin:0 0 4px}
 .pl-nview .pl-nmeta{font-size:11.5px;color:var(--text-dim);margin-bottom:12px}
 .pl-nview .pl-ntext{font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.pl-nacts{display:flex;gap:6px;flex:none}
+.pl-vers{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pl-ver{font:inherit;font-size:11px;padding:3px 10px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--text-dim)}
+.pl-ver.on{border-color:rgba(94,234,212,.5);color:var(--teal)}
+.pl-oldver{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  font-size:11.5px;color:var(--text-dim);padding:8px 12px;margin-bottom:12px;border-radius:12px;
+  border:1px dashed rgba(255,255,255,.18)}
+.pl-ntags{margin-top:12px;display:flex;gap:5px;flex-wrap:wrap}
+.pl-ntags span{font-size:10.5px;padding:2px 8px;border-radius:5px;background:rgba(255,255,255,.07);color:var(--text-dim)}
+.pl-nedit .pl-fgrid{grid-template-columns:1fr 1fr}
+.pl-nedit .pl-fgrid .wide{grid-column:1/-1}
+.pl-nedit .pl-fgrid textarea{min-height:260px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:12.5px}
+.pl-nedit .pl-nbtns{grid-column:1/-1;display:flex;gap:8px}
+.pl-nedit .pl-nbtns .pl-addbtn{flex:1;margin:0}
+@media(max-width:560px){.pl-nedit .pl-fgrid{grid-template-columns:1fr}}
 /* the list beside the segment leaves the body less room: stack its two halves sooner */
 @media(max-width:1180px){.pl-split{grid-template-columns:1fr}}
 /* a phone: the list becomes one row of chips above the detail */
@@ -4822,10 +4838,11 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <div class="pl-detail">
           <div class="pl-actrow" id="plActRow">
             <button class="btn" id="plNewSeg">+ New segment</button>
+            <button class="btn" id="plNewNote">+ New note</button>
           </div>
           <div id="planSegs"></div>
           <div id="plNoteView"></div>
-          <p class="pl-none pl-blank" id="plBlank">Nothing here yet — start with <b>+ New segment</b>.</p>
+          <p class="pl-none pl-blank" id="plBlank">Nothing here yet — start with <b>+ New segment</b> or <b>+ New note</b>.</p>
         </div>
       </div>
     </section>
@@ -12746,16 +12763,102 @@ function plRenderRail(){
   const on=r.querySelector('.pl-ri.on');
   if(on && r.scrollWidth>r.clientWidth) r.scrollLeft=Math.max(0,on.offsetLeft-r.offsetLeft-16);
 }
+let plNoteEditId=null;                   // the note whose edit form is open
+let plNoteVer=null;                      // {id, i}: an older version being looked at
 function plNoteViewHTML(n){
   if(!n) return '';
-  const last=n.versions[n.versions.length-1], rng=plRange(n);
+  if(plNoteEditId===n.id) return plNoteEditHTML(n);
+  const V=n.versions, last=V.length-1, rng=plRange(n);
+  const at=plNoteVer && plNoteVer.id===n.id && V[plNoteVer.i] ? plNoteVer.i : last;
+  const vers = V.length>1 ? '<div class="pl-vers" aria-label="Versions">'+
+    V.map((v,i)=>({v,i})).reverse().map(({v,i})=>'<button type="button" class="pl-ver'+(i===at?' on':'')+'" data-i="'+i+'"'+
+      (i===at?' aria-pressed="true"':' aria-pressed="false"')+'>v'+(i+1)+' · '+plDay(v.t)+'</button>').join('')+'</div>' : '';
+  const old = at!==last ? '<div class="pl-oldver"><span>Showing v'+(at+1)+' from '+plDay(V[at].t)+
+    ' — the latest is v'+(last+1)+'.</span><button type="button" class="btn pl-nrestore">Restore this version</button></div>' : '';
   return '<div class="pl-card pl-nview" data-id="'+n.id+'">'+
     '<div class="pl-ntop"><div><h4 class="pl-ntitle">'+plEsc(n.title||'Untitled note')+'</h4>'+
-    '<div class="pl-nmeta">'+(rng?plEsc(rng)+' · ':'')+'v'+n.versions.length+' · '+plDay(last.t)+'</div></div></div>'+
-    '<p class="pl-ntext">'+plEsc(last.text)+'</p></div>';
+    '<div class="pl-nmeta">'+(rng?plEsc(rng)+' · ':'')+'v'+V.length+' · '+plDay(V[last].t)+'</div></div>'+
+    '<div class="pl-nacts"><button type="button" class="btn pl-nedbtn">Edit</button>'+
+    '<button type="button" class="pl-segdel pl-ndel" title="Delete note" aria-label="Delete note">'+PL_TRASH+'</button></div></div>'+
+    vers+old+
+    (V[at].text ? '<p class="pl-ntext">'+plEsc(V[at].text)+'</p>' : '<p class="pl-none">Empty — press Edit and paste your notes in.</p>')+
+    (n.tags.length ? '<div class="pl-ntags">'+n.tags.map(t=>'<span>'+plEsc(t)+'</span>').join('')+'</div>' : '')+
+    '</div>';
 }
+function plNoteEditHTML(n){
+  return '<div class="pl-card pl-nview pl-nedit" data-id="'+n.id+'"><h4>Edit note</h4><div class="pl-fgrid">'+
+    '<div class="wide"><label for="plNTitle">Title</label><input id="plNTitle" class="pl-n-title" type="text" value="'+plEsc(n.title)+'" placeholder="e.g. Credit card points value"></div>'+
+    '<div><label for="plNFrom">From (optional)</label><input id="plNFrom" class="pl-n-from" type="date" value="'+n.from+'"></div>'+
+    '<div><label for="plNTo">To (optional)</label><input id="plNTo" class="pl-n-to" type="date" value="'+n.to+'"></div>'+
+    '<div class="wide"><label for="plNTags">Tags, comma separated</label><input id="plNTags" class="pl-n-tags" type="text" value="'+plEsc(n.tags.join(', '))+'" placeholder="credit cards, points"></div>'+
+    '<div class="wide"><label for="plNText">Notes — paste tables, findings, links</label><textarea id="plNText" class="pl-n-text" spellcheck="false">'+plEsc(plNoteText(n))+'</textarea></div>'+
+    '<div class="pl-nbtns"><button type="button" class="pl-addbtn pl-nsave">Save</button>'+
+    '<button type="button" class="btn pl-ncancel">Cancel</button></div>'+
+    '</div></div>';
+}
+// a note nobody has written anything into yet: Cancel throws it away
+const plNoteBlank=n=>!n.title.trim() && n.versions.length===1 && !n.versions[0].text.trim() && !n.tags.length && !n.from && !n.to;
+function plNoteRemove(n){
+  const at=state.plan.notes.indexOf(n);
+  state.plan.notes=state.plan.notes.filter(x=>x!==n);
+  const next=state.plan.notes[Math.min(at,state.plan.notes.length-1)];
+  state.plan.sel = next ? {kind:'note', id:next.id}
+    : state.plan.segments.length ? {kind:'seg', id:state.plan.segments[0].id} : null;
+}
+function plNoteSave(n,box){
+  const q=c=>box.querySelector(c).value;
+  const text=q('.pl-n-text').replace(/\r\n?/g,'\n'), now=new Date().toISOString();
+  n.title=q('.pl-n-title').trim();
+  n.tags=q('.pl-n-tags').split(',').map(t=>t.trim()).filter(Boolean);
+  const f=q('.pl-n-from'), t=q('.pl-n-to');
+  n.from=plDateOk(f)?f:''; n.to=plDateOk(t)?t:'';
+  if(n.from && n.to && n.to<n.from){ const x=n.from; n.from=n.to; n.to=x }
+  /* EVERY SAVE THAT CHANGES THE TEXT IS A NEW DATED VERSION; the same text is
+     not. The very first save of a new note fills its empty first version
+     rather than leaving a blank "v1" in the history. */
+  const V=n.versions, last=V[V.length-1];
+  if(V.length===1 && !last.text) V[0]={t:now,text};
+  else if(text!==last.text) V.push({t:now,text});
+}
+if($('plNoteView')) $('plNoteView').addEventListener('click',e=>{
+  const box=e.target.closest('.pl-nview'); if(!box) return;
+  const n=plNote(box.dataset.id); if(!n) return;
+  if(e.target.closest('.pl-nedbtn')){ plNoteEditId=n.id; plNoteVer=null; renderPlan();
+    const t=$('plNoteView').querySelector('.pl-n-title'); if(t) t.focus(); return }
+  if(e.target.closest('.pl-ncancel')){
+    plNoteEditId=null;
+    if(plNoteBlank(n)){ plNoteRemove(n); planPersist() }
+    renderPlan(); return;
+  }
+  if(e.target.closest('.pl-nsave')){
+    plNoteSave(n,box); plNoteEditId=null; plNoteVer=null;
+    planPersist(); renderPlan(); toast('Note saved'); return;
+  }
+  const ver=e.target.closest('.pl-ver');
+  if(ver){ const i=+ver.dataset.i; plNoteVer = i===n.versions.length-1 ? null : {id:n.id, i}; renderPlan(); return }
+  if(e.target.closest('.pl-nrestore') && plNoteVer && n.versions[plNoteVer.i]){
+    // restoring keeps the history: the old text comes back as a new, dated version
+    n.versions.push({t:new Date().toISOString(), text:n.versions[plNoteVer.i].text});
+    plNoteVer=null; planPersist(); renderPlan(); toast('Version restored'); return;
+  }
+  if(e.target.closest('.pl-ndel')){
+    if(!confirm('Delete "'+(n.title||'this note')+'" and all '+n.versions.length+' version'+
+                (n.versions.length===1?'':'s')+'? This cannot be undone.')) return;
+    plNoteRemove(n); planPersist(); renderPlan(); toast('Note deleted');
+  }
+});
+if($('plNewNote')) $('plNewNote').onclick=()=>{
+  const id=uid();
+  state.plan.notes.push({id,title:'',tags:[],from:'',to:'',versions:[{t:new Date().toISOString(),text:''}]});
+  state.plan.sel={kind:'note', id}; plNoteEditId=id; plNoteVer=null;
+  planPersist(); renderPlan();
+  const t=$('plNoteView').querySelector('.pl-n-title'); if(t) t.focus();
+};
 // Picking from the list is looking, not editing: remembered here, no sync stamp.
 function plSelect(kind,id){
+  if(plNoteEditId){ const n=plNote(plNoteEditId); plNoteEditId=null;
+    if(n && plNoteBlank(n)){ plNoteRemove(n); planPersist() } }
+  plNoteVer=null;
   state.plan.sel={kind,id}; planFlush(); planPersistView(); renderPlan();
 }
 if($('plRail')) $('plRail').addEventListener('click',e=>{

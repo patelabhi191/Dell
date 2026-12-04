@@ -69,6 +69,94 @@ const section = t => console.log(`\n── ${t} ──`);
   check(rt.sel && rt.sel.kind === 'note' && rt.sel.id === 'n9', 'selection survives');
   check(rt.stored === 1, 'notes are written to storage');
 
+  section('3. Notes: new, save, versions, restore, delete');
+  let confirms = 0; page.on('dialog', d => { confirms++; d.accept(); });
+  await page.evaluate(() => { state.plan = { segments: [{ id: 's1', name: 'Dec', start: 0, items: [] }] };
+    normalizePlan(); planPersist(); applyView('plan'); renderPlan(); });
+  await page.waitForTimeout(200);
+  await page.click('#plNewNote'); await page.waitForTimeout(200);
+  const a1 = await page.evaluate(() => ({ n: state.plan.notes.length, sel: state.plan.sel.kind,
+    form: !!document.querySelector('#plNoteView .pl-nedit'), focus: document.activeElement.id,
+    segShown: !!document.querySelector('#planSegs .pl-seg.open') }));
+  check(a1.n === 1 && a1.sel === 'note' && a1.form, '+ New note adds one, selects it and opens the edit form', JSON.stringify(a1));
+  check(a1.focus === 'plNTitle' && !a1.segShown, 'focus lands in the title; the segment is off screen');
+  await page.click('.pl-ncancel'); await page.waitForTimeout(200);
+  check(await page.evaluate(() => state.plan.notes.length) === 0, 'Cancel on a note with nothing in it throws it away');
+  check(await page.evaluate(() => state.plan.sel.kind) === 'seg', '...and goes back to the segment');
+
+  await page.click('#plNewNote'); await page.waitForTimeout(200);
+  await page.fill('.pl-n-title', 'Credit card points value');
+  await page.fill('.pl-n-tags', 'credit cards, points ,, rewards');
+  await page.fill('.pl-n-text', 'First draft');
+  await page.click('.pl-nsave'); await page.waitForTimeout(200);
+  const a2 = await page.evaluate(() => { const n = state.plan.notes[0]; return { title: n.title, tags: n.tags, v: n.versions.length,
+    text: plNoteText(n), shown: document.querySelector('#plNoteView .pl-ntext').textContent,
+    rail: document.querySelector('#plRail .pl-ri[data-kind="note"]').textContent,
+    disk: (store.get('sparta.plan', {}).notes || []).length } });
+  check(a2.title === 'Credit card points value' && JSON.stringify(a2.tags) === '["credit cards","points","rewards"]', 'title and tags saved', JSON.stringify(a2));
+  check(a2.v === 1 && a2.text === 'First draft', 'the first save is v1 (no blank version before it)');
+  check(a2.shown === 'First draft' && /Credit card points value/.test(a2.rail) && /v1/.test(a2.rail), 'shown on the right and in the list');
+  check(a2.disk === 1, 'saved to storage');
+
+  await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
+  await page.click('.pl-nsave'); await page.waitForTimeout(150);
+  check(await page.evaluate(() => state.plan.notes[0].versions.length) === 1, 'saving the same text does not add a version');
+  await page.evaluate(() => { const v = state.plan.notes[0].versions[0]; v.t = '2026-12-01T12:00:00.000Z'; });
+  await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
+  await page.fill('.pl-n-text', 'Amex MR\t1¢\nCIBC Aventura\t0.63¢');
+  await page.click('.pl-nsave'); await page.waitForTimeout(200);
+  const a3 = await page.evaluate(() => ({ v: state.plan.notes[0].versions.length,
+    chips: [...document.querySelectorAll('#plNoteView .pl-ver')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')) }));
+  check(a3.v === 2, 'changed text adds a dated v2');
+  check(a3.chips.length === 2 && /^v2 · .*\*$/.test(a3.chips[0]) && a3.chips[1] === 'v1 · 1 Dec 2026', 'version chips, newest first, v2 selected', JSON.stringify(a3.chips));
+  await page.click('#plNoteView .pl-ver[data-i="0"]'); await page.waitForTimeout(150);
+  const a4 = await page.evaluate(() => ({ text: document.querySelector('#plNoteView .pl-ntext').textContent,
+    banner: (document.querySelector('.pl-oldver') || {}).textContent || '' }));
+  check(a4.text === 'First draft' && /Showing v1/.test(a4.banner), 'clicking v1 shows the older text with a banner', JSON.stringify(a4));
+  await page.click('.pl-nrestore'); await page.waitForTimeout(200);
+  const a5 = await page.evaluate(() => { const n = state.plan.notes[0]; return { v: n.versions.length, text: plNoteText(n),
+    v2: n.versions[1].text, banner: !!document.querySelector('.pl-oldver') } });
+  check(a5.v === 3 && a5.text === 'First draft' && a5.v2.startsWith('Amex'), 'restore brings v1 back as a new v3; v2 is kept', JSON.stringify(a5));
+  check(!a5.banner, 'and the view is back on the latest');
+
+  await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
+  await page.fill('.pl-n-from', '2026-12-01'); await page.fill('.pl-n-to', '2026-11-27');
+  await page.click('.pl-nsave'); await page.waitForTimeout(200);
+  const a6 = await page.evaluate(() => { const n = state.plan.notes[0]; return { from: n.from, to: n.to, v: n.versions.length,
+    rail: document.querySelector('#plRail .pl-ri[data-kind="note"]').textContent } });
+  check(a6.from === '2026-11-27' && a6.to === '2026-12-01', 'From/To saved, swapped when entered backwards', JSON.stringify(a6));
+  check(a6.v === 3 && /SPEND/.test(a6.rail), 'dates alone add no version; the list tags it SPEND');
+
+  // switching away from an open edit keeps the note, drops the unsaved typing
+  await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
+  await page.fill('.pl-n-text', 'unsaved');
+  await page.click('#plRail .pl-ri[data-kind="seg"]'); await page.waitForTimeout(200);
+  check(await page.evaluate(() => state.plan.notes.length === 1 && plNoteText(state.plan.notes[0]) === 'First draft'),
+    'picking something else while editing keeps the saved note, not the unsaved text');
+
+  const fb = await page.evaluate(() => { fbUserEdited = false; const u = state.updatedAt;
+    document.getElementById('plNewNote').click(); return { e: fbUserEdited } });
+  check(fb.e === true, 'creating a note counts as a user edit (so it syncs)');
+  await page.click('.pl-ncancel'); await page.waitForTimeout(150);
+
+  await page.click('#plRail .pl-ri[data-kind="note"]'); await page.waitForTimeout(150);
+  const c0 = confirms;
+  await page.click('.pl-ndel'); await page.waitForTimeout(200);
+  check(confirms === c0 + 1 && await page.evaluate(() => state.plan.notes.length) === 0, 'delete asks first, then removes the note');
+  check(await page.evaluate(() => state.plan.sel && state.plan.sel.kind === 'seg'), '...and the segment is shown again');
+
+  // a title with markup is text
+  await page.evaluate(() => { state.plan.notes = [{ id: 'x1', title: '<img src=x onerror=window.__p=1>', tags: ['<b>t</b>'],
+    versions: [{ t: '2026-12-01T00:00:00Z', text: '<script>window.__p=1</script>' }] }]; state.plan.sel = { kind: 'note', id: 'x1' };
+    normalizePlan(); renderPlan(); });
+  await page.waitForTimeout(200);
+  check(await page.evaluate(() => !window.__p && !document.querySelector('#plNoteView img, #plRail img, #plNoteView .pl-ntags b')),
+    'titles, tags and text with markup are shown as text');
+  await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
+  check(await page.evaluate(() => document.querySelector('.pl-n-title').value === '<img src=x onerror=window.__p=1>' &&
+    document.querySelector('.pl-n-text').value === '<script>window.__p=1</script>' && !window.__p), 'and come back exactly in the edit form');
+  await page.click('.pl-ncancel');
+
   check(errs.length === 0, 'no page errors', JSON.stringify(errs));
   await ctx.close(); await browser.close(); srv.close();
   console.log(`\nLibrary: ${pass} passed, ${fail} failed`);

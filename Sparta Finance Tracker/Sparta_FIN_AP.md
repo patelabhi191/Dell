@@ -2452,6 +2452,17 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan · Segments + Notes, step 3: notes** (2026-12-04). `+ New note` (beside `+ New segment`) adds a
+  note, selects it and opens the edit form: Title, optional From/To (saved swapped if backwards), Tags
+  (comma separated), and a large paste-friendly monospace text box. Save appends a dated version only
+  when the text changed (a new note's first save fills its v1). The view shows version chips, newest
+  first; picking an older one shows its text under a "Showing v1 …" banner with **Restore this
+  version**, which adds the old text back as a new dated version (history is never rewritten). Delete
+  asks first and selects the neighbour. Cancel, or picking something else in the list, throws away a
+  note that is still completely empty; otherwise unsaved typing is dropped and the saved note kept.
+  All note edits are user edits (`planPersist`), so they sync. Titles, tags and text are escaped
+  everywhere. `plNoteEditId` / `plNoteVer` hold the edit/version view state. Tests:
+  `test-library.js` §3.
 - **Plan · Segments + Notes, step 2: one layout** (2026-12-04). The Plan tab is now a list on the left
   (`#plRail`: SEGMENTS with "N items · ends $X", NOTES with version/date or a SPEND tag and date range)
   and the selected item on the right. The selected style is the first Library preview's (teal border +
