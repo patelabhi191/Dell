@@ -2150,6 +2150,24 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
   font-size:11.5px;color:var(--text-dim);padding:8px 12px;margin-bottom:12px;border-radius:12px;
   border:1px dashed rgba(255,255,255,.18)}
 .pl-ntags{margin-top:12px;display:flex;gap:5px;flex-wrap:wrap}
+.pl-nbody{font-size:12.5px;line-height:1.55;overflow-wrap:anywhere}
+.pl-nbody p{margin:0 0 8px;white-space:pre-wrap}
+.pl-nbody p b.pl-rn{color:var(--teal)}
+.pl-nbody h5{font-size:13px;margin:14px 0 6px;color:var(--text);text-transform:none;letter-spacing:0}
+.pl-tscroll{overflow-x:auto;margin:4px 0 12px}
+.pl-ntbl{width:100%;border-collapse:collapse;font-size:12.5px;overflow-wrap:normal}
+/* whole words only: a narrow note scrolls the table sideways rather than
+   printing "Aventur" over "a" */
+.pl-ntbl td:first-child{min-width:88px}
+.pl-ntbl th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);font-weight:700;
+  text-align:right;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.12);vertical-align:bottom}
+.pl-ntbl td{padding:7px 8px;text-align:right;border-bottom:1px solid rgba(255,255,255,.06);font-variant-numeric:tabular-nums;vertical-align:top}
+.pl-ntbl th:first-child,.pl-ntbl td:first-child{text-align:left;font-weight:600}
+.pl-ntbl tr.hit td{background:rgba(94,234,212,.09)}
+.pl-nsrc{font-size:11px;color:var(--text-dim);margin-top:10px}
+.pl-nsrc a{color:var(--teal);text-decoration:none}
+.pl-nsrc a:hover{text-decoration:underline}
+@media(max-width:560px){.pl-ntbl{font-size:11px}.pl-ntbl th,.pl-ntbl td{padding:6px 4px}}
 .pl-ntags span{font-size:10.5px;padding:2px 8px;border-radius:5px;background:rgba(255,255,255,.07);color:var(--text-dim)}
 .pl-nedit .pl-fgrid{grid-template-columns:1fr 1fr}
 .pl-nedit .pl-fgrid .wide{grid-column:1/-1}
@@ -12763,8 +12781,98 @@ function plRenderRail(){
   const on=r.querySelector('.pl-ri.on');
   if(on && r.scrollWidth>r.clientWidth) r.scrollLeft=Math.max(0,on.offsetLeft-r.offsetLeft-16);
 }
+/* ============ Notes: reading pasted text ============
+   A pasted note is plain text. Read it into what it already is: tables (rows
+   separated by tabs, as a spreadsheet or web table copies, or by | pipes, as
+   markdown writes them), headings, paragraphs, and links. A paragraph that
+   opens with a table row's name ("CIBC Aventura: ...") is that row's
+   explanation -- which is what lets a question about a row answer with both.
+   Nothing here is stored: it is worked out from the text each time. */
+const plNorm=v=>String(v).toLowerCase().replace(/[*_`]/g,'').replace(/[^a-z0-9¢$%.]+/g,' ').trim();
+function plCells(line){
+  if(line.includes('\t')) return line.split('\t').map(c=>c.trim());
+  if(/^\s*\|/.test(line) || (line.match(/\|/g)||[]).length>=2)
+    return line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
+  return null;
+}
+const plIsRule=cells=>cells.every(c=>/^:?-{2,}:?$/.test(c)||c==='');
+function plParse(text){
+  const lines=String(text||'').replace(/\r\n?/g,'\n').split('\n');
+  const blocks=[], tables=[], sources=[];
+  const seen=new Set();
+  String(text||'').replace(/https?:\/\/[^\s<>()"'\]]+/g,u=>{ u=u.replace(/[.,;:]+$/,'');
+    if(!seen.has(u)){ seen.add(u); sources.push(u) } return u });
+  let i=0;
+  while(i<lines.length){
+    const c=plCells(lines[i]);
+    if(c && c.length>=2){
+      // a run of row-like lines is one table; a markdown --- rule is skipped
+      const run=[]; let j=i;
+      while(j<lines.length){ const cc=plCells(lines[j]); if(!cc||cc.length<2) break; if(!plIsRule(cc)) run.push(cc); j++ }
+      if(run.length>=2){
+        const head=run[0], w=Math.max(...run.map(r=>r.length));
+        const pad=r=>r.concat(Array(Math.max(0,w-r.length)).fill(''));
+        const t={head:pad(head), rows:run.slice(1).map(pad), notes:{}};
+        tables.push(t); blocks.push({k:'table', t:tables.length-1}); i=j; continue;
+      }
+    }
+    const raw=lines[i]; i++;
+    if(!raw.trim()){ blocks.push({k:'gap'}); continue }
+    const h=raw.match(/^\s*#{1,6}\s+(.*)$/);
+    if(h){ blocks.push({k:'h', text:h[1]}); continue }
+    /* consecutive text lines are one paragraph -- except a list item, a line
+       opening in **bold**, or one opening with a table row's name: each of those
+       is its own explanation, one per program, even with no blank line between */
+    const last=blocks[blocks.length-1];
+    const lead=raw.match(/^\s*([^:\n—–]{2,60}?)\s*(?::|—|–| - )/);
+    const isRow=lead && tables.some(t=>t.rows.some(r=>{ const n=plNorm(r[0]), q=plNorm(lead[1]); return n && (q===n || q.startsWith(n+' ')) }));
+    if(last && last.k==='p' && !/^\s*([-*•]|\d+[.)])\s/.test(raw) && !/^\s*\*\*/.test(raw) && !isRow) last.text+='\n'+raw;
+    else blocks.push({k:'p', text:raw});
+  }
+  // attach "Name: ..." paragraphs to the row with that name
+  const rowsByName=[];
+  tables.forEach((t,ti)=>t.rows.forEach((r,ri)=>{ const n=plNorm(r[0]); if(n) rowsByName.push({n,ti,ri}) }));
+  rowsByName.sort((a,b)=>b.n.length-a.n.length);   // "RBC Avion Elite" before "RBC Avion"
+  blocks.forEach(b=>{
+    if(b.k!=='p') return;
+    const m=b.text.match(/^\s*(?:[-*•]\s*)?\**([^:\n—–]{2,60}?)\**\s*(?::|—|–| - )\s*/);
+    if(!m) return;
+    const name=plNorm(m[1]), hit=rowsByName.find(x=>x.n===name || name.startsWith(x.n+' '));
+    if(!hit) return;
+    b.row={t:hit.ti, r:hit.ri}; b.lead=m[0]; b.name=m[1].replace(/\*/g,'').trim();
+    (tables[hit.ti].notes[hit.ri]=tables[hit.ti].notes[hit.ri]||[]).push(b.text.slice(m[0].length).trim());
+  });
+  return {blocks, tables, sources};
+}
+const plHost=u=>{ try{ return new URL(u).hostname.replace(/^www\./,'') }catch(e){ return u } };
+// escaped first, then **bold** -- the only markup a pasted note keeps
+const plInline=t=>plEsc(t).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+function plNoteBodyHTML(text, hit){
+  const P=plParse(text);
+  let out='';
+  P.blocks.forEach(b=>{
+    if(b.k==='table'){
+      const t=P.tables[b.t];
+      out+='<div class="pl-tscroll"><table class="pl-ntbl" data-t="'+b.t+'"><thead><tr>'+
+        t.head.map(c=>'<th>'+plInline(c)+'</th>').join('')+'</tr></thead><tbody>'+
+        t.rows.map((r,ri)=>'<tr data-r="'+ri+'"'+(hit&&hit.t===b.t&&hit.r===ri?' class="hit"':'')+'>'+
+          r.map(c=>'<td>'+plInline(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+    } else if(b.k==='h') out+='<h5>'+plInline(b.text)+'</h5>';
+    else if(b.k==='p'){
+      // a line that is only links ("Sources: https://...") is the Sources row below
+      if(P.sources.length && !b.text.replace(/https?:\/\/[^\s<>()"'\]]+/g,'').replace(/sources?|links?|refs?|references?|[:,;.\s·|-]/gi,'')) return;
+      out+= b.row ? '<p><b class="pl-rn">'+plEsc(b.name)+'</b>: '+plInline(b.text.slice(b.lead.length))+'</p>'
+                  : '<p>'+plInline(b.text)+'</p>';
+    }
+  });
+  if(P.sources.length) out+='<div class="pl-nsrc">Sources: '+P.sources.map(u=>
+    '<a href="'+plEsc(u)+'" target="_blank" rel="noopener noreferrer">'+plEsc(plHost(u))+'</a>').join(' · ')+'</div>';
+  return '<div class="pl-nbody">'+out+'</div>';
+}
+
 let plNoteEditId=null;                   // the note whose edit form is open
 let plNoteVer=null;                      // {id, i}: an older version being looked at
+let plNoteHit=null;                      // {id, t, r}: the table row an answer pointed at
 function plNoteViewHTML(n){
   if(!n) return '';
   if(plNoteEditId===n.id) return plNoteEditHTML(n);
@@ -12781,7 +12889,8 @@ function plNoteViewHTML(n){
     '<div class="pl-nacts"><button type="button" class="btn pl-nedbtn">Edit</button>'+
     '<button type="button" class="pl-segdel pl-ndel" title="Delete note" aria-label="Delete note">'+PL_TRASH+'</button></div></div>'+
     vers+old+
-    (V[at].text ? '<p class="pl-ntext">'+plEsc(V[at].text)+'</p>' : '<p class="pl-none">Empty — press Edit and paste your notes in.</p>')+
+    (V[at].text ? plNoteBodyHTML(V[at].text, plNoteHit && plNoteHit.id===n.id && at===last ? plNoteHit : null)
+                : '<p class="pl-none">Empty — press Edit and paste your notes in.</p>')+
     (n.tags.length ? '<div class="pl-ntags">'+n.tags.map(t=>'<span>'+plEsc(t)+'</span>').join('')+'</div>' : '')+
     '</div>';
 }

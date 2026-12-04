@@ -2452,6 +2452,18 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan · Segments + Notes, step 4: reading a pasted note** (2026-12-04). `plParse(text)` reads a note
+  each time it is shown (nothing extra stored): runs of 2+ tab- or pipe-separated lines become a table
+  (first line = header, markdown `---` rules skipped, short rows padded); `#` lines are headings; text
+  lines group into paragraphs, but a list item, a line opening in **bold**, or one opening with a table
+  row's name starts its own; a paragraph like "CIBC Aventura: …" / "**CIBC Aventura**: …" / "RBC Avion —
+  …" is attached to that row (`table.notes[row]`, longest name wins); links are collected as Sources
+  (trailing punctuation dropped) and a line that is only links is not repeated. `plNoteBodyHTML`
+  renders it: real table (first column left, numbers right, whole words only, scrolls sideways on a
+  phone), explanations led by the program name in teal, **bold** kept, Sources as site-name links
+  (`target=_blank rel="noopener noreferrer"`). Everything is escaped first. `plNoteHit` is ready to
+  highlight an answered row (step 5). Sample note in `tests/lib-sample.js`; tests in
+  `test-library.js` §4.
 - **Plan · Segments + Notes, step 3: notes** (2026-12-04). `+ New note` (beside `+ New segment`) adds a
   note, selects it and opens the edit form: Title, optional From/To (saved swapped if backwards), Tags
   (comma separated), and a large paste-friendly monospace text box. Save appends a dated version only

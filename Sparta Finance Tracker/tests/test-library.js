@@ -90,7 +90,7 @@ const section = t => console.log(`\n── ${t} ──`);
   await page.fill('.pl-n-text', 'First draft');
   await page.click('.pl-nsave'); await page.waitForTimeout(200);
   const a2 = await page.evaluate(() => { const n = state.plan.notes[0]; return { title: n.title, tags: n.tags, v: n.versions.length,
-    text: plNoteText(n), shown: document.querySelector('#plNoteView .pl-ntext').textContent,
+    text: plNoteText(n), shown: document.querySelector('#plNoteView .pl-nbody').textContent,
     rail: document.querySelector('#plRail .pl-ri[data-kind="note"]').textContent,
     disk: (store.get('sparta.plan', {}).notes || []).length } });
   check(a2.title === 'Credit card points value' && JSON.stringify(a2.tags) === '["credit cards","points","rewards"]', 'title and tags saved', JSON.stringify(a2));
@@ -110,7 +110,7 @@ const section = t => console.log(`\n── ${t} ──`);
   check(a3.v === 2, 'changed text adds a dated v2');
   check(a3.chips.length === 2 && /^v2 · .*\*$/.test(a3.chips[0]) && a3.chips[1] === 'v1 · 1 Dec 2026', 'version chips, newest first, v2 selected', JSON.stringify(a3.chips));
   await page.click('#plNoteView .pl-ver[data-i="0"]'); await page.waitForTimeout(150);
-  const a4 = await page.evaluate(() => ({ text: document.querySelector('#plNoteView .pl-ntext').textContent,
+  const a4 = await page.evaluate(() => ({ text: document.querySelector('#plNoteView .pl-nbody').textContent,
     banner: (document.querySelector('.pl-oldver') || {}).textContent || '' }));
   check(a4.text === 'First draft' && /Showing v1/.test(a4.banner), 'clicking v1 shows the older text with a banner', JSON.stringify(a4));
   await page.click('.pl-nrestore'); await page.waitForTimeout(200);
@@ -156,6 +156,48 @@ const section = t => console.log(`\n── ${t} ──`);
   check(await page.evaluate(() => document.querySelector('.pl-n-title').value === '<img src=x onerror=window.__p=1>' &&
     document.querySelector('.pl-n-text').value === '<script>window.__p=1</script>' && !window.__p), 'and come back exactly in the edit form');
   await page.click('.pl-ncancel');
+
+  section('4. Reading a pasted note');
+  const SAMPLE = require('./lib-sample');
+  const P = await page.evaluate(t => { const p = plParse(t); return { tables: p.tables.length, head: p.tables[0] && p.tables[0].head,
+    rows: p.tables[0] && p.tables[0].rows.map(r => r[0]), aventura: p.tables[0] && p.tables[0].rows[3],
+    notes: p.tables[0] && Object.keys(p.tables[0].notes).length, avNote: p.tables[0] && (p.tables[0].notes[3] || [])[0],
+    sources: p.sources, h: p.blocks.filter(b => b.k === 'h').map(b => b.text) } }, SAMPLE);
+  check(P.tables === 1 && P.rows.length === 7, 'the sample reads as one table of 7 programs', JSON.stringify(P.rows));
+  check(JSON.stringify(P.head) === '["Program","Cash / bill payment","Best use","60K as cash","60K at best use"]', 'with its header row; the --- rule is skipped', JSON.stringify(P.head));
+  check(JSON.stringify(P.aventura) === '["CIBC Aventura","0.63¢","up to 2.29¢","$378","up to $1,374"]', 'the CIBC Aventura row, cell by cell', JSON.stringify(P.aventura));
+  check(P.notes === 7 && /^Pay with Points gives 0\.63¢/.test(P.avNote), 'each "**Name**: ..." line is attached to its row', JSON.stringify([P.notes, P.avNote]));
+  check(JSON.stringify(P.sources) === '["https://creditcardgenius.ca/blog/points-value","https://www.princeoftravel.com/points-valuations/"]', 'links become sources, trailing punctuation dropped', JSON.stringify(P.sources));
+  check(JSON.stringify(P.h) === '["Credit card points value (Canada)"]', 'a # line is a heading');
+
+  const T2 = await page.evaluate(() => { const p = plParse('Program\tCash\tBest\nAmex MR\t1¢\nRBC Avion\t0.58¢\t2.33¢\n\nRBC Avion — great on flights\nRBC: not a row\nnot | a table'); return {
+    rows: p.tables[0].rows, n: p.tables.length, att: p.blocks.filter(b => b.row).map(b => b.name), paras: p.blocks.filter(b => b.k === 'p').length } });
+  check(T2.n === 1 && JSON.stringify(T2.rows) === '[["Amex MR","1¢",""],["RBC Avion","0.58¢","2.33¢"]]', 'tab-separated rows read too; short rows padded', JSON.stringify(T2.rows));
+  check(JSON.stringify(T2.att) === '["RBC Avion"]', '"Name — text" attaches; a name that is not a row does not', JSON.stringify(T2.att));
+  check(T2.paras === 1, 'a single line with one pipe is text, not a table', String(T2.paras));
+
+  await page.evaluate(t => { state.plan.notes = [{ id: 'cc', title: 'Credit card points value', tags: ['credit cards', 'points'],
+    versions: [{ t: '2026-12-01T12:00:00Z', text: 'old' }, { t: '2026-12-03T12:00:00Z', text: t }] }];
+    state.plan.sel = { kind: 'note', id: 'cc' }; normalizePlan(); renderPlan(); }, SAMPLE);
+  await page.waitForTimeout(200);
+  const V = await page.evaluate(() => { const v = document.querySelector('#plNoteView');
+    return { rows: v.querySelectorAll('.pl-ntbl tbody tr').length, th: v.querySelectorAll('.pl-ntbl th').length,
+      rn: [...v.querySelectorAll('b.pl-rn')].map(b => b.textContent).length,
+      links: [...v.querySelectorAll('.pl-nsrc a')].map(a => [a.textContent, a.target, a.rel]),
+      h5: (v.querySelector('h5') || {}).textContent, stars: /\*\*/.test(v.textContent),
+      over: document.documentElement.scrollWidth - innerWidth } });
+  check(V.rows === 7 && V.th === 5, 'the note shows a real 7-row table', JSON.stringify(V));
+  check(V.rn === 7 && !V.stars, 'explanations lead with the program name, no ** left over');
+  check(V.links.length === 2 && V.links[0][0] === 'creditcardgenius.ca' && V.links[0][1] === '_blank' && /noopener/.test(V.links[0][2]),
+    'sources are links by site name that open safely in a new tab', JSON.stringify(V.links));
+  check(V.h5 === 'Credit card points value (Canada)', 'the heading is shown');
+  check(await page.evaluate(() => !/https:\/\//.test(document.querySelector('#plNoteView .pl-nbody').textContent)),
+    'the raw "Sources: https://..." line is not repeated above the Sources links');
+  await page.setViewportSize({ width: 390, height: 900 }); await page.waitForTimeout(200);
+  check(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, '390px: the table scrolls inside the note, the page does not');
+  await page.setViewportSize({ width: 1440, height: 1200 }); await page.waitForTimeout(150);
+  const X = await page.evaluate(() => plNoteBodyHTML('a | <img src=x onerror=window.__q=1> | b\n| c | d |\n[x](javascript:alert(1)) https://ok.ca/"><b>x</b>'));
+  check(!/<img/.test(X) && !/href="javascript/i.test(X) && !/"><b>/.test(X), 'markup in a pasted note stays text, in cells, text and links', X.slice(0, 160));
 
   check(errs.length === 0, 'no page errors', JSON.stringify(errs));
   await ctx.close(); await browser.close(); srv.close();

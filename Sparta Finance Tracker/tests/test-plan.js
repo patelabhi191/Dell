@@ -662,8 +662,8 @@ const section = t => console.log(`\n── ${t} ──`);
     await p.click('#plRail .pl-ri[data-id="n1"]'); await p.waitForTimeout(250);
     const N = await p.evaluate(() => ({ segs: [...document.querySelectorAll('#planSegs .pl-seg')].filter(e => getComputedStyle(e).display !== 'none').length,
       title: (document.querySelector('#plNoteView .pl-ntitle') || {}).textContent,
-      text: (document.querySelector('#plNoteView .pl-ntext') || {}).textContent,
-      bold: !!document.querySelector('#plNoteView .pl-ntext b') }));
+      text: (document.querySelector('#plNoteView .pl-nbody') || {}).textContent,
+      bold: !!document.querySelector('#plNoteView .pl-nbody b') }));
     check(N.segs === 0 && N.title === 'Black Friday 2026', 'picking the note shows the note instead', JSON.stringify(N));
     check(N.text === 'TV <b>deal</b>' && !N.bold, 'its text is shown as text, never as markup');
     await p.emulateMedia({ media: 'print' });
