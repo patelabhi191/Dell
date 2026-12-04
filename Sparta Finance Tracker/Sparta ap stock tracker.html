@@ -2180,6 +2180,20 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
   border:1px dashed rgba(255,255,255,.18)}
 .pl-ntags{margin-top:12px;display:flex;gap:5px;flex-wrap:wrap}
 .pl-nbody{font-size:12.5px;line-height:1.55;overflow-wrap:anywhere}
+.pl-rich h1{font-size:19px;margin:6px 0 8px;text-transform:none;letter-spacing:0;color:var(--text)}
+.pl-rich h2{font-size:15.5px;margin:12px 0 6px;color:var(--teal);text-transform:none;letter-spacing:0}
+.pl-rich h3{font-size:13.5px;margin:10px 0 4px;color:var(--text);text-transform:none;letter-spacing:0}
+.pl-rich p{margin:0 0 8px;white-space:normal}
+.pl-rich ul,.pl-rich ol{margin:0 0 10px;padding-left:22px}
+.pl-rich li{margin:2px 0}
+.pl-rich blockquote{margin:0 0 8px;padding-left:10px;border-left:2px solid rgba(94,234,212,.4);color:var(--text-dim)}
+.pl-rich a{color:var(--teal)}
+.pl-rich table{border-collapse:collapse;margin:6px 0 12px}
+.pl-rich .pl-tscroll table{margin:0}
+.pl-rich th,.pl-rich td{border:1px solid rgba(255,255,255,.12)}
+.pl-rich th{background:rgba(255,255,255,.05)}
+.pl-n-text.pl-rich{min-height:260px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:12px 14px;outline:none;color:var(--text);font-size:13px}
+.pl-n-text.pl-rich:focus{border-color:rgba(94,234,212,.45)}
 .pl-nbody p{margin:0 0 8px;white-space:pre-wrap}
 .pl-nbody p b.pl-rn{color:var(--teal)}
 .pl-nbody h5{font-size:13px;margin:14px 0 6px;color:var(--text);text-transform:none;letter-spacing:0}
@@ -12568,10 +12582,14 @@ function normalizePlan(){
     const versions=(Array.isArray(n.versions)?n.versions:[]).map(v=>{
       if(!v || typeof v!=='object') return null;
       const t=String(v.t==null?'':v.t);
-      return { t: isNaN(Date.parse(t)) ? new Date().toISOString() : t,
-               text: String(v.text==null?'':v.text) };
+      const tt=isNaN(Date.parse(t)) ? new Date().toISOString() : t;
+      /* A NOTE IS RICH TEXT NOW ({t, html}). One saved before that holds plain
+         {t, text}; it is kept as it is here and turned into html by
+         plMigrateNotes() once the reader below exists (this runs at load,
+         before it does). The html is cleaned every time it is shown. */
+      return typeof v.html==='string' ? { t:tt, html:v.html } : { t:tt, text:String(v.text==null?'':v.text) };
     }).filter(Boolean);
-    if(!versions.length) versions.push({t:new Date().toISOString(), text:''});
+    if(!versions.length) versions.push({t:new Date().toISOString(), html:''});
     const tags=(Array.isArray(n.tags)?n.tags:[]).map(x=>String(x).trim()).filter(Boolean);
     // (From/To dates were taken off notes on 4 Dec at the owner's request; old ones are dropped)
     return { id: idOk(n.id)?n.id:uid(), title: String(n.title==null?'':n.title), tags, versions };
@@ -12586,7 +12604,10 @@ function normalizePlan(){
   return p;
 }
 const plNote=id=>state.plan.notes.find(n=>n.id===id);
-const plNoteText=n=>n.versions[n.versions.length-1].text;
+// the newest version's words: for search, and to tell an empty note from a written one
+const plNoteText=n=>plVerText(n.versions[n.versions.length-1]);
+const plVerHTML=v=>typeof v.html==='string' ? v.html : plTextToHTML(v.text||'');
+const plVerText=v=>typeof v.html==='string' ? plHtmlText(v.html) : String(v.text||'');
 normalizePlan();
 let plEditId=null;                       // one row at a time, across all segments
 let plSaveTimer=null;
@@ -12778,6 +12799,7 @@ function renderPlan(){
   /* Every form comes back blank, so no row can still be "being edited": a
      leftover id would let the next plain Add overwrite that row instead. */
   plEditId=null;
+  plMigrateNotes();
   box.innerHTML=state.plan.segments.map(plSegHTML).join('');
   const sel=state.plan.sel;
   if($('plNoteView')) $('plNoteView').innerHTML = sel && sel.kind==='note' ? plNoteViewHTML(plNote(sel.id)) : '';
@@ -12882,7 +12904,189 @@ function plParse(text){
 const plHost=u=>{ try{ return new URL(u).hostname.replace(/^www\./,'') }catch(e){ return u } };
 // escaped first, then **bold** -- the only markup a pasted note keeps
 const plInline=t=>plEsc(t).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
-function plNoteBodyHTML(text, hit){
+
+/* ============ Notes: rich text, kept safe ============
+   A note is html now -- headings, lists, bold, tables -- and it arrives from
+   anywhere: typed, pasted out of Excel or Word, or pulled from another device.
+   plClean() rebuilds it from a short list of tags and drops the rest, so what
+   is stored and what is drawn can only ever be those tags. It is parsed in a
+   <template>, where nothing runs and nothing loads (an <img onerror> there
+   never fires). Word's and Excel's own styling, classes and fonts go; their
+   structure stays: an Excel range is a table, a Word heading a heading, a Word
+   bullet (which Word writes as a <p> with mso-list in its style) a list item. */
+const PL_KEEP={P:1,BR:1,H1:1,H2:1,H3:1,B:1,I:1,U:1,UL:1,OL:1,LI:1,BLOCKQUOTE:1,
+  TABLE:1,COLGROUP:1,COL:1,THEAD:1,TBODY:1,TR:1,TH:1,TD:1,A:1};
+const PL_AS={H4:'H3',H5:'H3',H6:'H3',STRONG:'B',EM:'I',TFOOT:'TBODY'};
+const PL_GONE={SCRIPT:1,STYLE:1,TEMPLATE:1,IFRAME:1,FRAME:1,OBJECT:1,EMBED:1,SVG:1,MATH:1,NOSCRIPT:1,
+  HEAD:1,TITLE:1,META:1,LINK:1,BASE:1,XML:1,BUTTON:1,SELECT:1,TEXTAREA:1,INPUT:1,IMG:1,VIDEO:1,AUDIO:1,
+  CANVAS:1,PICTURE:1,SOURCE:1,FORM:1,DIALOG:1};
+const PL_BLOCK={P:1,H1:1,H2:1,H3:1,UL:1,OL:1,LI:1,BLOCKQUOTE:1,TABLE:1,DIV:1,SECTION:1,ARTICLE:1};
+// a width in px from "width:120px", "width:48pt" or width="64", kept between 40 and 600
+function plWidth(el){
+  const st=el.getAttribute('style')||'', m=/(?:^|;)\s*width\s*:\s*([\d.]+)\s*(px|pt)/i.exec(st);
+  let w = m ? (+m[1])*(m[2].toLowerCase()==='pt'?4/3:1) : +(el.getAttribute('width')||0);
+  return w>0 ? Math.round(Math.min(600,Math.max(40,w))) : 0;
+}
+function plClean(html){
+  const tp=document.createElement('template'); tp.innerHTML=String(html==null?'':html);
+  const out=document.createElement('div');
+  const walk=(src,dst)=>{
+    for(const n of Array.from(src.childNodes)){
+      if(n.nodeType===3){ dst.appendChild(document.createTextNode(n.nodeValue)); continue }
+      if(n.nodeType!==1) continue;                     // comments, incl. Word's <!--[if ...]-->
+      let tag=n.tagName.toUpperCase().replace(/^[A-Z0-9]+:/,'');   // <o:p> -> P-ish, dropped below
+      if(PL_GONE[tag] || n.tagName.indexOf(':')>-1 && tag!=='P') continue;
+      const st=n.getAttribute('style')||'';
+      if(/mso-list\s*:\s*ignore/i.test(st)) continue;   // Word's typed bullet "·" / "1."
+      // Word bullets: <p style="mso-list:l0 level1 lfo1"> -> <li>, grouped into a list after
+      if(tag==='P' && /mso-list\s*:\s*l\d/i.test(st)){
+        const li=document.createElement('li');
+        const mark=n.querySelector('[style*="mso-list"]'); const mt=mark?mark.textContent.trim():'';
+        li.setAttribute('data-plw', /^(\d+|[a-z]|[ivx]+)[.)]/i.test(mt)?'ol':'ul');
+        walk(n,li); dst.appendChild(li); continue;
+      }
+      if(tag==='DIV'||tag==='SECTION'||tag==='ARTICLE'||tag==='MAIN'||tag==='SPAN'&&false){
+        // a block wrapper: unwrap it if it holds blocks, else it is a paragraph
+        const hasBlock=Array.from(n.children).some(c=>PL_BLOCK[c.tagName.toUpperCase()]);
+        if(hasBlock){ walk(n,dst); continue }
+        tag='P';
+      }
+      tag=PL_AS[tag]||tag;
+      if(!PL_KEEP[tag]){ walk(n,dst); continue }       // span, font, small, ... : keep the words
+      if(tag==='A'){
+        const h=(n.getAttribute('href')||'').trim();
+        if(!/^https?:\/\//i.test(h)){ walk(n,dst); continue }
+        const a=document.createElement('a'); a.setAttribute('href',h);
+        a.setAttribute('target','_blank'); a.setAttribute('rel','noopener noreferrer');
+        walk(n,a); dst.appendChild(a); continue;
+      }
+      const el=document.createElement(tag);
+      if(tag==='TD'||tag==='TH') ['colspan','rowspan'].forEach(k=>{ const v=parseInt(n.getAttribute(k),10); if(v>1&&v<=20) el.setAttribute(k,String(v)) });
+      if(tag==='COL'||tag==='TD'||tag==='TH'){ const w=plWidth(n); if(w) el.setAttribute('style','width:'+w+'px') }
+      if(tag==='COL'){ const sp=parseInt(n.getAttribute('span'),10); if(sp>1&&sp<=50) el.setAttribute('span',String(sp)) }
+      walk(n,el); dst.appendChild(el);
+    }
+  };
+  walk(tp.content,out);
+  // runs of loose list items (Word's bullets) become one list each
+  Array.from(out.querySelectorAll('li[data-plw]')).forEach(li=>{
+    // (not isConnected: this copy is never in the page, so that is always false)
+    if(!li.hasAttribute('data-plw')) return;          // already gathered into an earlier list
+    if(!li.parentNode || li.parentNode.tagName==='UL' || li.parentNode.tagName==='OL'){ li.removeAttribute('data-plw'); return }
+    const kind=li.getAttribute('data-plw'), list=document.createElement(kind==='ol'?'ol':'ul');
+    li.parentNode.insertBefore(list,li);
+    let cur=li;
+    // bullets then numbers are two lists, not one
+    while(cur && cur.nodeType===1 && cur.tagName==='LI' && cur.getAttribute('data-plw')===kind){
+      const next=cur.nextSibling; cur.removeAttribute('data-plw'); list.appendChild(cur);
+      cur=next; while(cur && cur.nodeType===3 && !cur.nodeValue.trim()){ const nx=cur.nextSibling; cur.remove(); cur=nx }
+    }
+  });
+  // an <li> left outside any list, or a lone <tr>, is wrapped so the html stays valid
+  Array.from(out.children).forEach(c=>{ if(c.tagName==='LI'){ const u=document.createElement('ul'); out.insertBefore(u,c); u.appendChild(c) } });
+  return out.innerHTML;
+}
+// the words of a note: a line per block, a tab between table cells
+function plHtmlText(html){
+  const tp=document.createElement('template'); tp.innerHTML=String(html||'');
+  let out='';
+  const walk=node=>{ for(const n of Array.from(node.childNodes)){
+    if(n.nodeType===3){ out+=n.nodeValue; continue } if(n.nodeType!==1) continue;
+    const t=n.tagName;
+    if(t==='BR'){ out+='\n'; continue }
+    if(t==='TD'||t==='TH'){ walk(n); out+='\t'; continue }
+    walk(n);
+    if(/^(P|H1|H2|H3|LI|TR|BLOCKQUOTE|TABLE|UL|OL|DIV)$/.test(t)) out+='\n';
+  } };
+  walk(tp.content);
+  return out.replace(/\t\n/g,'\n').replace(/[ \u00a0]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+// a plain-text note (from before rich notes) into html, through the same reader
+function plTextToHTML(text){
+  const P=plParse(text); let out='';
+  const cell=c=>plInline(c);
+  P.blocks.forEach(b=>{
+    if(b.k==='table'){ const t=P.tables[b.t];
+      out+='<table><thead><tr>'+t.head.map(c=>'<th>'+cell(c)+'</th>').join('')+'</tr></thead><tbody>'+
+        t.rows.map(r=>'<tr>'+r.map(c=>'<td>'+cell(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+    } else if(b.k==='h') out+='<h2>'+plInline(b.text)+'</h2>';
+    else if(b.k==='p'){
+      const lines=b.text.split('\n');
+      if(lines.every(l=>/^\s*[-*•]\s/.test(l))) out+='<ul>'+lines.map(l=>'<li>'+plInline(l.replace(/^\s*[-*•]\s+/,''))+'</li>').join('')+'</ul>';
+      else if(b.row) out+='<p><b>'+plEsc(b.name)+'</b>: '+plInline(b.text.slice(b.lead.length)).replace(/\n/g,'<br>')+'</p>';
+      else out+='<p>'+plInline(b.text).replace(/\n/g,'<br>')+'</p>';
+    }
+  });
+  return out;
+}
+/* The same shape plParse gives a text note -- {blocks, tables, sources} -- read
+   off a rich one, so Ask works the same on both: every <table> is a table (its
+   first row the header), each paragraph, heading and list item a block, a
+   block opening with a row's name ("CIBC Aventura: ...") that row's note. */
+function plParseHTML(html){
+  const tp=document.createElement('template'); tp.innerHTML=plClean(html);
+  const tables=[], blocks=[], sources=[], seen=new Set();
+  const addSrc=u=>{ u=u.replace(/[.,;:]+$/,''); if(!seen.has(u)){ seen.add(u); sources.push(u) } };
+  tp.content.querySelectorAll('a[href]').forEach(a=>addSrc(a.getAttribute('href')));
+  const walk=node=>{ for(const n of Array.from(node.children)){
+    const t=n.tagName;
+    if(t==='TABLE'){
+      const rows=Array.from(n.querySelectorAll('tr')).map(tr=>Array.from(tr.children).map(c=>c.textContent.replace(/\s+/g,' ').trim()));
+      if(rows.length){ const w=Math.max(...rows.map(r=>r.length)), pad=r=>r.concat(Array(Math.max(0,w-r.length)).fill(''));
+        tables.push({head:pad(rows[0]), rows:rows.slice(1).map(pad), notes:{}}); blocks.push({k:'table', t:tables.length-1}) }
+      continue;
+    }
+    if(t==='UL'||t==='OL'){ walk(n); continue }
+    const text=n.textContent.replace(/[ \t\u00a0]+/g,' ').trim();
+    if(!text) continue;
+    blocks.push({k:/^H[1-3]$/.test(t)?'h':'p', text});
+  } };
+  walk(tp.content);
+  plHtmlText(tp.innerHTML).replace(/https?:\/\/[^\s<>()"'\]]+/g,u=>{ addSrc(u); return u });
+  const rowsByName=[];
+  tables.forEach((t,ti)=>t.rows.forEach((r,ri)=>{ const n=plNorm(r[0]); if(n) rowsByName.push({n,ti,ri}) }));
+  rowsByName.sort((a,b)=>b.n.length-a.n.length);
+  blocks.forEach(b=>{
+    if(b.k!=='p') return;
+    const m=b.text.match(/^\s*\**([^:\n—–]{2,60}?)\**\s*(?::|—|–| - )\s*/); if(!m) return;
+    const name=plNorm(m[1]), hit=rowsByName.find(x=>x.n===name || name.startsWith(x.n+' ')); if(!hit) return;
+    b.row={t:hit.ti, r:hit.ri}; b.lead=m[0]; b.name=m[1].replace(/\*/g,'').trim();
+    (tables[hit.ti].notes[hit.ri]=tables[hit.ti].notes[hit.ri]||[]).push(b.text.slice(m[0].length).trim());
+  });
+  return {blocks, tables, sources};
+}
+// turn every saved plain-text version into html, once the reader above exists
+function plMigrateNotes(){
+  let moved=false;
+  (state.plan.notes||[]).forEach(n=>n.versions.forEach((v,i)=>{
+    if(typeof v.html!=='string'){ n.versions[i]={t:v.t, html:plTextToHTML(v.text||'')}; moved=true }
+  }));
+  if(moved) planPersistView();          // a format change, not a user edit: no sync stamp
+}
+function plNoteBodyHTML(html, hit){
+  const tp=document.createElement('template'); tp.innerHTML=plClean(html);
+  Array.from(tp.content.querySelectorAll('table')).forEach((t,ti)=>{
+    t.classList.add('pl-ntbl'); t.setAttribute('data-t',String(ti));
+    // the header is the first row, whatever the source marked it as
+    Array.from(t.querySelectorAll('tr')).forEach((tr,ri)=>{ if(ri) tr.setAttribute('data-r',String(ri-1));
+      if(hit && hit.t===ti && hit.r===ri-1) tr.classList.add('hit') });
+    const wrap=document.createElement('div'); wrap.className='pl-tscroll'; t.parentNode.insertBefore(wrap,t); wrap.appendChild(t);
+  });
+  // a web address typed or pasted as plain text is a link when shown (not when stored)
+  const tw=document.createTreeWalker(tp.content, NodeFilter.SHOW_TEXT), texts=[];
+  while(tw.nextNode()){ const par=tw.currentNode.parentNode;   // the fragment itself has no closest()
+    if(!(par.closest && par.closest('a')) && /https?:\/\//.test(tw.currentNode.nodeValue)) texts.push(tw.currentNode) }
+  texts.forEach(node=>{
+    const frag=document.createDocumentFragment(), v=node.nodeValue, re=/https?:\/\/[^\s<>()"'\]]+/g; let i=0, m;
+    while((m=re.exec(v))){ let u=m[0].replace(/[.,;:]+$/,'');
+      frag.appendChild(document.createTextNode(v.slice(i,m.index)));
+      const a=document.createElement('a'); a.href=u; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent=u;
+      frag.appendChild(a); i=m.index+u.length }
+    frag.appendChild(document.createTextNode(v.slice(i))); node.parentNode.replaceChild(frag,node);
+  });
+  return '<div class="pl-nbody pl-rich">'+tp.innerHTML+'</div>';
+}
+function plNoteBodyHTMLText(text, hit){
   const P=plParse(text);
   let out='';
   P.blocks.forEach(b=>{
@@ -12971,7 +13175,7 @@ function plAsk(question){
   if(!qWords.length) return null;
   const hits=[];
   state.plan.notes.forEach(n=>{
-    const V=n.versions, text=V[V.length-1].text, P=plParse(text);
+    const V=n.versions, text=plVerText(V[V.length-1]), P=plParseHTML(plVerHTML(V[V.length-1]));
     const tw=plWords(n.title), gw=plWords(n.tags.join(' ')), bw=plWords(text);
     const noteSc=plCover(qWords,tw)*2+plCover(qWords,gw)*1.5+plCover(qWords,bw)*.6;
     hits.push({kind:'note', n, score:noteSc, label:n.title||'Untitled note'});
@@ -13016,7 +13220,7 @@ function plAnswerHTML(A){
   const saved=n=>' · saved '+plDay(n.versions[n.versions.length-1].t);
   const read = b.why && b.why.length ? ' · “'+plEsc(b.why[0][0])+'” read as '+plEsc(b.row[0].split(/\s+/).find(w=>plWords(w).includes(b.why[0][1]))||b.why[0][1]) : '';
   if(b.kind==='row'){
-    const t=b.table, notes=t.notes[b.r]||[], P=plParse(plNoteText(b.n));
+    const t=b.table, notes=t.notes[b.r]||[], P=plParseHTML(plVerHTML(b.n.versions[b.n.versions.length-1]));
     return '<div class="pl-ans">'+x+'<div class="q">Best match'+read+'</div>'+
       '<div class="hd">'+plEsc(b.row[0])+'<small>from “'+plEsc(b.n.title||'Untitled note')+'”'+saved(b.n)+'</small></div>'+
       '<div class="pl-kv">'+t.head.slice(1).map((h,i)=>b.row[i+1] ? '<div><span>'+plEsc(h)+'</span><b>'+plEsc(b.row[i+1])+'</b></div>' : '').join('')+'</div>'+
@@ -13025,7 +13229,7 @@ function plAnswerHTML(A){
       '<button type="button" class="open" data-open="1">Open the note</button>'+more+'</div>';
   }
   if(b.kind==='note'){
-    const txt=plNoteText(b.n), P=plParse(txt), first=P.blocks.find(x=>x.k==='p');
+    const P=plParseHTML(plVerHTML(b.n.versions[b.n.versions.length-1])), first=P.blocks.find(x=>x.k==='p');
     return '<div class="pl-ans">'+x+'<div class="q">Best match · note</div>'+
       '<div class="hd">'+plEsc(b.n.title||'Untitled note')+'<small>v'+b.n.versions.length+saved(b.n)+'</small></div>'+
       (first ? '<p>'+plInline(first.text.length>240?first.text.slice(0,240)+'…':first.text)+'</p>' : '')+
@@ -13087,7 +13291,7 @@ function plNoteViewHTML(n){
     '<div class="pl-nacts"><button type="button" class="btn pl-nedbtn">Edit</button>'+
     '<button type="button" class="pl-segdel pl-ndel" title="Delete note" aria-label="Delete note">'+PL_TRASH+'</button></div></div>'+
     vers+old+
-    (V[at].text ? plNoteBodyHTML(V[at].text, plNoteHit && plNoteHit.id===n.id && at===last ? plNoteHit : null)
+    (plVerText(V[at]) || /<table/i.test(plVerHTML(V[at])) ? plNoteBodyHTML(plVerHTML(V[at]), plNoteHit && plNoteHit.id===n.id && at===last ? plNoteHit : null)
                 : '<p class="pl-none">Empty — press Edit and paste your notes in.</p>')+
     (n.tags.length ? '<div class="pl-ntags">'+n.tags.map(t=>'<span>'+plEsc(t)+'</span>').join('')+'</div>' : '')+
     '</div>';
@@ -13096,13 +13300,14 @@ function plNoteEditHTML(n){
   return '<div class="pl-card pl-nview pl-nedit" data-id="'+n.id+'"><h4>Edit note</h4><div class="pl-fgrid">'+
     '<div class="wide"><label for="plNTitle">Title</label><input id="plNTitle" class="pl-n-title" type="text" value="'+plEsc(n.title)+'" placeholder="e.g. Credit card points value"></div>'+
     '<div class="wide"><label for="plNTags">Tags, comma separated</label><input id="plNTags" class="pl-n-tags" type="text" value="'+plEsc(n.tags.join(', '))+'" placeholder="credit cards, points"></div>'+
-    '<div class="wide"><label for="plNText">Notes — paste tables, findings, links</label><textarea id="plNText" class="pl-n-text" spellcheck="false">'+plEsc(plNoteText(n))+'</textarea></div>'+
+    '<div class="wide"><label id="plNTextL">Notes — paste tables, findings, links</label><div id="plNText" class="pl-n-text pl-nbody pl-rich" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="plNTextL">'+plClean(plVerHTML(n.versions[n.versions.length-1]))+'</div></div>'+
     '<div class="pl-nbtns"><button type="button" class="pl-addbtn pl-nsave">Save</button>'+
     '<button type="button" class="btn pl-ncancel">Cancel</button></div>'+
     '</div></div>';
 }
 // a note nobody has written anything into yet: Cancel throws it away
-const plNoteBlank=n=>!n.title.trim() && n.versions.length===1 && !n.versions[0].text.trim() && !n.tags.length;
+const plNoteBlank=n=>!n.title.trim() && n.versions.length===1 && !plVerText(n.versions[0]).trim() &&
+  !/<table/i.test(plVerHTML(n.versions[0])) && !n.tags.length;
 function plNoteRemove(n){
   const at=state.plan.notes.indexOf(n);
   state.plan.notes=state.plan.notes.filter(x=>x!==n);
@@ -13112,15 +13317,15 @@ function plNoteRemove(n){
 }
 function plNoteSave(n,box){
   const q=c=>box.querySelector(c).value;
-  const text=q('.pl-n-text').replace(/\r\n?/g,'\n'), now=new Date().toISOString();
+  const html=plClean(box.querySelector('.pl-n-text').innerHTML), now=new Date().toISOString();
   n.title=q('.pl-n-title').trim();
   n.tags=q('.pl-n-tags').split(',').map(t=>t.trim()).filter(Boolean);
   /* EVERY SAVE THAT CHANGES THE TEXT IS A NEW DATED VERSION; the same text is
      not. The very first save of a new note fills its empty first version
      rather than leaving a blank "v1" in the history. */
-  const V=n.versions, last=V[V.length-1];
-  if(V.length===1 && !last.text) V[0]={t:now,text};
-  else if(text!==last.text) V.push({t:now,text});
+  const V=n.versions, last=V[V.length-1], lastHTML=plClean(plVerHTML(last));
+  if(V.length===1 && !plVerText(last).trim() && !/<table/i.test(lastHTML)) V[0]={t:now,html};
+  else if(html!==lastHTML) V.push({t:now,html});
 }
 if($('plNoteView')) $('plNoteView').addEventListener('click',e=>{
   const box=e.target.closest('.pl-nview'); if(!box) return;
@@ -13140,7 +13345,7 @@ if($('plNoteView')) $('plNoteView').addEventListener('click',e=>{
   if(ver){ const i=+ver.dataset.i; plNoteVer = i===n.versions.length-1 ? null : {id:n.id, i}; renderPlan(); return }
   if(e.target.closest('.pl-nrestore') && plNoteVer && n.versions[plNoteVer.i]){
     // restoring keeps the history: the old text comes back as a new, dated version
-    n.versions.push({t:new Date().toISOString(), text:n.versions[plNoteVer.i].text});
+    n.versions.push({t:new Date().toISOString(), html:plVerHTML(n.versions[plNoteVer.i])});
     plNoteVer=null; planPersist(); renderPlan(); toast('Version restored'); return;
   }
   if(e.target.closest('.pl-ndel')){
@@ -13151,7 +13356,7 @@ if($('plNoteView')) $('plNoteView').addEventListener('click',e=>{
 });
 if($('plNewNote')) $('plNewNote').onclick=()=>{
   const id=uid();
-  state.plan.notes.push({id,title:'',tags:[],versions:[{t:new Date().toISOString(),text:''}]});
+  state.plan.notes.push({id,title:'',tags:[],versions:[{t:new Date().toISOString(),html:''}]});
   state.plan.sel={kind:'note', id}; plNoteEditId=id; plNoteVer=null;
   planPersist(); renderPlan();
   const t=$('plNoteView').querySelector('.pl-n-title'); if(t) t.focus();

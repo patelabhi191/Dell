@@ -2452,6 +2452,22 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan round 2 · step 2: rich notes underneath** (2026-12-04). A note version is now `{t, html}`.
+  `plClean(html)` rebuilds any html (typed, pasted from Excel/Word, pulled from another device) from a
+  short list of tags — p, br, h1–h3 (h4–h6 → h3), b/strong, i/em, u, ul, ol, li, blockquote, table,
+  colgroup, col, thead, tbody, tr, th, td (colspan/rowspan ≤ 20), and links (http(s) only, always
+  `target=_blank rel="noopener noreferrer"`) — inside a `<template>`, where nothing runs or loads. The
+  only style kept is a width in px on col/th/td (pt converted, 40–600). Everything else is unwrapped to
+  its words or dropped (scripts, handlers, images, frames, `javascript:` links, Excel/Word classes,
+  fonts, colours, `<o:p>`, `<!--[if]-->` blocks). Word bullets (a `<p>` with `mso-list` in its style)
+  become real `<ul>`/`<ol>` lists without the typed "·" / "1." marks. `plHtmlText`, `plVerHTML` and
+  `plVerText` read a version's html or words. `plParseHTML` gives Ask the same `{blocks, tables,
+  sources}` from a rich note, so a pasted Excel table answers "Whats CIBC venture redemption value".
+  Old plain-text notes are moved over once by `plMigrateNotes()` (in `renderPlan`, a format change so
+  no sync stamp; every version, history kept) via `plTextToHTML`. Shown notes are cleaned every time,
+  tables scroll sideways inside the note, and plain web addresses show as links. The Edit form's text
+  box is now a rich editable area; the full editor is the next step. Tests: `test-library.js` §9
+  with Excel- and Word-shaped clipboard html.
 - **Plan round 2 · step 1: New buttons in the header; dates off notes** (2026-12-04). `+ New segment` and
   `+ New note` moved onto the Plan title row, top right (`.pl-head` / `.pl-newbtns`; smaller on phones,
   hidden on paper); the ask box now has its row to itself. At the owner's request notes no longer

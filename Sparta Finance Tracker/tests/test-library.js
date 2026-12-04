@@ -27,7 +27,7 @@ const section = t => console.log(`\n── ${t} ──`);
     const p = state.plan;
     return { n: p.notes.length, tags: p.notes[0].tags, from: p.notes[0].from, to: p.notes[0].to,
       vers: p.notes[0].versions.length, t2ok: !isNaN(Date.parse(p.notes[0].versions[1].t)),
-      empty: p.notes[1].versions.length, emptyText: p.notes[1].versions[0].text,
+      empty: p.notes[1].versions.length, emptyText: plVerText(p.notes[1].versions[0]),
       id2: typeof p.notes[1].id === 'string' && p.notes[1].id.length > 0,
       sel: p.sel, latest: plNoteText(p.notes[0]) };
   });
@@ -94,7 +94,7 @@ const section = t => console.log(`\n── ${t} ──`);
     disk: (store.get('sparta.plan', {}).notes || []).length } });
   check(a2.title === 'Credit card points value' && JSON.stringify(a2.tags) === '["credit cards","points","rewards"]', 'title and tags saved', JSON.stringify(a2));
   check(a2.v === 1 && a2.text === 'First draft', 'the first save is v1 (no blank version before it)');
-  check(a2.shown === 'First draft' && /Credit card points value/.test(a2.rail) && /v1/.test(a2.rail), 'shown on the right and in the list');
+  check(a2.shown === 'First draft' && /Credit card points value/.test(a2.rail) && /v1/.test(a2.rail), 'shown on the right and in the list', JSON.stringify(a2) + JSON.stringify(errs));
   check(a2.disk === 1, 'saved to storage');
 
   await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
@@ -114,7 +114,7 @@ const section = t => console.log(`\n── ${t} ──`);
   check(a4.text === 'First draft' && /Showing v1/.test(a4.banner), 'clicking v1 shows the older text with a banner', JSON.stringify(a4));
   await page.click('.pl-nrestore'); await page.waitForTimeout(200);
   const a5 = await page.evaluate(() => { const n = state.plan.notes[0]; return { v: n.versions.length, text: plNoteText(n),
-    v2: n.versions[1].text, banner: !!document.querySelector('.pl-oldver') } });
+    v2: plVerText(n.versions[1]), banner: !!document.querySelector('.pl-oldver') } });
   check(a5.v === 3 && a5.text === 'First draft' && a5.v2.startsWith('Amex'), 'restore brings v1 back as a new v3; v2 is kept', JSON.stringify(a5));
   check(!a5.banner, 'and the view is back on the latest');
 
@@ -145,7 +145,8 @@ const section = t => console.log(`\n── ${t} ──`);
     'titles, tags and text with markup are shown as text');
   await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
   check(await page.evaluate(() => document.querySelector('.pl-n-title').value === '<img src=x onerror=window.__p=1>' &&
-    document.querySelector('.pl-n-text').value === '<script>window.__p=1</script>' && !window.__p), 'and come back exactly in the edit form');
+    document.querySelector('.pl-n-text').textContent === '<script>window.__p=1</script>' && !document.querySelector('.pl-n-text script') && !window.__p),
+    'and come back exactly, as text, in the edit form');
   await page.click('.pl-ncancel');
 
   section('4. Reading a pasted note');
@@ -173,17 +174,15 @@ const section = t => console.log(`\n── ${t} ──`);
   await page.waitForTimeout(200);
   const V = await page.evaluate(() => { const v = document.querySelector('#plNoteView');
     return { rows: v.querySelectorAll('.pl-ntbl tbody tr').length, th: v.querySelectorAll('.pl-ntbl th').length,
-      rn: [...v.querySelectorAll('b.pl-rn')].map(b => b.textContent).length,
-      links: [...v.querySelectorAll('.pl-nsrc a')].map(a => [a.textContent, a.target, a.rel]),
-      h5: (v.querySelector('h5') || {}).textContent, stars: /\*\*/.test(v.textContent),
+      rn: [...v.querySelectorAll('.pl-nbody p > b:first-child')].map(b => b.textContent).length,
+      links: [...v.querySelectorAll('.pl-nbody a')].map(a => [a.textContent, a.target, a.rel]),
+      h5: (v.querySelector('.pl-nbody h2') || {}).textContent, stars: /\*\*/.test(v.textContent),
       over: document.documentElement.scrollWidth - innerWidth } });
   check(V.rows === 7 && V.th === 5, 'the note shows a real 7-row table', JSON.stringify(V));
   check(V.rn === 7 && !V.stars, 'explanations lead with the program name, no ** left over');
-  check(V.links.length === 2 && V.links[0][0] === 'creditcardgenius.ca' && V.links[0][1] === '_blank' && /noopener/.test(V.links[0][2]),
-    'sources are links by site name that open safely in a new tab', JSON.stringify(V.links));
+  check(V.links.length === 2 && V.links[0][0] === 'https://creditcardgenius.ca/blog/points-value' && V.links[0][1] === '_blank' && /noopener/.test(V.links[0][2]),
+    'web addresses are links that open safely in a new tab', JSON.stringify(V.links));
   check(V.h5 === 'Credit card points value (Canada)', 'the heading is shown');
-  check(await page.evaluate(() => !/https:\/\//.test(document.querySelector('#plNoteView .pl-nbody').textContent)),
-    'the raw "Sources: https://..." line is not repeated above the Sources links');
   await page.setViewportSize({ width: 390, height: 900 }); await page.waitForTimeout(200);
   check(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, '390px: the table scrolls inside the note, the page does not');
   await page.setViewportSize({ width: 1440, height: 1200 }); await page.waitForTimeout(150);
@@ -279,6 +278,58 @@ const section = t => console.log(`\n── ${t} ──`);
     check(H.askFull && H.over <= 0, `${w}px: the ask box has the row below to itself; no overflow`, JSON.stringify(H));
   }
   await page.setViewportSize({ width: 1440, height: 1200 });
+
+  section('9. Rich notes: cleaned, migrated, still answerable');
+  const EXCEL = `<html xmlns:o="urn:schemas-microsoft-com:office:office"><head><style>.xl65{mso-number-format:"0.00"}</style></head><body>
+<table border=0 cellpadding=0 cellspacing=0 width=256 style='border-collapse:collapse;width:192pt'>
+<col width=96 style='width:72pt'><col width=80 span=2 style='width:60pt'>
+<tr height=20 style='height:15.0pt'><td class=xl65 height=20 width=96 style='height:15.0pt;width:72pt'><b>Program</b></td><td class=xl65 width=80>Cash</td><td width=80 style='background:#ff0'>Best use</td></tr>
+<tr height=20><td height=20>CIBC Aventura</td><td align=right>0.63¢</td><td>up to 2.29¢</td></tr>
+<tr height=20><td height=20 onclick="alert(1)">RBC Avion</td><td align=right>0.58¢</td><td>2.33¢</td></tr>
+</table></body></html>`;
+  const WORD = `<html xmlns:w="urn:schemas-microsoft-com:office:word"><body lang=EN-CA>
+<!--[if gte mso 9]><xml><w:WordDocument></w:WordDocument></xml><![endif]-->
+<h1 style='mso-style-name:x'><span style='font-family:Calibri'>Trip research</span></h1>
+<p class=MsoNormal>Booked <b>flights</b> early.<o:p></o:p></p>
+<p class=MsoListParagraphCxSpFirst style='text-indent:-.25in;mso-list:l0 level1 lfo1'><span style='font-family:Symbol;mso-list:Ignore'>·<span>&nbsp;&nbsp;</span></span>Hotel near station</p>
+<p class=MsoListParagraphCxSpLast style='text-indent:-.25in;mso-list:l0 level1 lfo1'><span style='font-family:Symbol;mso-list:Ignore'>·<span>&nbsp;&nbsp;</span></span>JR pass</p>
+<p class=MsoListParagraph style='mso-list:l1 level1 lfo2'><span style='mso-list:Ignore'>1.<span> </span></span>First step</p>
+</body></html>`;
+  const CL = await page.evaluate(([x, w]) => {
+    const ex = plClean(x), wd = plClean(w);
+    const bad = plClean('<p onclick="alert(1)" style="position:fixed">a</p><script>window.__z=1</script><img src=x onerror="window.__z=1"><a href="javascript:alert(1)">j</a><a href="https://ok.ca/x">ok</a><iframe src="https://x"></iframe><div style="width:9999px"><b>b</b></div>');
+    const T = document.createElement('template'); T.innerHTML = ex; const tb = T.content.querySelector('table');
+    const W = document.createElement('template'); W.innerHTML = wd;
+    return { ex, wd, bad,
+      cells: tb && [...tb.querySelectorAll('tr')].map(r => [...r.children].map(c => c.textContent.trim())),
+      cols: tb && [...tb.querySelectorAll('col')].map(c => c.getAttribute('style') + '|' + (c.getAttribute('span') || '')),
+      h1: (W.content.querySelector('h1') || {}).textContent, ul: [...W.content.querySelectorAll('ul > li')].map(l => l.textContent.trim()),
+      ol: [...W.content.querySelectorAll('ol > li')].map(l => l.textContent.trim()), bold: !!W.content.querySelector('p b'),
+      z: !!window.__z };
+  }, [EXCEL, WORD]);
+  check(JSON.stringify(CL.cells) === '[["Program","Cash","Best use"],["CIBC Aventura","0.63¢","up to 2.29¢"],["RBC Avion","0.58¢","2.33¢"]]', 'an Excel range is a table with the same cells', JSON.stringify(CL.cells));
+  check(!/class=|onclick|background|height|border=|<style|mso-/i.test(CL.ex), "Excel's classes, colours, sizes and handlers are gone", CL.ex.slice(0, 200));
+  check(JSON.stringify(CL.cols) === '["width:96px|","width:80px|2"]', 'column widths are kept (72pt = 96px), with their span', JSON.stringify(CL.cols));
+  check(CL.h1 === 'Trip research' && CL.bold, 'Word: the heading and the bold are kept', CL.wd.slice(0, 160));
+  check(JSON.stringify(CL.ul) === '["Hotel near station","JR pass"]' && JSON.stringify(CL.ol) === '["First step"]', "Word's bullets become a real list (numbered stays numbered), without the typed marks", JSON.stringify([CL.ul, CL.ol]));
+  check(!/MsoNormal|mso-|<o:p|xml|font-family|\[if/i.test(CL.wd), "Word's classes, fonts and hidden blocks are gone", CL.wd.slice(0, 200));
+  check(!/onclick|position|<script|<img|javascript|<iframe|9999/i.test(CL.bad) && /<a href="https:\/\/ok\.ca\/x" target="_blank" rel="noopener noreferrer">ok<\/a>/.test(CL.bad) && !CL.z,
+    'scripts, handlers, images, frames, javascript: links and stray styles are removed; safe links kept', CL.bad);
+
+  const MG = await page.evaluate(t => { state.plan = { segments: [], notes: [{ id: 'old', title: 'Old', tags: [],
+      versions: [{ t: '2026-11-01T00:00:00Z', text: 'first' }, { t: '2026-12-01T00:00:00Z', text: t }] }], sel: { kind: 'note', id: 'old' } };
+    normalizePlan(); renderPlan(); const n = state.plan.notes[0];
+    return { kinds: n.versions.map(v => typeof v.html + '/' + (v.text === undefined)), rows: document.querySelectorAll('#plNoteView .pl-ntbl tbody tr').length,
+      v1: plVerText(n.versions[0]), stored: (store.get('sparta.plan', {}).notes[0].versions[1].html || '').slice(0, 7) } }, SAMPLE);
+  check(JSON.stringify(MG.kinds) === '["string/true","string/true"]' && MG.v1 === 'first', 'an old plain-text note becomes rich text, every version, history kept', JSON.stringify(MG));
+  check(MG.rows === 7 && MG.stored === '<h2>Cre', '...its table is a real table, and the change is saved', JSON.stringify(MG));
+
+  const QX = await page.evaluate(x => { state.plan.notes = [{ id: 'xl', title: 'From Excel', tags: [], versions: [{ t: '2026-12-04T00:00:00Z',
+      html: x + '<p><b>CIBC Aventura</b>: flight chart gives 2.29¢.</p>' }] }]; normalizePlan();
+    const A = plAsk('Whats CIBC venture redemption value'); return A && A.best && { label: A.best.label, kind: A.best.kind,
+      note: (A.best.table.notes[A.best.r] || [])[0], card: plAnswerHTML(A).includes('0.63¢') } }, EXCEL);
+  check(QX && QX.kind === 'row' && QX.label === 'CIBC Aventura' && /flight chart/.test(QX.note) && QX.card,
+    'Ask answers from a pasted Excel table: the Aventura row, its explanation, its values', JSON.stringify(QX));
 
   check(errs.length === 0, 'no page errors', JSON.stringify(errs));
   await ctx.close(); await browser.close(); srv.close();
