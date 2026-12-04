@@ -27,7 +27,7 @@ const section = t => console.log(`\n── ${t} ──`);
     normalizePlan();
     const p = state.plan;
     return { n: p.notes.length, tags: p.notes[0].tags, from: p.notes[0].from, to: p.notes[0].to,
-      vers: p.notes[0].versions.length, t2ok: !isNaN(Date.parse(p.notes[0].versions[1].t)),
+      vers: p.notes[0].versions.length, t2ok: !isNaN(Date.parse(p.notes[0].versions[0].t)),
       empty: p.notes[1].versions.length, emptyText: plVerText(p.notes[1].versions[0]),
       id2: typeof p.notes[1].id === 'string' && p.notes[1].id.length > 0,
       sel: p.sel, latest: plNoteText(p.notes[0]) };
@@ -35,7 +35,7 @@ const section = t => console.log(`\n── ${t} ──`);
   check(n1.n === 2, 'non-objects dropped, two notes kept', n1.n);
   check(JSON.stringify(n1.tags) === '["cards","7"]', 'tags trimmed, blanks dropped', JSON.stringify(n1.tags));
   check(n1.from === undefined && n1.to === undefined, 'old From/To dates are dropped (dates were taken off notes)');
-  check(n1.vers === 2 && n1.t2ok, 'bad version time repaired, null version dropped');
+  check(n1.vers === 1 && n1.t2ok, 'a note is one page: only the latest is kept (bad time repaired)');
   check(n1.empty === 1 && n1.emptyText === '' && n1.id2, 'note without versions gets one empty version and an id');
   check(n1.sel && n1.sel.kind === 'seg' && n1.sel.id === 's1', 'stale selection falls back to the first segment', JSON.stringify(n1.sel));
   check(n1.latest === 'b', 'plNoteText is the newest version');
@@ -65,7 +65,7 @@ const section = t => console.log(`\n── ${t} ──`);
     return { title: n && n.title, vers: n && n.versions.length, last: n && plNoteText(n), from: n && n.from,
       sel: state.plan.sel, stored: stored.notes && stored.notes.length };
   });
-  check(rt.title === 'Credit card points value' && rt.vers === 2 && rt.last === 'v2', 'notes and both versions survive', JSON.stringify(rt));
+  check(rt.title === 'Credit card points value' && rt.vers === 1 && rt.last === 'v2', 'the note and its latest page survive', JSON.stringify(rt));
   check(rt.sel && rt.sel.kind === 'note' && rt.sel.id === 'n9', 'selection survives');
   check(rt.stored === 1, 'notes are written to storage');
 
@@ -96,11 +96,11 @@ const section = t => console.log(`\n── ${t} ──`);
     rail: document.querySelector('#plRail .pl-ri[data-kind="note"]').textContent,
     disk: ((store.get('sparta.plan', {}).notes || [])[0] || {}).title } });
   check(a2.title === 'Credit card points value' && JSON.stringify(a2.tags) === '["credit cards","points","rewards"]', 'title and tags save on their own', JSON.stringify(a2));
-  check(a2.v === 1 && a2.text === 'First draft' && /^Saved · v1 · /.test(a2.saved), 'the page saves itself a moment after typing stops: v1', JSON.stringify(a2));
+  check(a2.v === 1 && a2.text === 'First draft' && a2.saved === 'Saved', 'the page saves itself a moment after typing stops; it just says "Saved" (no version, no time)', JSON.stringify(a2));
   check(/Credit card points value/.test(a2.rail) && a2.disk === 'Credit card points value', 'the list and storage follow');
   await typeIn('.ne-body', ' and more'); await page.waitForTimeout(1000);
   check(await page.evaluate(() => state.plan.notes[0].versions.length === 1 && plNoteText(state.plan.notes[0]) === 'First draft and more'),
-    'more typing in the same visit updates the same version');
+    'more typing updates the same page');
 
   // toolbar: a heading and a bulleted list
   await page.click('.ne-body'); await page.keyboard.press('End'); await page.keyboard.press('Enter');
@@ -117,26 +117,18 @@ const section = t => console.log(`\n── ${t} ──`);
   check(JSON.stringify(a3.li) === '["Amex to Aeroplan","Aventura flight chart bold"]' && a3.b === ' bold', '"- " starts a bulleted list; Bold works mid-line', JSON.stringify(a3));
   check(a3.h2on, 'the toolbar shows the list button on while the caret is in the list');
 
-  // a new visit is a new version
-  await page.evaluate(() => { const v = state.plan.notes[0].versions[0]; v.t = '2026-12-01T12:00:00.000Z'; });
+  // many edits are still one page, with no version list or dates anywhere
   await page.click('#plRail .pl-ri[data-kind="seg"]'); await page.waitForTimeout(150);
   await page.click('#plRail .pl-ri[data-kind="note"]'); await page.waitForTimeout(150);
-  check(await page.evaluate(() => state.plan.notes[0].versions.length) === 1, 'just opening a note adds no version');
   await page.click('.ne-body'); await page.keyboard.press('Control+End'); await page.keyboard.press('Enter'); await page.keyboard.type('Second visit');
-  await page.click('.pl-n-tags');                                   // clicking elsewhere in the note does not save early...
-  await page.click('#plAsk'); await page.waitForTimeout(150);       // ...clicking away from it does
-  const a4 = await page.evaluate(() => ({ v: state.plan.notes[0].versions.length,
-    chips: [...document.querySelectorAll('#plNoteView .pl-ver')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')) }));
-  check(a4.v === 2, 'the first change of a new visit is a dated v2, saved on clicking away', JSON.stringify(a4));
-  check(a4.chips.length === 2 && /^v2 · .*\*$/.test(a4.chips[0]) && a4.chips[1] === 'v1 · 1 Dec 2026', 'version chips appear, newest first', JSON.stringify(a4.chips));
-  await page.click('#plNoteView .pl-ver[data-i="0"]'); await page.waitForTimeout(150);
-  const a5 = await page.evaluate(() => ({ ro: !document.querySelector('#plNoteView [contenteditable="true"]'), text: document.querySelector('#plNoteView .pl-nbody').textContent,
-    banner: (document.querySelector('.pl-oldver') || {}).textContent || '' }));
-  check(a5.ro && !/Second visit/.test(a5.text) && /Showing v1/.test(a5.banner), 'v1 opens read-only with a banner', JSON.stringify(a5));
-  await page.click('.pl-nrestore'); await page.waitForTimeout(200);
-  const a6 = await page.evaluate(() => { const n = state.plan.notes[0]; return { v: n.versions.length, last: plNoteText(n), v2: plVerText(n.versions[1]),
-    ed: !!document.querySelector('#plNoteView .ne-body') } });
-  check(a6.v === 3 && !/Second visit/.test(a6.last) && /Second visit/.test(a6.v2) && a6.ed, 'Restore brings v1 back as v3, keeps v2, and the page is editable again', JSON.stringify(a6));
+  await page.click('.pl-n-tags'); await page.click('#plAsk'); await page.waitForTimeout(150);
+  const a4 = await page.evaluate(() => ({ v: state.plan.notes[0].versions.length, txt: plNoteText(state.plan.notes[0]),
+    chips: document.querySelectorAll('#plNoteView .pl-ver, .pl-vers, .pl-nrestore').length,
+    dates: /\b(v\d+|\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\b/.test(document.getElementById('plNoteView').textContent.replace(document.querySelector('.ne-body').textContent, '') + document.getElementById('plRail').textContent) }));
+  check(a4.v === 1 && /Second visit/.test(a4.txt), 'another visit edits the same page (clicking away saves it)', JSON.stringify(a4));
+  check(a4.chips === 0 && !a4.dates, 'no version chips, no restore, no dates in the note or the list', JSON.stringify(a4));
+  check(await page.evaluate(() => /^Findings|^First draft/.test(document.querySelector('#plRail .pl-ri[data-kind="note"] small').textContent)),
+    'the list shows the first line of the page under the title', await page.evaluate(() => document.querySelector('#plRail .pl-ri[data-kind="note"] small').textContent));
 
   // leaving the tab mid-typing saves; switching items saves
   await page.click('.ne-body'); await page.keyboard.press('Control+End'); await page.keyboard.type(' tail');
@@ -270,7 +262,7 @@ const section = t => console.log(`\n── ${t} ──`);
       kv: [...a.querySelectorAll('.pl-kv div')].map(d => d.querySelector('span').textContent + '=' + d.querySelector('b').textContent),
       p: (a.querySelector('p') || {}).textContent, src: (a.querySelector('.src a') || {}).textContent } });
   check(C && /“venture” read as Aventura/.test(C.q), 'the card says how the question was read', C && C.q);
-  check(C && /^CIBC Aventura/.test(C.hd) && /Credit card points value/.test(C.hd) && /saved 3 Dec 2026/.test(C.hd), 'the row name, the note and the date it was saved', C && C.hd);
+  check(C && /^CIBC Aventura/.test(C.hd) && /Credit card points value/.test(C.hd) && !/saved|Dec/.test(C.hd), 'the row name and the note it came from (no date)', C && C.hd);
   check(C && JSON.stringify(C.kv) === '["Cash / bill payment=0.63¢","Best use=up to 2.29¢","60K as cash=$378","60K at best use=up to $1,374"]', 'every value in the row, under its column name', JSON.stringify(C && C.kv));
   check(C && /^Pay with Points gives 0\.63¢/.test(C.p) && C.src === 'creditcardgenius.ca', 'with the explanation and the source', JSON.stringify(C));
   await page.click('#plAnswer [data-open]'); await page.waitForTimeout(250);
@@ -364,8 +356,8 @@ const section = t => console.log(`\n── ${t} ──`);
       versions: [{ t: '2026-11-01T00:00:00Z', text: 'first' }, { t: '2026-12-01T00:00:00Z', text: t }] }], sel: { kind: 'note', id: 'old' } };
     normalizePlan(); renderPlan(); const n = state.plan.notes[0];
     return { kinds: n.versions.map(v => typeof v.html + '/' + (v.text === undefined)), rows: document.querySelectorAll('#plNoteView table tbody tr').length,
-      v1: plVerText(n.versions[0]), stored: (store.get('sparta.plan', {}).notes[0].versions[1].html || '').slice(0, 7) } }, SAMPLE);
-  check(JSON.stringify(MG.kinds) === '["string/true","string/true"]' && MG.v1 === 'first', 'an old plain-text note becomes rich text, every version, history kept', JSON.stringify(MG));
+      stored: (store.get('sparta.plan', {}).notes[0].versions[0].html || '').slice(0, 7) } }, SAMPLE);
+  check(JSON.stringify(MG.kinds) === '["string/true"]', 'an old plain-text note becomes rich text (its latest page)', JSON.stringify(MG));
   check(MG.rows === 7 && MG.stored === '<h2>Cre', '...its table is a real table, and the change is saved', JSON.stringify(MG));
 
   const QX = await page.evaluate(x => { state.plan.notes = [{ id: 'xl', title: 'From Excel', tags: [], versions: [{ t: '2026-12-04T00:00:00Z',

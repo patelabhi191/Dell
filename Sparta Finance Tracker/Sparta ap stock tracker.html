@@ -2174,13 +2174,6 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .pl-nview .pl-nmeta{font-size:11.5px;color:var(--text-dim);margin-bottom:12px}
 .pl-nview .pl-ntext{font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .pl-nacts{display:flex;gap:6px;flex:none}
-.pl-vers{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.pl-ver{font:inherit;font-size:11px;padding:3px 10px;border-radius:999px;cursor:pointer;
-  border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--text-dim)}
-.pl-ver.on{border-color:rgba(94,234,212,.5);color:var(--teal)}
-.pl-oldver{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
-  font-size:11.5px;color:var(--text-dim);padding:8px 12px;margin-bottom:12px;border-radius:12px;
-  border:1px dashed rgba(255,255,255,.18)}
 .pl-ntags{margin-top:12px;display:flex;gap:5px;flex-wrap:wrap}
 .pl-nbody{font-size:12.5px;line-height:1.55;overflow-wrap:anywhere}
 .pl-rich h1{font-size:19px;margin:6px 0 8px;text-transform:none;letter-spacing:0;color:var(--text)}
@@ -12622,6 +12615,10 @@ function normalizePlan(){
       return typeof v.html==='string' ? { t:tt, html:v.html } : { t:tt, text:String(v.text==null?'':v.text) };
     }).filter(Boolean);
     if(!versions.length) versions.push({t:new Date().toISOString(), html:''});
+    /* ONE PAGE PER NOTE. Notes kept a dated version per edit for a while; the
+       owner edits too often for that to mean anything (4 Dec), so a note is just
+       its latest page and older copies are let go. */
+    versions.splice(0, versions.length-1);
     const tags=(Array.isArray(n.tags)?n.tags:[]).map(x=>String(x).trim()).filter(Boolean);
     // (From/To dates were taken off notes on 4 Dec at the owner's request; old ones are dropped)
     return { id: idOk(n.id)?n.id:uid(), title: String(n.title==null?'':n.title), tags, versions };
@@ -12851,10 +12848,11 @@ function plSegRailHTML(seg){
 }
 function plNoteRailHTML(n){
   const sel=state.plan.sel, on=sel&&sel.kind==='note'&&sel.id===n.id;
-  const last=n.versions[n.versions.length-1];
+  // the first line of the page under the title, so notes can be told apart at a glance
+  const line=plNoteText(n).split('\n').map(x=>x.replace(/\t/g,' · ').trim()).find(Boolean)||'Empty note';
   return '<button type="button" class="pl-ri'+(on?' on':'')+'" data-kind="note" data-id="'+n.id+'"'+
     (on?' aria-current="true"':'')+'><b>'+plEsc(n.title||'Untitled note')+
-    '</b><small>v'+n.versions.length+' · '+plDay(last.t)+'</small></button>';
+    '</b><small>'+plEsc(line.length>60?line.slice(0,60)+'…':line)+'</small></button>';
 }
 // The list alone: rebuilt freely, since nothing in it is ever being typed into.
 function plRenderRail(){
@@ -13253,12 +13251,11 @@ function plAnswerHTML(A){
     '<p>Nothing in your plans or notes answers “'+plEsc(A.q)+'”.'+
     (A.weak ? ' Did you mean <button type="button" class="open" data-more="0">'+plEsc(A.weak.label)+'</button>?' : '')+'</p>'+
     (A.weak?'':more)+'</div>';
-  const saved=n=>' · saved '+plDay(n.versions[n.versions.length-1].t);
   const read = b.why && b.why.length ? ' · “'+plEsc(b.why[0][0])+'” read as '+plEsc(b.row[0].split(/\s+/).find(w=>plWords(w).includes(b.why[0][1]))||b.why[0][1]) : '';
   if(b.kind==='row'){
     const t=b.table, notes=t.notes[b.r]||[], P=plParseHTML(plVerHTML(b.n.versions[b.n.versions.length-1]));
     return '<div class="pl-ans">'+x+'<div class="q">Best match'+read+'</div>'+
-      '<div class="hd">'+plEsc(b.row[0])+'<small>from “'+plEsc(b.n.title||'Untitled note')+'”'+saved(b.n)+'</small></div>'+
+      '<div class="hd">'+plEsc(b.row[0])+'<small>from “'+plEsc(b.n.title||'Untitled note')+'”</small></div>'+
       '<div class="pl-kv">'+t.head.slice(1).map((h,i)=>b.row[i+1] ? '<div><span>'+plEsc(h)+'</span><b>'+plEsc(b.row[i+1])+'</b></div>' : '').join('')+'</div>'+
       notes.map(p=>'<p>'+plInline(p)+'</p>').join('')+
       (P.sources.length ? '<div class="src">Source: '+P.sources.slice(0,2).map(u=>'<a href="'+plEsc(u)+'" target="_blank" rel="noopener noreferrer">'+plEsc(plHost(u))+'</a>').join(' · ')+'</div>' : '')+
@@ -13267,7 +13264,7 @@ function plAnswerHTML(A){
   if(b.kind==='note'){
     const P=plParseHTML(plVerHTML(b.n.versions[b.n.versions.length-1])), first=P.blocks.find(x=>x.k==='p');
     return '<div class="pl-ans">'+x+'<div class="q">Best match · note</div>'+
-      '<div class="hd">'+plEsc(b.n.title||'Untitled note')+'<small>v'+b.n.versions.length+saved(b.n)+'</small></div>'+
+      '<div class="hd">'+plEsc(b.n.title||'Untitled note')+(b.n.tags.length?'<small>'+plEsc(b.n.tags.join(', '))+'</small>':'')+'</div>'+
       (first ? '<p>'+plInline(first.text.length>240?first.text.slice(0,240)+'…':first.text)+'</p>' : '')+
       '<button type="button" class="open" data-open="1">Open the note</button>'+more+'</div>';
   }
@@ -13305,25 +13302,13 @@ function plRefreshLive(){ if($('plRail')) plRenderRail() }
 /* ============ Notes: a page you type straight into ============
    Like OneNote: no Edit or Save. The title, the tags and the page itself are
    live; it saves on its own a moment after you stop typing, when you click
-   away, and when you leave the note. Each VISIT that changes the page is one
-   dated version: the first change opens a new version and the rest of that
-   visit keeps updating it, so history reads "what it looked like each time I
-   worked on it", not one entry per keystroke. Older versions open read-only,
-   with Restore. */
-let plNoteVer=null;                      // {id, i}: an older version being looked at
+   away, and when you leave the note. A note is one page: no versions, no dates. */
 let plNoteHit=null;                      // {id, t, r}: the table row an answer pointed at
-let plNoteSess=null;                     // {id, i}: the version this visit is writing into
 let plNoteTimer=null;
 const PL_BAR=[['p','Text','Body text'],['h1','H1','Heading 1'],['h2','H2','Heading 2'],null,
   ['bold','<b>B</b>','Bold (Ctrl/⌘+B)'],['italic','<i>I</i>','Italic (Ctrl/⌘+I)'],['underline','<u>U</u>','Underline (Ctrl/⌘+U)'],null,
   ['ul','• List','Bulleted list'],['ol','1. List','Numbered list'],null,['table','▦ Table','Insert a table'],null,
   ['undo','↶','Undo'],['redo','↷','Redo']];
-function plNoteSavedTxt(n){ const V=n.versions; return 'Saved · v'+V.length+' · '+plDay(V[V.length-1].t) }
-function plVersChips(n,at){
-  const V=n.versions; if(V.length<2) return '';
-  return '<div class="pl-vers" aria-label="Versions">'+V.map((v,i)=>({v,i})).reverse().map(({v,i})=>
-    '<button type="button" class="pl-ver'+(i===at?' on':'')+'" data-i="'+i+'" aria-pressed="'+(i===at)+'">v'+(i+1)+' · '+plDay(v.t)+'</button>').join('')+'</div>';
-}
 // the editable page: the same cleaned html, tables marked so an answer can highlight a row
 function plEditBodyHTML(html,hit){
   const tp=document.createElement('template'); tp.innerHTML=plClean(html);
@@ -13335,19 +13320,11 @@ function plEditBodyHTML(html,hit){
 function plNoteViewHTML(n){
   if(!n) return '';
   const V=n.versions, last=V.length-1;
-  const at=plNoteVer && plNoteVer.id===n.id && V[plNoteVer.i] ? plNoteVer.i : last;
-  const head='<div class="pl-ntop"><input class="ne-title pl-n-title" type="text" value="'+plEsc(n.title)+'" placeholder="Untitled note" aria-label="Note title"'+(at!==last?' disabled':'')+'>'+
+  const head='<div class="pl-ntop"><input class="ne-title pl-n-title" type="text" value="'+plEsc(n.title)+'" placeholder="Untitled note" aria-label="Note title">'+
     '<button type="button" class="pl-segdel pl-ndel" title="Delete note" aria-label="Delete note">'+PL_TRASH+'</button></div>';
-  if(at!==last){                          // an older version: read-only, with Restore
-    return '<div class="pl-card pl-nview" data-id="'+n.id+'">'+head+plVersChips(n,at)+
-      '<div class="pl-oldver"><span>Showing v'+(at+1)+' from '+plDay(V[at].t)+' — the latest is v'+(last+1)+'.</span>'+
-      '<button type="button" class="btn pl-nrestore">Restore this version</button></div>'+
-      plNoteBodyHTML(plVerHTML(V[at]),null)+'</div>';
-  }
   return '<div class="pl-card pl-nview pl-ned" data-id="'+n.id+'">'+head+
     '<div class="ne-det"><label>Tags <input class="pl-n-tags" type="text" value="'+plEsc(n.tags.join(', '))+'" placeholder="credit cards, points"></label>'+
-    '<span class="ne-saved" aria-live="polite">'+plNoteSavedTxt(n)+'</span></div>'+
-    plVersChips(n,at)+
+    '<span class="ne-saved" aria-live="polite">Saved</span></div>'+
     '<div class="ne-bar" role="toolbar" aria-label="Formatting">'+PL_BAR.map(b=>b?'<button type="button" data-cmd="'+b[0]+'" title="'+b[2]+'" aria-label="'+b[2]+'">'+b[1]+'</button>':'<i class="sep"></i>').join('')+'</div>'+
     '<div class="ne-tt" role="toolbar" aria-label="Table" hidden><span>Table:</span>'+
       [['addrow','+ Row'],['addcol','+ Column'],['delrow','− Row'],['delcol','− Column'],['deltable','Delete table']].map(b=>
@@ -13364,7 +13341,6 @@ function plNoteRemove(n){
   const next=state.plan.notes[Math.min(at,state.plan.notes.length-1)];
   state.plan.sel = next ? {kind:'note', id:next.id}
     : state.plan.segments.length ? {kind:'seg', id:state.plan.segments[0].id} : null;
-  if(plNoteSess && plNoteSess.id===n.id) plNoteSess=null;
 }
 // Read the open page into the note. Returns true when anything changed.
 function plNoteSave(){
@@ -13377,19 +13353,13 @@ function plNoteSave(){
   let changed=false;
   if(title!==n.title){ n.title=title; changed=true }
   if(tags.join('\u0001')!==n.tags.join('\u0001')){ n.tags=tags; changed=true }
-  const V=n.versions, last=V[V.length-1], lastHTML=plClean(plVerHTML(last));
-  if(html!==lastHTML){
-    changed=true;
-    if(plNoteSess && plNoteSess.id===n.id && V[plNoteSess.i]) V[plNoteSess.i]={t:now,html};   // same visit: same version
-    else if(V.length===1 && !plVerText(last).trim() && !/<table/i.test(lastHTML)){ V[0]={t:now,html}; plNoteSess={id:n.id,i:0} }
-    else { V.push({t:now,html}); plNoteSess={id:n.id,i:V.length-1} }
-  }
+  // one page: a change simply replaces it
+  const V=n.versions, last=V[V.length-1];
+  if(html!==plClean(plVerHTML(last))){ changed=true; V.splice(0,V.length,{t:now,html}) }
   if(changed){
     planPersist(); plRenderRail();
-    const sv=box.querySelector('.ne-saved'); if(sv) sv.textContent=plNoteSavedTxt(n);
-    const vc=box.querySelector('.pl-vers'), chips=plVersChips(n,V.length-1);
-    if(vc) vc.outerHTML=chips||''; else if(chips) box.querySelector('.ne-det').insertAdjacentHTML('afterend',chips);
   }
+  const sv=box.querySelector('.ne-saved'); if(sv) sv.textContent='Saved';
   return changed;
 }
 function plNoteSaveSoon(){
@@ -13538,13 +13508,6 @@ if($('plNoteView')){
     // in the page a click puts the caret in a link; Ctrl/⌘+click opens it
     const lk=e.target.closest('.ne-body a[href]');
     if(lk){ if(e.ctrlKey||e.metaKey){ e.preventDefault(); window.open(lk.href,'_blank','noopener,noreferrer') } else e.preventDefault(); return }
-    const ver=e.target.closest('.pl-ver');
-    if(ver){ plNoteSave(); const i=+ver.dataset.i; plNoteVer = i===n.versions.length-1 ? null : {id:n.id, i}; renderPlan(); return }
-    if(e.target.closest('.pl-nrestore') && plNoteVer && n.versions[plNoteVer.i]){
-      // restoring keeps the history: the old page comes back as a new, dated version
-      n.versions.push({t:new Date().toISOString(), html:plVerHTML(n.versions[plNoteVer.i])});
-      plNoteVer=null; plNoteSess=null; planPersist(); renderPlan(); toast('Version restored'); return;
-    }
     if(e.target.closest('.pl-ndel')){
       if(!confirm('Delete "'+(n.title||'this note')+'" and all '+n.versions.length+' version'+
                   (n.versions.length===1?'':'s')+'? This cannot be undone.')) return;
@@ -13585,7 +13548,7 @@ if($('plNewNote')) $('plNewNote').onclick=()=>{
   plNoteSave();
   const id=uid();
   state.plan.notes.push({id,title:'',tags:[],versions:[{t:new Date().toISOString(),html:''}]});
-  state.plan.sel={kind:'note', id}; plNoteVer=null; plNoteSess=null;
+  state.plan.sel={kind:'note', id};
   planPersist(); renderPlan();
   const t=$('plNoteView').querySelector('.pl-n-title'); if(t) t.focus();
 };
@@ -13594,8 +13557,6 @@ function plSelect(kind,id){
   plNoteSave();
   const was=state.plan.sel, wasNote=was && was.kind==='note' && plNote(was.id);
   if(wasNote && !(kind==='note' && id===was.id) && plNoteBlank(wasNote)){ plNoteRemove(wasNote); planPersist() }
-  if(!(was && was.kind===kind && was.id===id)) plNoteSess=null;    // a new visit
-  plNoteVer=null;
   if(plNoteHit && !(kind==='note' && plNoteHit.id===id)) plNoteHit=null;
   state.plan.sel={kind,id}; planFlush(); planPersistView(); renderPlan();
 }

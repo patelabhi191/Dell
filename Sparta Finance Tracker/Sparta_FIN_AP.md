@@ -2452,6 +2452,12 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Notes: no versions, no dates** (2026-12-04). The owner edits too often for per-visit versions to
+  mean anything: a note is now one page. `normalizePlan` keeps only the latest version (older copies
+  are let go), every save replaces it, and the version chips, read-only old view, Restore,
+  `plNoteSess`/`plNoteVer` and their CSS are gone. The status just says "Saving…" / "Saved". The list
+  shows the first line of the page under the title instead of "v2 · 3 Dec 2026", and the Ask card
+  names the note without a date.
 - **Plan round 2 · step 4: table tools** (2026-12-04). With the caret in a table a strip (`.ne-tt`)
   appears under the toolbar: + Row (below the caret's row; from the header, at the top of the body),
   + Column (right of the caret, a heading cell in the header), − Row, − Column (an emptied table
