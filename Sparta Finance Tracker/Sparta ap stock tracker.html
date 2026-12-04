@@ -12429,8 +12429,35 @@ function normalizePlan(){
     return { id:idOk(s.id)?s.id:uid(), name:String(s.name==null?'':s.name),
              start: isFinite(st)?st:0, open: !!s.open, items };
   }).filter(Boolean);
+  /* NOTES live inside the plan, so they sync, reset and store with it for free.
+     Each save appends a dated version: versions[0] is the oldest, the last one
+     is what is shown. A note with From/To dates also shows the spend in that
+     range, which is how a "Black Friday 2026" note works -- no second type. */
+  if(!Array.isArray(p.notes)) p.notes=[];
+  p.notes = p.notes.map(n=>{
+    if(!n || typeof n!=='object' || Array.isArray(n)) return null;
+    const versions=(Array.isArray(n.versions)?n.versions:[]).map(v=>{
+      if(!v || typeof v!=='object') return null;
+      const t=String(v.t==null?'':v.t);
+      return { t: isNaN(Date.parse(t)) ? new Date().toISOString() : t,
+               text: String(v.text==null?'':v.text) };
+    }).filter(Boolean);
+    if(!versions.length) versions.push({t:new Date().toISOString(), text:''});
+    const tags=(Array.isArray(n.tags)?n.tags:[]).map(x=>String(x).trim()).filter(Boolean);
+    return { id: idOk(n.id)?n.id:uid(), title: String(n.title==null?'':n.title), tags,
+             from: plDateOk(n.from)?n.from:'', to: plDateOk(n.to)?n.to:'', versions };
+  }).filter(Boolean);
+  // What the right-hand side shows. Falls back to the first segment, then note.
+  const sel=p.sel, ok=sel && typeof sel==='object' &&
+    (sel.kind==='seg' ? p.segments.some(x=>x.id===sel.id)
+     : sel.kind==='note' ? p.notes.some(x=>x.id===sel.id) : false);
+  if(!ok) p.sel = p.segments.length ? {kind:'seg', id:p.segments[0].id}
+                : p.notes.length ? {kind:'note', id:p.notes[0].id} : null;
+  else p.sel = {kind:sel.kind, id:sel.id};
   return p;
 }
+const plNote=id=>state.plan.notes.find(n=>n.id===id);
+const plNoteText=n=>n.versions[n.versions.length-1].text;
 normalizePlan();
 let plEditId=null;                       // one row at a time, across all segments
 let plSaveTimer=null;

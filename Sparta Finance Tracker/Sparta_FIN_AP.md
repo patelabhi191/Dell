@@ -2452,6 +2452,13 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan · Segments + Notes, step 1: data** (2026-12-04). The Plan tab is becoming one layout: a left
+  list of Segments and Notes, the selected one on the right (approved preview). This step only adds the
+  data: `state.plan.notes = [{id,title,tags,from,to,versions:[{t,text}]}]` (newest version last;
+  `plNoteText(n)`; a note with From/To also shows the spend in that range -- no separate event type) and
+  `state.plan.sel = {kind:'seg'|'note', id}` (falls back to the first segment, then note). Both live
+  inside `state.plan`, so storage, sync and reset need no change. `normalizePlan` repairs bad dates,
+  times, tags and ids. New suite `tests/test-library.js`.
 - **Header back to one row** (2026-12-03). The owner wanted the original look (their reference image):
   brand on the left, CAD/USD + accounts + Live + Settings right-aligned beside it. The All / ABI / POO
   filter (`#dWhoSeg`) moved from the top row to the right end of the page-navigation row (Dashboard
