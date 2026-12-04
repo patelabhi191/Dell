@@ -2,6 +2,7 @@
    carry dated versions, can have a From/To range, and are searchable. */
 const { serve, open, launch, SEED } = require('./lib');
 const { APP } = require('./paths');
+const SAMPLE = require('./lib-sample');
 
 let pass = 0, fail = 0;
 const check = (c, label, extra = '') => { c ? pass++ : fail++;
@@ -68,89 +69,132 @@ const section = t => console.log(`\n── ${t} ──`);
   check(rt.sel && rt.sel.kind === 'note' && rt.sel.id === 'n9', 'selection survives');
   check(rt.stored === 1, 'notes are written to storage');
 
-  section('3. Notes: new, save, versions, restore, delete');
+  section('3. Notes: type straight in, autosave, versions, restore, delete');
   let confirms = 0; page.on('dialog', d => { confirms++; d.accept(); });
   await page.evaluate(() => { state.plan = { segments: [{ id: 's1', name: 'Dec', start: 0, items: [] }] };
     normalizePlan(); planPersist(); applyView('plan'); renderPlan(); });
   await page.waitForTimeout(200);
+  const typeIn = async (sel, text) => { await page.click(sel); await page.keyboard.type(text); };
   await page.click('#plNewNote'); await page.waitForTimeout(200);
   const a1 = await page.evaluate(() => ({ n: state.plan.notes.length, sel: state.plan.sel.kind,
-    form: !!document.querySelector('#plNoteView .pl-nedit'), focus: document.activeElement.id,
+    ed: !!document.querySelector('#plNoteView .pl-ned .ne-body[contenteditable="true"]'), focus: document.activeElement.classList.contains('pl-n-title'),
+    noButtons: !document.querySelector('#plNoteView .pl-nsave, #plNoteView .pl-nedbtn'), bar: document.querySelectorAll('#plNoteView .ne-bar button').length,
     segShown: !!document.querySelector('#planSegs .pl-seg.open') }));
-  check(a1.n === 1 && a1.sel === 'note' && a1.form, '+ New note adds one, selects it and opens the edit form', JSON.stringify(a1));
-  check(a1.focus === 'plNTitle' && !a1.segShown, 'focus lands in the title; the segment is off screen');
-  await page.click('.pl-ncancel'); await page.waitForTimeout(200);
-  check(await page.evaluate(() => state.plan.notes.length) === 0, 'Cancel on a note with nothing in it throws it away');
-  check(await page.evaluate(() => state.plan.sel.kind) === 'seg', '...and goes back to the segment');
+  check(a1.n === 1 && a1.sel === 'note' && a1.ed && a1.noButtons, '+ New note opens a page you type straight into (no Edit/Save)', JSON.stringify(a1));
+  check(a1.focus && !a1.segShown && a1.bar === 11, 'focus lands in the title; the formatting toolbar is there', JSON.stringify(a1));
+  await page.click('#plRail .pl-ri[data-kind="seg"]'); await page.waitForTimeout(200);
+  check(await page.evaluate(() => state.plan.notes.length) === 0, 'leaving a note with nothing in it throws it away');
 
   await page.click('#plNewNote'); await page.waitForTimeout(200);
-  await page.fill('.pl-n-title', 'Credit card points value');
+  await page.keyboard.type('Credit card points value');
   await page.fill('.pl-n-tags', 'credit cards, points ,, rewards');
-  await page.fill('.pl-n-text', 'First draft');
-  await page.click('.pl-nsave'); await page.waitForTimeout(200);
+  await typeIn('.ne-body', 'First draft');
+  check(await page.evaluate(() => document.querySelector('.ne-saved').textContent) === 'Saving…', 'typing shows "Saving…"');
+  await page.waitForTimeout(1000);
   const a2 = await page.evaluate(() => { const n = state.plan.notes[0]; return { title: n.title, tags: n.tags, v: n.versions.length,
-    text: plNoteText(n), shown: document.querySelector('#plNoteView .pl-nbody').textContent,
+    text: plNoteText(n), saved: document.querySelector('.ne-saved').textContent,
     rail: document.querySelector('#plRail .pl-ri[data-kind="note"]').textContent,
-    disk: (store.get('sparta.plan', {}).notes || []).length } });
-  check(a2.title === 'Credit card points value' && JSON.stringify(a2.tags) === '["credit cards","points","rewards"]', 'title and tags saved', JSON.stringify(a2));
-  check(a2.v === 1 && a2.text === 'First draft', 'the first save is v1 (no blank version before it)');
-  check(a2.shown === 'First draft' && /Credit card points value/.test(a2.rail) && /v1/.test(a2.rail), 'shown on the right and in the list', JSON.stringify(a2) + JSON.stringify(errs));
-  check(a2.disk === 1, 'saved to storage');
+    disk: ((store.get('sparta.plan', {}).notes || [])[0] || {}).title } });
+  check(a2.title === 'Credit card points value' && JSON.stringify(a2.tags) === '["credit cards","points","rewards"]', 'title and tags save on their own', JSON.stringify(a2));
+  check(a2.v === 1 && a2.text === 'First draft' && /^Saved · v1 · /.test(a2.saved), 'the page saves itself a moment after typing stops: v1', JSON.stringify(a2));
+  check(/Credit card points value/.test(a2.rail) && a2.disk === 'Credit card points value', 'the list and storage follow');
+  await typeIn('.ne-body', ' and more'); await page.waitForTimeout(1000);
+  check(await page.evaluate(() => state.plan.notes[0].versions.length === 1 && plNoteText(state.plan.notes[0]) === 'First draft and more'),
+    'more typing in the same visit updates the same version');
 
-  await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
-  await page.click('.pl-nsave'); await page.waitForTimeout(150);
-  check(await page.evaluate(() => state.plan.notes[0].versions.length) === 1, 'saving the same text does not add a version');
+  // toolbar: a heading and a bulleted list
+  await page.click('.ne-body'); await page.keyboard.press('End'); await page.keyboard.press('Enter');
+  await page.keyboard.type('Findings'); await page.click('.ne-bar [data-cmd="h2"]');
+  await page.keyboard.press('End'); await page.keyboard.press('Enter'); await page.click('.ne-bar [data-cmd="p"]');
+  await page.keyboard.type('- Amex to Aeroplan');
+  await page.keyboard.press('Enter'); await page.keyboard.type('Aventura flight chart');
+  await page.click('.ne-bar [data-cmd="bold"]'); await page.keyboard.type(' bold');
+  await page.waitForTimeout(1000);
+  const a3 = await page.evaluate(() => { const T = document.createElement('template'); T.innerHTML = plVerHTML(state.plan.notes[0].versions[0]);
+    return { h2: (T.content.querySelector('h2') || {}).textContent, li: [...T.content.querySelectorAll('ul > li')].map(l => l.textContent), b: (T.content.querySelector('li b') || {}).textContent,
+      h2on: document.querySelector('.ne-bar [data-cmd="ul"]').classList.contains('on') } });
+  check(a3.h2 === 'Findings', 'H2 in the toolbar makes a heading', JSON.stringify(a3));
+  check(JSON.stringify(a3.li) === '["Amex to Aeroplan","Aventura flight chart bold"]' && a3.b === ' bold', '"- " starts a bulleted list; Bold works mid-line', JSON.stringify(a3));
+  check(a3.h2on, 'the toolbar shows the list button on while the caret is in the list');
+
+  // a new visit is a new version
   await page.evaluate(() => { const v = state.plan.notes[0].versions[0]; v.t = '2026-12-01T12:00:00.000Z'; });
-  await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
-  await page.fill('.pl-n-text', 'Amex MR\t1¢\nCIBC Aventura\t0.63¢');
-  await page.click('.pl-nsave'); await page.waitForTimeout(200);
-  const a3 = await page.evaluate(() => ({ v: state.plan.notes[0].versions.length,
-    chips: [...document.querySelectorAll('#plNoteView .pl-ver')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')) }));
-  check(a3.v === 2, 'changed text adds a dated v2');
-  check(a3.chips.length === 2 && /^v2 · .*\*$/.test(a3.chips[0]) && a3.chips[1] === 'v1 · 1 Dec 2026', 'version chips, newest first, v2 selected', JSON.stringify(a3.chips));
-  await page.click('#plNoteView .pl-ver[data-i="0"]'); await page.waitForTimeout(150);
-  const a4 = await page.evaluate(() => ({ text: document.querySelector('#plNoteView .pl-nbody').textContent,
-    banner: (document.querySelector('.pl-oldver') || {}).textContent || '' }));
-  check(a4.text === 'First draft' && /Showing v1/.test(a4.banner), 'clicking v1 shows the older text with a banner', JSON.stringify(a4));
-  await page.click('.pl-nrestore'); await page.waitForTimeout(200);
-  const a5 = await page.evaluate(() => { const n = state.plan.notes[0]; return { v: n.versions.length, text: plNoteText(n),
-    v2: plVerText(n.versions[1]), banner: !!document.querySelector('.pl-oldver') } });
-  check(a5.v === 3 && a5.text === 'First draft' && a5.v2.startsWith('Amex'), 'restore brings v1 back as a new v3; v2 is kept', JSON.stringify(a5));
-  check(!a5.banner, 'and the view is back on the latest');
-
-  // switching away from an open edit keeps the note, drops the unsaved typing
-  await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
-  await page.fill('.pl-n-text', 'unsaved');
-  await page.click('#plRail .pl-ri[data-kind="seg"]'); await page.waitForTimeout(200);
-  check(await page.evaluate(() => state.plan.notes.length === 1 && plNoteText(state.plan.notes[0]) === 'First draft'),
-    'picking something else while editing keeps the saved note, not the unsaved text');
-
-  const fb = await page.evaluate(() => { fbUserEdited = false; const u = state.updatedAt;
-    document.getElementById('plNewNote').click(); return { e: fbUserEdited } });
-  check(fb.e === true, 'creating a note counts as a user edit (so it syncs)');
-  await page.click('.pl-ncancel'); await page.waitForTimeout(150);
-
+  await page.click('#plRail .pl-ri[data-kind="seg"]'); await page.waitForTimeout(150);
   await page.click('#plRail .pl-ri[data-kind="note"]'); await page.waitForTimeout(150);
+  check(await page.evaluate(() => state.plan.notes[0].versions.length) === 1, 'just opening a note adds no version');
+  await page.click('.ne-body'); await page.keyboard.press('Control+End'); await page.keyboard.press('Enter'); await page.keyboard.type('Second visit');
+  await page.click('.pl-n-tags');                                   // clicking elsewhere in the note does not save early...
+  await page.click('#plAsk'); await page.waitForTimeout(150);       // ...clicking away from it does
+  const a4 = await page.evaluate(() => ({ v: state.plan.notes[0].versions.length,
+    chips: [...document.querySelectorAll('#plNoteView .pl-ver')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')) }));
+  check(a4.v === 2, 'the first change of a new visit is a dated v2, saved on clicking away', JSON.stringify(a4));
+  check(a4.chips.length === 2 && /^v2 · .*\*$/.test(a4.chips[0]) && a4.chips[1] === 'v1 · 1 Dec 2026', 'version chips appear, newest first', JSON.stringify(a4.chips));
+  await page.click('#plNoteView .pl-ver[data-i="0"]'); await page.waitForTimeout(150);
+  const a5 = await page.evaluate(() => ({ ro: !document.querySelector('#plNoteView [contenteditable="true"]'), text: document.querySelector('#plNoteView .pl-nbody').textContent,
+    banner: (document.querySelector('.pl-oldver') || {}).textContent || '' }));
+  check(a5.ro && !/Second visit/.test(a5.text) && /Showing v1/.test(a5.banner), 'v1 opens read-only with a banner', JSON.stringify(a5));
+  await page.click('.pl-nrestore'); await page.waitForTimeout(200);
+  const a6 = await page.evaluate(() => { const n = state.plan.notes[0]; return { v: n.versions.length, last: plNoteText(n), v2: plVerText(n.versions[1]),
+    ed: !!document.querySelector('#plNoteView .ne-body') } });
+  check(a6.v === 3 && !/Second visit/.test(a6.last) && /Second visit/.test(a6.v2) && a6.ed, 'Restore brings v1 back as v3, keeps v2, and the page is editable again', JSON.stringify(a6));
+
+  // leaving the tab mid-typing saves; switching items saves
+  await page.click('.ne-body'); await page.keyboard.press('Control+End'); await page.keyboard.type(' tail');
+  await page.evaluate(() => applyView('yearly'));
+  check(await page.evaluate(() => / tail$/.test(plNoteText(state.plan.notes[0]))), 'leaving the Plan tab mid-typing saves at once');
+  await page.evaluate(() => applyView('plan')); await page.waitForTimeout(150);
+
+  const fb = await page.evaluate(() => { fbUserEdited = false; document.getElementById('plNewNote').click(); return { e: fbUserEdited } });
+  check(fb.e === true, 'creating a note counts as a user edit (so it syncs)');
+  await page.click('#plRail .pl-ri[data-kind="note"]'); await page.waitForTimeout(150);
+  check(await page.evaluate(() => state.plan.notes.length) === 1, 'the untouched new note was thrown away on leaving it');
   const c0 = confirms;
   await page.click('.pl-ndel'); await page.waitForTimeout(200);
   check(confirms === c0 + 1 && await page.evaluate(() => state.plan.notes.length) === 0, 'delete asks first, then removes the note');
   check(await page.evaluate(() => state.plan.sel && state.plan.sel.kind === 'seg'), '...and the segment is shown again');
 
-  // a title with markup is text
+  // markup typed as text stays text
   await page.evaluate(() => { state.plan.notes = [{ id: 'x1', title: '<img src=x onerror=window.__p=1>', tags: ['<b>t</b>'],
     versions: [{ t: '2026-12-01T00:00:00Z', text: '<script>window.__p=1</script>' }] }]; state.plan.sel = { kind: 'note', id: 'x1' };
     normalizePlan(); renderPlan(); });
   await page.waitForTimeout(200);
-  check(await page.evaluate(() => !window.__p && !document.querySelector('#plNoteView img, #plRail img, #plNoteView .pl-ntags b')),
-    'titles, tags and text with markup are shown as text');
-  await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
-  check(await page.evaluate(() => document.querySelector('.pl-n-title').value === '<img src=x onerror=window.__p=1>' &&
-    document.querySelector('.pl-n-text').textContent === '<script>window.__p=1</script>' && !document.querySelector('.pl-n-text script') && !window.__p),
-    'and come back exactly, as text, in the edit form');
-  await page.click('.pl-ncancel');
+  check(await page.evaluate(() => !window.__p && !document.querySelector('#plNoteView img, #plRail img, #plNoteView script') &&
+    document.querySelector('.pl-n-title').value === '<img src=x onerror=window.__p=1>' && document.querySelector('.pl-n-tags').value === '<b>t</b>' &&
+    document.querySelector('.ne-body').textContent === '<script>window.__p=1</script>'), 'titles, tags and text with markup are shown, and kept, as text');
+
+  for (const w of [390, 320]) {
+    await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(150);
+    const F = await page.evaluate(t => { state.plan.notes = [{ id: 'w', title: 'Wide', tags: [], versions: [{ t: '2026-12-04T00:00:00Z', text: t }] }];
+      state.plan.sel = { kind: 'note', id: 'w' }; normalizePlan(); renderPlan();
+      const card = document.querySelector('#plNoteView .pl-nview').getBoundingClientRect(), sec = document.querySelector('#planView > section').getBoundingClientRect(),
+        tb = document.querySelector('.ne-body table');
+      return { inside: card.right <= sec.right + 1, scrolls: tb.scrollWidth > tb.clientWidth, over: document.documentElement.scrollWidth - innerWidth } }, SAMPLE);
+    check(F.inside && F.scrolls && F.over <= 0, `${w}px: a wide table scrolls inside the note; the note stays inside the page`, JSON.stringify(F));
+  }
+  await page.setViewportSize({ width: 1440, height: 1200 });
+
+  section('3b. Paste from Excel, Word and plain text');
+  const paste = (html, text) => page.evaluate(([h, t]) => { const ed = document.querySelector('.ne-body'); ed.focus();
+    const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    const dt = new DataTransfer(); if (h) dt.setData('text/html', h); if (t) dt.setData('text/plain', t);
+    ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); return ed.innerHTML }, [html, text]);
+  await page.evaluate(() => { state.plan.notes = [{ id: 'pp', title: 'Paste', tags: [], versions: [{ t: '2026-12-04T00:00:00Z', html: '<p>Start</p>' }] }];
+    state.plan.sel = { kind: 'note', id: 'pp' }; normalizePlan(); renderPlan(); });
+  await page.waitForTimeout(150);
+  const P1 = await paste('<html><body><!--StartFragment--><table><col width=96 style="width:72pt"><tr><td class=xl65 style="background:#ff0">Program</td><td>Cash</td></tr><tr><td>CIBC Aventura</td><td onclick="x()">0.63¢</td></tr></table><!--EndFragment--></body></html>',
+    'Program\tCash\nCIBC Aventura\t0.63¢');
+  check(/<table>/.test(P1) && /CIBC Aventura<\/td><td>0\.63¢/.test(P1) && !/xl65|background|onclick|StartFragment/.test(P1), 'pasting an Excel range drops in a clean, editable table', P1.slice(0, 220));
+  const P2 = await paste('<h1 style="mso-x">Heading</h1><p class=MsoListParagraph style="mso-list:l0 level1 lfo1"><span style="mso-list:Ignore">·</span>Point</p>', 'Heading\nPoint');
+  check(/<h1>Heading<\/h1>/.test(P2) && /<ul><li>Point<\/li><\/ul>/.test(P2) && !/Mso|mso-/.test(P2), 'pasting from Word keeps the heading and the bullet, not the styling', P2.slice(-160));
+  const P3 = await paste('', 'Card\tValue\nScene+\t1¢');
+  check(/<table>.*Scene\+.*1¢/.test(P3), 'pasting tab-separated plain text makes a table', P3.slice(-160));
+  await page.waitForTimeout(1000);
+  check(await page.evaluate(() => { const T = document.createElement('template'); T.innerHTML = plVerHTML(state.plan.notes[0].versions[state.plan.notes[0].versions.length - 1]);
+    return T.content.querySelectorAll('table').length === 2 && !!T.content.querySelector('h1') }), 'and the pasted page saves itself');
+  check(await page.evaluate(() => { const A = plAsk('cibc venture cash'); return A && A.best && A.best.label === 'CIBC Aventura' }), 'Ask finds a row in the pasted table');
 
   section('4. Reading a pasted note');
-  const SAMPLE = require('./lib-sample');
+
   const P = await page.evaluate(t => { const p = plParse(t); return { tables: p.tables.length, head: p.tables[0] && p.tables[0].head,
     rows: p.tables[0] && p.tables[0].rows.map(r => r[0]), aventura: p.tables[0] && p.tables[0].rows[3],
     notes: p.tables[0] && Object.keys(p.tables[0].notes).length, avNote: p.tables[0] && (p.tables[0].notes[3] || [])[0],
@@ -173,7 +217,7 @@ const section = t => console.log(`\n── ${t} ──`);
     state.plan.sel = { kind: 'note', id: 'cc' }; normalizePlan(); renderPlan(); }, SAMPLE);
   await page.waitForTimeout(200);
   const V = await page.evaluate(() => { const v = document.querySelector('#plNoteView');
-    return { rows: v.querySelectorAll('.pl-ntbl tbody tr').length, th: v.querySelectorAll('.pl-ntbl th').length,
+    return { rows: v.querySelectorAll('table tbody tr').length, th: v.querySelectorAll('table th').length,
       rn: [...v.querySelectorAll('.pl-nbody p > b:first-child')].map(b => b.textContent).length,
       links: [...v.querySelectorAll('.pl-nbody a')].map(a => [a.textContent, a.target, a.rel]),
       h5: (v.querySelector('.pl-nbody h2') || {}).textContent, stars: /\*\*/.test(v.textContent),
@@ -181,7 +225,7 @@ const section = t => console.log(`\n── ${t} ──`);
   check(V.rows === 7 && V.th === 5, 'the note shows a real 7-row table', JSON.stringify(V));
   check(V.rn === 7 && !V.stars, 'explanations lead with the program name, no ** left over');
   check(V.links.length === 2 && V.links[0][0] === 'https://creditcardgenius.ca/blog/points-value' && V.links[0][1] === '_blank' && /noopener/.test(V.links[0][2]),
-    'web addresses are links that open safely in a new tab', JSON.stringify(V.links));
+    'web addresses are links (target _blank, noopener)', JSON.stringify(V.links));
   check(V.h5 === 'Credit card points value (Canada)', 'the heading is shown');
   await page.setViewportSize({ width: 390, height: 900 }); await page.waitForTimeout(200);
   check(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, '390px: the table scrolls inside the note, the page does not');
@@ -259,7 +303,7 @@ const section = t => console.log(`\n── ${t} ──`);
       versions: [{ t: '2026-12-02T12:00:00Z', text: 'Waited for the TV deal.' }] }], sel: { kind: 'note', id: 'bf' } }; normalizePlan(); renderPlan(); });
   await page.waitForTimeout(150);
   const D = await page.evaluate(() => { const n = state.plan.notes[0];
-    plNoteEditId = 'bf'; renderPlan(); const form = !!document.querySelector('#plNoteView input[type="date"]'); plNoteEditId = null; renderPlan();
+    renderPlan(); const form = !!document.querySelector('#plNoteView input[type="date"]');
     return { keys: Object.keys(n).sort().join(), spend: !!document.querySelector('.pl-spend'), tag: /SPEND/.test(document.getElementById('plRail').textContent), form } });
   check(D.keys === 'id,tags,title,versions', 'a note carries no From/To', D.keys);
   check(!D.spend && !D.tag && !D.form, 'no spend card, no SPEND tag, no date boxes in the form', JSON.stringify(D));
@@ -319,7 +363,7 @@ const section = t => console.log(`\n── ${t} ──`);
   const MG = await page.evaluate(t => { state.plan = { segments: [], notes: [{ id: 'old', title: 'Old', tags: [],
       versions: [{ t: '2026-11-01T00:00:00Z', text: 'first' }, { t: '2026-12-01T00:00:00Z', text: t }] }], sel: { kind: 'note', id: 'old' } };
     normalizePlan(); renderPlan(); const n = state.plan.notes[0];
-    return { kinds: n.versions.map(v => typeof v.html + '/' + (v.text === undefined)), rows: document.querySelectorAll('#plNoteView .pl-ntbl tbody tr').length,
+    return { kinds: n.versions.map(v => typeof v.html + '/' + (v.text === undefined)), rows: document.querySelectorAll('#plNoteView table tbody tr').length,
       v1: plVerText(n.versions[0]), stored: (store.get('sparta.plan', {}).notes[0].versions[1].html || '').slice(0, 7) } }, SAMPLE);
   check(JSON.stringify(MG.kinds) === '["string/true","string/true"]' && MG.v1 === 'first', 'an old plain-text note becomes rich text, every version, history kept', JSON.stringify(MG));
   check(MG.rows === 7 && MG.stored === '<h2>Cre', '...its table is a real table, and the change is saved', JSON.stringify(MG));

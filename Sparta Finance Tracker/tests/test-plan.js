@@ -661,7 +661,7 @@ const section = t => console.log(`\n── ${t} ──`);
     check(/Black Friday 2026/.test(L.note) && /v1 · 2 Dec 2026/.test(L.note), 'a note shows its title, version and date', L.note);
     await p.click('#plRail .pl-ri[data-id="n1"]'); await p.waitForTimeout(250);
     const N = await p.evaluate(() => ({ segs: [...document.querySelectorAll('#planSegs .pl-seg')].filter(e => getComputedStyle(e).display !== 'none').length,
-      title: (document.querySelector('#plNoteView .pl-ntitle') || {}).textContent,
+      title: (document.querySelector('#plNoteView .pl-n-title') || {}).value,
       text: (document.querySelector('#plNoteView .pl-nbody') || {}).textContent,
       bold: !!document.querySelector('#plNoteView .pl-nbody b') }));
     check(N.segs === 0 && N.title === 'Black Friday 2026', 'picking the note shows the note instead', JSON.stringify(N));

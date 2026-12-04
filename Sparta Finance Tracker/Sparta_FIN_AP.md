@@ -2452,6 +2452,22 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan round 2 · step 3: the OneNote-style editor** (2026-12-04). No Edit/Save any more: the title
+  (`.ne-title`), Tags and the page (`.ne-body`, contenteditable) are live. A toolbar (`.ne-bar`):
+  Text · H1 · H2 | B · I · U | bulleted · numbered list | Table (3 columns, header + 2 rows) |
+  undo · redo, built on `execCommand` (Ctrl/⌘+B/I/U native); it shows where the caret is (block and
+  bold/italic/underline, `plBarState` on `selectionchange`). "- " / "* " at the start of a line starts a
+  bulleted list, "1. " a numbered one. Paste (`plPasteHTML`): clipboard html (Excel/Word, the
+  `StartFragment` part) goes through `plClean`; plain text alone through `plTextToHTML` (tab rows →
+  table). Saving (`plNoteSave`): 0.8s after typing stops ("Saving…" → "Saved · vN · date"), on
+  clicking out of the note, on picking something else, on leaving the Plan tab, and before any
+  full rebuild. One version per visit (`plNoteSess`): the first change of a visit opens a dated
+  version, later changes in it update it; just opening adds nothing. Older versions open read-only
+  with Restore (adds it back as a new version). A brand-new note left untouched is thrown away when
+  you leave it. Web addresses are links in the page too (Ctrl/⌘+click opens). The list/detail grid
+  columns may shrink (`.pl-shell>*{min-width:0}`), so on a phone a wide table scrolls inside the note
+  instead of widening the page. Tests: `test-library.js` §3 (typed with the keyboard, real toolbar
+  clicks) and §3b (Excel, Word and TSV pastes through a real paste event).
 - **Plan round 2 · step 2: rich notes underneath** (2026-12-04). A note version is now `{t, html}`.
   `plClean(html)` rebuilds any html (typed, pasted from Excel/Word, pulled from another device) from a
   short list of tags — p, br, h1–h3 (h4–h6 → h3), b/strong, i/em, u, ul, ol, li, blockquote, table,

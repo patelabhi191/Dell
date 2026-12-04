@@ -2124,6 +2124,9 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .pl-none{color:var(--text-faint);font-size:12.5px;text-align:center;padding:14px 0}
 /* ---- Segments + Notes: the list on the left picks what the right shows ---- */
 .pl-shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}
+/* grid items default to min-width:auto, so a wide table in a note widened the
+   whole column past the screen on a phone instead of scrolling inside it */
+.pl-shell>*{min-width:0}
 .pl-rail{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .pl-rail .pl-grp{font-size:var(--fs-micro);font-weight:800;letter-spacing:.14em;color:var(--text-faint);
   margin:10px 4px 2px;display:flex;justify-content:space-between}
@@ -2192,8 +2195,7 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .pl-rich .pl-tscroll table{margin:0}
 .pl-rich th,.pl-rich td{border:1px solid rgba(255,255,255,.12)}
 .pl-rich th{background:rgba(255,255,255,.05)}
-.pl-n-text.pl-rich{min-height:260px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:12px 14px;outline:none;color:var(--text);font-size:13px}
-.pl-n-text.pl-rich:focus{border-color:rgba(94,234,212,.45)}
+
 .pl-nbody p{margin:0 0 8px;white-space:pre-wrap}
 .pl-nbody p b.pl-rn{color:var(--teal)}
 .pl-nbody h5{font-size:13px;margin:14px 0 6px;color:var(--text);text-transform:none;letter-spacing:0}
@@ -2213,6 +2215,28 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 @media(max-width:560px){.pl-ntbl{font-size:11px}.pl-ntbl th,.pl-ntbl td{padding:6px 4px}}
 .pl-ntags span{font-size:10.5px;padding:2px 8px;border-radius:5px;background:rgba(255,255,255,.07);color:var(--text-dim)}
 .pl-nedit .pl-fgrid{grid-template-columns:1fr 1fr}
+.ne-title{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid transparent;color:var(--text);
+  font:700 20px 'Plus Jakarta Sans','Inter',sans-serif;padding:2px 0 4px;margin:0 0 6px}
+.ne-title:focus{outline:none;border-bottom-color:rgba(94,234,212,.4)}
+.ne-title:disabled{opacity:1;color:var(--text)}
+.ne-det{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--text-faint);margin-bottom:10px}
+.ne-det label{display:flex;align-items:center;gap:6px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;font-size:10px;flex:1 1 240px;min-width:0}
+.ne-det input{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:6px 9px;color:var(--text);font-size:12.5px;font-family:inherit;text-transform:none;letter-spacing:0;font-weight:500}
+.ne-saved{font-size:11px;color:var(--text-faint);margin-left:auto}
+.ne-bar{display:flex;gap:4px;align-items:center;padding:6px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.1);margin-bottom:10px;overflow-x:auto;scrollbar-width:none}
+.ne-bar::-webkit-scrollbar{display:none}
+.ne-bar button{flex:none;min-width:32px;height:30px;padding:0 9px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--text-dim);font:600 12.5px 'Inter',sans-serif;cursor:pointer}
+.ne-bar button:hover,.ne-bar button.on{background:rgba(94,234,212,.1);color:var(--text);border-color:rgba(94,234,212,.3)}
+.ne-bar i.sep{flex:none;width:1px;height:18px;background:rgba(255,255,255,.14);margin:0 4px}
+.ne-body{min-height:240px;outline:none;font-size:13px;line-height:1.6;color:var(--text);padding:4px 2px;overflow-wrap:break-word}
+.ne-body:empty::before{content:attr(data-ph);color:var(--text-faint);pointer-events:none}
+/* a wide table scrolls sideways inside the page instead of pushing it wider */
+.ne-body table{display:block;overflow-x:auto;max-width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0 12px}
+.ne-body th,.ne-body td{border:1px solid rgba(255,255,255,.14);padding:6px 9px;min-width:40px;vertical-align:top;font-variant-numeric:tabular-nums}
+.ne-body th{background:rgba(255,255,255,.06);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim);text-align:left}
+.ne-body tr.hit td{background:rgba(94,234,212,.09)}
+.ne-body a{color:var(--teal);cursor:text}
+@media(max-width:700px){.ne-saved{margin-left:0;flex:1 1 100%}}
 .pl-nedit .pl-fgrid .wide{grid-column:1/-1}
 .pl-nedit .pl-fgrid textarea{min-height:260px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:12.5px}
 .pl-nedit .pl-nbtns{grid-column:1/-1;display:flex;gap:8px}
@@ -7965,8 +7989,9 @@ function applyView(view){
   $('monthlyView').style.display=view==='monthly'?'block':'none';
   $('archiveView').style.display=view==='archive'?'block':'none';
   $('planView').style.display=view==='plan'?'block':'none';
-  // a dated note's spend reads the ledger, which may have changed on another tab
   if(view==='plan' && typeof plRefreshLive==='function') plRefreshLive();
+  // leaving Plan with a note open: save it now rather than in 0.8s
+  else if(typeof plNoteSave==='function') plNoteSave();
   // the tab has a width now: place any phone chart that was drawn while hidden
   if(typeof chartScrollPending==='function') chartScrollPending();
   // ...and fit the account balances, which cannot be measured while hidden
@@ -12800,6 +12825,7 @@ function renderPlan(){
      leftover id would let the next plain Add overwrite that row instead. */
   plEditId=null;
   plMigrateNotes();
+  if(typeof plNoteTimer!=='undefined' && plNoteTimer) plNoteSave();   // typing not yet saved is saved, not dropped
   box.innerHTML=state.plan.segments.map(plSegHTML).join('');
   const sel=state.plan.sel;
   if($('plNoteView')) $('plNoteView').innerHTML = sel && sel.kind==='note' ? plNoteViewHTML(plNote(sel.id)) : '';
@@ -13072,8 +13098,12 @@ function plNoteBodyHTML(html, hit){
       if(hit && hit.t===ti && hit.r===ri-1) tr.classList.add('hit') });
     const wrap=document.createElement('div'); wrap.className='pl-tscroll'; t.parentNode.insertBefore(wrap,t); wrap.appendChild(t);
   });
-  // a web address typed or pasted as plain text is a link when shown (not when stored)
-  const tw=document.createTreeWalker(tp.content, NodeFilter.SHOW_TEXT), texts=[];
+  plAutoLink(tp.content);
+  return '<div class="pl-nbody pl-rich">'+tp.innerHTML+'</div>';
+}
+// a web address typed or pasted as plain text becomes a link
+function plAutoLink(root){
+  const tw=document.createTreeWalker(root, NodeFilter.SHOW_TEXT), texts=[];
   while(tw.nextNode()){ const par=tw.currentNode.parentNode;   // the fragment itself has no closest()
     if(!(par.closest && par.closest('a')) && /https?:\/\//.test(tw.currentNode.nodeValue)) texts.push(tw.currentNode) }
   texts.forEach(node=>{
@@ -13084,7 +13114,6 @@ function plNoteBodyHTML(html, hit){
       frag.appendChild(a); i=m.index+u.length }
     frag.appendChild(document.createTextNode(v.slice(i))); node.parentNode.replaceChild(frag,node);
   });
-  return '<div class="pl-nbody pl-rich">'+tp.innerHTML+'</div>';
 }
 function plNoteBodyHTMLText(text, hit){
   const P=plParse(text);
@@ -13263,49 +13292,60 @@ if($('plAnswer')) $('plAnswer').addEventListener('click',e=>{
   if(m){ const h=A.best ? A.more[+m.dataset.more] : (A.weak && +m.dataset.more===0 && e.target.closest('.open') ? A.weak : A.more[+m.dataset.more]); plOpenHit(h) }
 });
 
-// Coming back to the tab: redraw the list and an open note, never a form being typed in.
-function plRefreshLive(){
-  if(!$('plRail')) return;
-  plRenderRail();
-  const sel=state.plan.sel;
-  if(sel && sel.kind==='note' && plNoteEditId!==sel.id && $('plNoteView'))
-    $('plNoteView').innerHTML=plNoteViewHTML(plNote(sel.id));
-}
+// Coming back to the tab: redraw the list (a note being typed in is never rebuilt).
+function plRefreshLive(){ if($('plRail')) plRenderRail() }
 
-let plNoteEditId=null;                   // the note whose edit form is open
+/* ============ Notes: a page you type straight into ============
+   Like OneNote: no Edit or Save. The title, the tags and the page itself are
+   live; it saves on its own a moment after you stop typing, when you click
+   away, and when you leave the note. Each VISIT that changes the page is one
+   dated version: the first change opens a new version and the rest of that
+   visit keeps updating it, so history reads "what it looked like each time I
+   worked on it", not one entry per keystroke. Older versions open read-only,
+   with Restore. */
 let plNoteVer=null;                      // {id, i}: an older version being looked at
 let plNoteHit=null;                      // {id, t, r}: the table row an answer pointed at
+let plNoteSess=null;                     // {id, i}: the version this visit is writing into
+let plNoteTimer=null;
+const PL_BAR=[['p','Text','Body text'],['h1','H1','Heading 1'],['h2','H2','Heading 2'],null,
+  ['bold','<b>B</b>','Bold (Ctrl/⌘+B)'],['italic','<i>I</i>','Italic (Ctrl/⌘+I)'],['underline','<u>U</u>','Underline (Ctrl/⌘+U)'],null,
+  ['ul','• List','Bulleted list'],['ol','1. List','Numbered list'],null,['table','▦ Table','Insert a table'],null,
+  ['undo','↶','Undo'],['redo','↷','Redo']];
+function plNoteSavedTxt(n){ const V=n.versions; return 'Saved · v'+V.length+' · '+plDay(V[V.length-1].t) }
+function plVersChips(n,at){
+  const V=n.versions; if(V.length<2) return '';
+  return '<div class="pl-vers" aria-label="Versions">'+V.map((v,i)=>({v,i})).reverse().map(({v,i})=>
+    '<button type="button" class="pl-ver'+(i===at?' on':'')+'" data-i="'+i+'" aria-pressed="'+(i===at)+'">v'+(i+1)+' · '+plDay(v.t)+'</button>').join('')+'</div>';
+}
+// the editable page: the same cleaned html, tables marked so an answer can highlight a row
+function plEditBodyHTML(html,hit){
+  const tp=document.createElement('template'); tp.innerHTML=plClean(html);
+  Array.from(tp.content.querySelectorAll('table')).forEach((t,ti)=>Array.from(t.querySelectorAll('tr')).forEach((tr,ri)=>{
+    if(hit && hit.t===ti && hit.r===ri-1) tr.classList.add('hit') }));
+  plAutoLink(tp.content);
+  return tp.innerHTML;
+}
 function plNoteViewHTML(n){
   if(!n) return '';
-  if(plNoteEditId===n.id) return plNoteEditHTML(n);
   const V=n.versions, last=V.length-1;
   const at=plNoteVer && plNoteVer.id===n.id && V[plNoteVer.i] ? plNoteVer.i : last;
-  const vers = V.length>1 ? '<div class="pl-vers" aria-label="Versions">'+
-    V.map((v,i)=>({v,i})).reverse().map(({v,i})=>'<button type="button" class="pl-ver'+(i===at?' on':'')+'" data-i="'+i+'"'+
-      (i===at?' aria-pressed="true"':' aria-pressed="false"')+'>v'+(i+1)+' · '+plDay(v.t)+'</button>').join('')+'</div>' : '';
-  const old = at!==last ? '<div class="pl-oldver"><span>Showing v'+(at+1)+' from '+plDay(V[at].t)+
-    ' — the latest is v'+(last+1)+'.</span><button type="button" class="btn pl-nrestore">Restore this version</button></div>' : '';
-  return '<div class="pl-card pl-nview" data-id="'+n.id+'">'+
-    '<div class="pl-ntop"><div><h4 class="pl-ntitle">'+plEsc(n.title||'Untitled note')+'</h4>'+
-    '<div class="pl-nmeta">v'+V.length+' · '+plDay(V[last].t)+'</div></div>'+
-    '<div class="pl-nacts"><button type="button" class="btn pl-nedbtn">Edit</button>'+
-    '<button type="button" class="pl-segdel pl-ndel" title="Delete note" aria-label="Delete note">'+PL_TRASH+'</button></div></div>'+
-    vers+old+
-    (plVerText(V[at]) || /<table/i.test(plVerHTML(V[at])) ? plNoteBodyHTML(plVerHTML(V[at]), plNoteHit && plNoteHit.id===n.id && at===last ? plNoteHit : null)
-                : '<p class="pl-none">Empty — press Edit and paste your notes in.</p>')+
-    (n.tags.length ? '<div class="pl-ntags">'+n.tags.map(t=>'<span>'+plEsc(t)+'</span>').join('')+'</div>' : '')+
-    '</div>';
+  const head='<div class="pl-ntop"><input class="ne-title pl-n-title" type="text" value="'+plEsc(n.title)+'" placeholder="Untitled note" aria-label="Note title"'+(at!==last?' disabled':'')+'>'+
+    '<button type="button" class="pl-segdel pl-ndel" title="Delete note" aria-label="Delete note">'+PL_TRASH+'</button></div>';
+  if(at!==last){                          // an older version: read-only, with Restore
+    return '<div class="pl-card pl-nview" data-id="'+n.id+'">'+head+plVersChips(n,at)+
+      '<div class="pl-oldver"><span>Showing v'+(at+1)+' from '+plDay(V[at].t)+' — the latest is v'+(last+1)+'.</span>'+
+      '<button type="button" class="btn pl-nrestore">Restore this version</button></div>'+
+      plNoteBodyHTML(plVerHTML(V[at]),null)+'</div>';
+  }
+  return '<div class="pl-card pl-nview pl-ned" data-id="'+n.id+'">'+head+
+    '<div class="ne-det"><label>Tags <input class="pl-n-tags" type="text" value="'+plEsc(n.tags.join(', '))+'" placeholder="credit cards, points"></label>'+
+    '<span class="ne-saved" aria-live="polite">'+plNoteSavedTxt(n)+'</span></div>'+
+    plVersChips(n,at)+
+    '<div class="ne-bar" role="toolbar" aria-label="Formatting">'+PL_BAR.map(b=>b?'<button type="button" data-cmd="'+b[0]+'" title="'+b[2]+'" aria-label="'+b[2]+'">'+b[1]+'</button>':'<i class="sep"></i>').join('')+'</div>'+
+    '<div class="pl-n-text pl-nbody pl-rich ne-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" spellcheck="true"'+
+    ' data-ph="Type here, or paste from Excel, Word or a web page…">'+plEditBodyHTML(plVerHTML(V[last]), plNoteHit && plNoteHit.id===n.id ? plNoteHit : null)+'</div></div>';
 }
-function plNoteEditHTML(n){
-  return '<div class="pl-card pl-nview pl-nedit" data-id="'+n.id+'"><h4>Edit note</h4><div class="pl-fgrid">'+
-    '<div class="wide"><label for="plNTitle">Title</label><input id="plNTitle" class="pl-n-title" type="text" value="'+plEsc(n.title)+'" placeholder="e.g. Credit card points value"></div>'+
-    '<div class="wide"><label for="plNTags">Tags, comma separated</label><input id="plNTags" class="pl-n-tags" type="text" value="'+plEsc(n.tags.join(', '))+'" placeholder="credit cards, points"></div>'+
-    '<div class="wide"><label id="plNTextL">Notes — paste tables, findings, links</label><div id="plNText" class="pl-n-text pl-nbody pl-rich" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="plNTextL">'+plClean(plVerHTML(n.versions[n.versions.length-1]))+'</div></div>'+
-    '<div class="pl-nbtns"><button type="button" class="pl-addbtn pl-nsave">Save</button>'+
-    '<button type="button" class="btn pl-ncancel">Cancel</button></div>'+
-    '</div></div>';
-}
-// a note nobody has written anything into yet: Cancel throws it away
+// a note nobody has written anything into yet: leaving it throws it away
 const plNoteBlank=n=>!n.title.trim() && n.versions.length===1 && !plVerText(n.versions[0]).trim() &&
   !/<table/i.test(plVerHTML(n.versions[0])) && !n.tags.length;
 function plNoteRemove(n){
@@ -13314,57 +13354,145 @@ function plNoteRemove(n){
   const next=state.plan.notes[Math.min(at,state.plan.notes.length-1)];
   state.plan.sel = next ? {kind:'note', id:next.id}
     : state.plan.segments.length ? {kind:'seg', id:state.plan.segments[0].id} : null;
+  if(plNoteSess && plNoteSess.id===n.id) plNoteSess=null;
 }
-function plNoteSave(n,box){
-  const q=c=>box.querySelector(c).value;
+// Read the open page into the note. Returns true when anything changed.
+function plNoteSave(){
+  clearTimeout(plNoteTimer); plNoteTimer=null;
+  const box=$('plNoteView') && $('plNoteView').querySelector('.pl-ned'); if(!box) return false;
+  const n=plNote(box.dataset.id); if(!n) return false;
+  const title=box.querySelector('.pl-n-title').value.trim();
+  const tags=box.querySelector('.pl-n-tags').value.split(',').map(t=>t.trim()).filter(Boolean);
   const html=plClean(box.querySelector('.pl-n-text').innerHTML), now=new Date().toISOString();
-  n.title=q('.pl-n-title').trim();
-  n.tags=q('.pl-n-tags').split(',').map(t=>t.trim()).filter(Boolean);
-  /* EVERY SAVE THAT CHANGES THE TEXT IS A NEW DATED VERSION; the same text is
-     not. The very first save of a new note fills its empty first version
-     rather than leaving a blank "v1" in the history. */
+  let changed=false;
+  if(title!==n.title){ n.title=title; changed=true }
+  if(tags.join('\u0001')!==n.tags.join('\u0001')){ n.tags=tags; changed=true }
   const V=n.versions, last=V[V.length-1], lastHTML=plClean(plVerHTML(last));
-  if(V.length===1 && !plVerText(last).trim() && !/<table/i.test(lastHTML)) V[0]={t:now,html};
-  else if(html!==lastHTML) V.push({t:now,html});
+  if(html!==lastHTML){
+    changed=true;
+    if(plNoteSess && plNoteSess.id===n.id && V[plNoteSess.i]) V[plNoteSess.i]={t:now,html};   // same visit: same version
+    else if(V.length===1 && !plVerText(last).trim() && !/<table/i.test(lastHTML)){ V[0]={t:now,html}; plNoteSess={id:n.id,i:0} }
+    else { V.push({t:now,html}); plNoteSess={id:n.id,i:V.length-1} }
+  }
+  if(changed){
+    planPersist(); plRenderRail();
+    const sv=box.querySelector('.ne-saved'); if(sv) sv.textContent=plNoteSavedTxt(n);
+    const vc=box.querySelector('.pl-vers'), chips=plVersChips(n,V.length-1);
+    if(vc) vc.outerHTML=chips||''; else if(chips) box.querySelector('.ne-det').insertAdjacentHTML('afterend',chips);
+  }
+  return changed;
 }
-if($('plNoteView')) $('plNoteView').addEventListener('click',e=>{
-  const box=e.target.closest('.pl-nview'); if(!box) return;
-  const n=plNote(box.dataset.id); if(!n) return;
-  if(e.target.closest('.pl-nedbtn')){ plNoteEditId=n.id; plNoteVer=null; renderPlan();
-    const t=$('plNoteView').querySelector('.pl-n-title'); if(t) t.focus(); return }
-  if(e.target.closest('.pl-ncancel')){
-    plNoteEditId=null;
-    if(plNoteBlank(n)){ plNoteRemove(n); planPersist() }
-    renderPlan(); return;
-  }
-  if(e.target.closest('.pl-nsave')){
-    plNoteSave(n,box); plNoteEditId=null; plNoteVer=null;
-    planPersist(); renderPlan(); toast('Note saved'); return;
-  }
-  const ver=e.target.closest('.pl-ver');
-  if(ver){ const i=+ver.dataset.i; plNoteVer = i===n.versions.length-1 ? null : {id:n.id, i}; renderPlan(); return }
-  if(e.target.closest('.pl-nrestore') && plNoteVer && n.versions[plNoteVer.i]){
-    // restoring keeps the history: the old text comes back as a new, dated version
-    n.versions.push({t:new Date().toISOString(), html:plVerHTML(n.versions[plNoteVer.i])});
-    plNoteVer=null; planPersist(); renderPlan(); toast('Version restored'); return;
-  }
-  if(e.target.closest('.pl-ndel')){
-    if(!confirm('Delete "'+(n.title||'this note')+'" and all '+n.versions.length+' version'+
-                (n.versions.length===1?'':'s')+'? This cannot be undone.')) return;
-    plNoteRemove(n); planPersist(); renderPlan(); toast('Note deleted');
-  }
-});
+function plNoteSaveSoon(){
+  clearTimeout(plNoteTimer);
+  const sv=$('plNoteView') && $('plNoteView').querySelector('.ne-saved'); if(sv) sv.textContent='Saving…';
+  plNoteTimer=setTimeout(plNoteSave,800);
+}
+// a new table: a header row and two rows, three columns, the caret in the first cell
+function plNewTableHTML(){
+  return '<table><thead><tr><th>Column 1</th><th>Column 2</th><th>Column 3</th></tr></thead><tbody>'+
+    '<tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table><p><br></p>';
+}
+function plCmd(cmd){
+  const ed=$('plNoteView').querySelector('.ne-body'); if(!ed) return;
+  if(!ed.contains(document.getSelection().anchorNode)) ed.focus();
+  const ex=(c,v)=>document.execCommand(c,false,v);
+  if(cmd==='p'||cmd==='h1'||cmd==='h2') ex('formatBlock','<'+cmd+'>');
+  else if(cmd==='ul') ex('insertUnorderedList'); else if(cmd==='ol') ex('insertOrderedList');
+  else if(cmd==='table') ex('insertHTML',plNewTableHTML());
+  else ex(cmd);
+  plBarState(); plNoteSaveSoon();
+}
+// the toolbar shows where the caret is: which block, and bold/italic/underline
+function plBarState(){
+  const bar=$('plNoteView') && $('plNoteView').querySelector('.ne-bar'), ed=bar && $('plNoteView').querySelector('.ne-body');
+  if(!bar) return;
+  const sel=document.getSelection(); const inEd=sel && sel.anchorNode && ed.contains(sel.anchorNode);
+  let block='';
+  if(inEd){ let el=sel.anchorNode.nodeType===1?sel.anchorNode:sel.anchorNode.parentNode;
+    const b=el.closest('h1,h2,h3,p,li,td,th'); block=b?b.tagName.toLowerCase():'p';
+    if(block==='li') block=b.parentNode.tagName==='OL'?'ol':'ul'; if(block==='h3') block='h2' }
+  bar.querySelectorAll('button[data-cmd]').forEach(b=>{ const c=b.dataset.cmd;
+    let on=false;
+    if(inEd){ if(['bold','italic','underline'].includes(c)) try{ on=document.queryCommandState(c) }catch(e){}
+      else on=c===block }
+    b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)) });
+}
+document.addEventListener('selectionchange',()=>{ if($('plNoteView') && $('plNoteView').querySelector('.pl-ned')) plBarState() });
+/* PASTE. Excel and Word put html on the clipboard as well as plain text; the
+   html is what keeps a range a table and a heading a heading, so it is used
+   when there, cleaned first. Plain text alone goes through the same reader as
+   the old notes: tab-separated lines become a table, the rest paragraphs. */
+function plPasteHTML(dt){
+  const h=dt.getData('text/html'), t=dt.getData('text/plain');
+  if(h && /<\w/.test(h)){ const c=plClean(h.replace(/^[\s\S]*<!--StartFragment-->|<!--EndFragment-->[\s\S]*$/g,'')); if(c.replace(/<[^>]+>/g,'').trim() || /<table/i.test(c)) return c }
+  return t ? plTextToHTML(t) : '';
+}
+if($('plNoteView')){
+  const NV=$('plNoteView');
+  NV.addEventListener('mousedown',e=>{ if(e.target.closest('.ne-bar button')) e.preventDefault() });   // keep the selection
+  NV.addEventListener('click',e=>{
+    const box=e.target.closest('.pl-nview'); if(!box) return;
+    const n=plNote(box.dataset.id); if(!n) return;
+    const cmd=e.target.closest('.ne-bar button[data-cmd]'); if(cmd){ plCmd(cmd.dataset.cmd); return }
+    // in the page a click puts the caret in a link; Ctrl/⌘+click opens it
+    const lk=e.target.closest('.ne-body a[href]');
+    if(lk){ if(e.ctrlKey||e.metaKey){ e.preventDefault(); window.open(lk.href,'_blank','noopener,noreferrer') } else e.preventDefault(); return }
+    const ver=e.target.closest('.pl-ver');
+    if(ver){ plNoteSave(); const i=+ver.dataset.i; plNoteVer = i===n.versions.length-1 ? null : {id:n.id, i}; renderPlan(); return }
+    if(e.target.closest('.pl-nrestore') && plNoteVer && n.versions[plNoteVer.i]){
+      // restoring keeps the history: the old page comes back as a new, dated version
+      n.versions.push({t:new Date().toISOString(), html:plVerHTML(n.versions[plNoteVer.i])});
+      plNoteVer=null; plNoteSess=null; planPersist(); renderPlan(); toast('Version restored'); return;
+    }
+    if(e.target.closest('.pl-ndel')){
+      if(!confirm('Delete "'+(n.title||'this note')+'" and all '+n.versions.length+' version'+
+                  (n.versions.length===1?'':'s')+'? This cannot be undone.')) return;
+      plNoteRemove(n); planPersist(); renderPlan(); toast('Note deleted');
+    }
+  });
+  NV.addEventListener('input',e=>{ if(e.target.closest('.pl-ned')) plNoteSaveSoon() });
+  NV.addEventListener('focusout',e=>{
+    const box=e.target.closest('.pl-ned'); if(box && !box.contains(e.relatedTarget)) plNoteSave() });
+  NV.addEventListener('paste',e=>{
+    if(!e.target.closest('.ne-body') || !e.clipboardData) return;
+    e.preventDefault();
+    const html=plPasteHTML(e.clipboardData); if(!html) return;
+    document.execCommand('insertHTML',false,html);
+    plNoteSaveSoon();
+  });
+  NV.addEventListener('keydown',e=>{
+    if(!e.target.closest('.ne-body')) return;
+    // "- " or "* " at the start of a line starts a bulleted list, "1. " a numbered one
+    if(e.key===' '){
+      const sel=document.getSelection(); if(!sel.rangeCount || !sel.isCollapsed) return;
+      const node=sel.anchorNode; if(!node || node.nodeType!==3) return;
+      const before=node.nodeValue.slice(0,sel.anchorOffset);
+      const blk=(node.parentNode.closest && node.parentNode.closest('p,div,li,td,th,h1,h2,h3'))||null;
+      if(blk && /^(LI|TD|TH)$/.test(blk.tagName)) return;
+      const startsBlock=!blk || blk.textContent.indexOf(before)===0;
+      if(startsBlock && (before==='-'||before==='*'||before==='1.')){
+        e.preventDefault();
+        for(let k=0;k<before.length;k++) document.execCommand('delete');
+        document.execCommand(before==='1.'?'insertOrderedList':'insertUnorderedList');
+        plNoteSaveSoon();
+      }
+    }
+  });
+}
 if($('plNewNote')) $('plNewNote').onclick=()=>{
+  plNoteSave();
   const id=uid();
   state.plan.notes.push({id,title:'',tags:[],versions:[{t:new Date().toISOString(),html:''}]});
-  state.plan.sel={kind:'note', id}; plNoteEditId=id; plNoteVer=null;
+  state.plan.sel={kind:'note', id}; plNoteVer=null; plNoteSess=null;
   planPersist(); renderPlan();
   const t=$('plNoteView').querySelector('.pl-n-title'); if(t) t.focus();
 };
 // Picking from the list is looking, not editing: remembered here, no sync stamp.
 function plSelect(kind,id){
-  if(plNoteEditId){ const n=plNote(plNoteEditId); plNoteEditId=null;
-    if(n && plNoteBlank(n)){ plNoteRemove(n); planPersist() } }
+  plNoteSave();
+  const was=state.plan.sel, wasNote=was && was.kind==='note' && plNote(was.id);
+  if(wasNote && !(kind==='note' && id===was.id) && plNoteBlank(wasNote)){ plNoteRemove(wasNote); planPersist() }
+  if(!(was && was.kind===kind && was.id===id)) plNoteSess=null;    // a new visit
   plNoteVer=null;
   if(plNoteHit && !(kind==='note' && plNoteHit.id===id)) plNoteHit=null;
   state.plan.sel={kind,id}; planFlush(); planPersistView(); renderPlan();
