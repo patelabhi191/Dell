@@ -65,19 +65,22 @@ const section = t => console.log(`\n── ${t} ──`);
   check(await page.evaluate(() => state.plan.segments[0].name) === 'Sept → Dec 2026 runway', 'name saved');
   check(await page.evaluate(() => state.plan.segments[0].start) === 13632, 'starting balance saved');
 
-  section('2. clicking a field must not toggle the segment');
+  section('2. the segment is always open: no caret, picked from the list');
   await page.click('.pl-segname'); await page.waitForTimeout(150);
   check(await page.evaluate(() => document.querySelectorAll('.pl-seg.open').length) === 1,
     'clicking the name leaves it open');
   await page.click('.pl-start'); await page.waitForTimeout(150);
   check(await page.evaluate(() => document.querySelectorAll('.pl-seg.open').length) === 1,
     'clicking the balance leaves it open');
-  await page.click('.pl-caret'); await page.waitForTimeout(200);
-  check(await page.evaluate(() => document.querySelectorAll('.pl-seg.open').length) === 0,
-    'clicking the header collapses it');
-  check(await page.evaluate(() => !document.querySelector('.pl-segbody')), 'the body is gone when collapsed');
-  await page.click('.pl-caret'); await page.waitForTimeout(200);
-  check(await page.evaluate(() => document.querySelectorAll('.pl-seg.open').length) === 1, 'and re-opens');
+  await page.click('.pl-seg.open .pl-segsum'); await page.waitForTimeout(150);
+  check(await page.evaluate(() => document.querySelectorAll('.pl-seg.open').length === 1 &&
+    !!document.querySelector('.pl-seg.open .pl-segbody')), 'clicking the header does not collapse it');
+  check(await page.evaluate(() => !document.querySelector('.pl-caret')), 'there is no expand caret any more');
+  check(await page.evaluate(() => { const b = document.querySelectorAll('#plRail .pl-ri[data-kind="seg"]');
+    return b.length === 1 && b[0].classList.contains('on') && b[0].querySelector('b').textContent === 'Sept → Dec 2026 runway' }),
+    'the list on the left shows it, selected, with its name as typed');
+  check(await page.evaluate(() => /ends \$13,632/.test(document.querySelector('#plRail .pl-ri').textContent)),
+    'and the list follows the starting balance as it is typed', await page.evaluate(() => document.querySelector('#plRail .pl-ri').textContent));
 
   section('3. items sort by date, whatever order they go in');
   await addItem(FAR,  'expense', 'Flights home', 2300, 'Book by 10 Oct');
@@ -163,7 +166,7 @@ const section = t => console.log(`\n── ${t} ──`);
   await go('plan');
   check(await page.evaluate(() => state.plan.segments[0].name) === 'Sept → Dec 2026 runway', 'survives a reload');
   check(await page.evaluate(() => document.querySelectorAll('.pl-seg.open').length) === 1,
-    'the open/closed state survives too');
+    'the selected segment is still the one shown');
   check((await days()).length === 3, 'items come back');
 
   section('9. deleting a segment');
@@ -177,8 +180,9 @@ const section = t => console.log(`\n── ${t} ──`);
   check(await page.evaluate(() => state.plan.segments.length) === 1, 'only that segment goes');
   check(await page.evaluate(() => state.plan.segments[0].name) === 'Sept → Dec 2026 runway',
     'the other one is untouched');
-  check(await page.evaluate(() => state.plan.segments[0].open) === true,
-    'and clicking delete did not toggle anything open or shut');
+  check(await page.evaluate(() => state.plan.sel && state.plan.sel.id === state.plan.segments[0].id &&
+    document.querySelector('.pl-seg.open').dataset.id === state.plan.segments[0].id),
+    'and the remaining segment is selected and shown');
 
   section('10. normalizePlan() repairs junk rather than throwing');
   const norm = await page.evaluate(() => {
@@ -404,62 +408,44 @@ const section = t => console.log(`\n── ${t} ──`);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  /* ── a segment opens by keyboard, not only by mouse ─────────────────────
-     The segment header toggles on click, and everything else inside it does
-     something else: the name and the starting balance are fields, the trash is
-     a delete. So the caret is the only part of the header that can carry a
-     keyboard route -- and it had none. Tab reached the two inputs and the
-     delete button, none of which expands anything, which meant a Plan segment
-     could be opened with a mouse and by no other means.
-
-     Kept as a <span role="button" tabindex="0"> rather than made a real
-     <button>: it has no interactive descendants so the role is valid, and a
-     span carries no default button styling so nothing on screen moves. */
-  section('a segment opens from the keyboard');
-  await go('plan');
+  /* ── a segment is picked by keyboard, not only by mouse ─────────────────
+     The list items are real buttons, so Tab reaches them and Enter/Space press
+     them. renderPlan() rebuilds the list, so focus has to be put back. */
+  section('a segment is picked from the keyboard');
   await page.evaluate(() => {
-    state.plan = { segments: [{ id: 'kb1', name: 'Keyboard', start: 1000, open: false,
-      items: [{ id: 'k1', name: 'Rent', date: '2026-12-01', amt: 50, type: 'expense' }] }] };
+    state.plan = { segments: [
+      { id: 'kb0', name: 'First', start: 0, items: [] },
+      { id: 'kb1', name: 'Keyboard', start: 1000,
+        items: [{ id: 'k1', name: 'Rent', date: '2026-12-01', amt: 50, type: 'expense' }] }] };
     normalizePlan(); renderPlan();
   });
   await page.waitForTimeout(250);
-
-  const caret = '.pl-seg[data-id="kb1"] .pl-caret';
-  const st = await page.evaluate(sel => {
-    const c = document.querySelector(sel);
-    return c ? { role: c.getAttribute('role'), tab: c.getAttribute('tabindex'),
-                 exp: c.getAttribute('aria-expanded'), label: c.getAttribute('aria-label') } : null;
-  }, caret);
-  check(!!st && st.role === 'button' && st.tab === '0',
-    'the caret is focusable and announced as a button', JSON.stringify(st));
-  check(!!st && st.exp === 'false', 'and reports the segment closed', JSON.stringify(st && st.exp));
-
-  /* Focus it the way Tab would, then press Enter. */
-  await page.focus(caret);
-  check(await page.evaluate(sel => document.activeElement === document.querySelector(sel), caret),
-    'the caret can actually take focus');
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(300);
-  check(await page.evaluate(() => !!state.plan.segments[0].open),
-    'Enter opens the segment');
-  check(await page.evaluate(() => !!document.querySelector('.pl-seg[data-id="kb1"] .pl-rows')),
-    'and the body is actually drawn, so it really expanded');
-  check(await page.evaluate(sel => {
-    const c = document.querySelector(sel);
-    return !!c && c.getAttribute('aria-expanded') === 'true';
-  }, caret), 'and the caret now reports it open');
-  /* renderPlan() rebuilds every segment, so focus has to be put back or the
-     keyboard is dropped at the top of the page on every toggle. */
-  check(await page.evaluate(sel => document.activeElement === document.querySelector(sel), caret),
-    'focus stays on the caret across the rebuild, not reset to the document');
-
-  // Space closes it again, and must not scroll the page
+  const ri = '#plRail .pl-ri[data-id="kb1"]';
+  check(await page.evaluate(sel => { const b = document.querySelector(sel); return !!b && b.tagName === 'BUTTON' }, ri),
+    'each list item is a real button');
+  await page.focus(ri);
   const yBefore = await page.evaluate(() => window.scrollY);
-  await page.keyboard.press(' ');
-  await page.waitForTimeout(300);
-  check(await page.evaluate(() => !state.plan.segments[0].open), 'Space closes it again');
-  check(await page.evaluate(() => window.scrollY) === yBefore,
-    'and Space does not scroll the page instead');
+  await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  check(await page.evaluate(() => state.plan.sel.id) === 'kb1', 'Enter picks the segment');
+  check(await page.evaluate(() => { const s = document.querySelector('.pl-seg.open');
+    return !!s && s.dataset.id === 'kb1' && !!s.querySelector('.pl-rows') }), 'and it is the one drawn on the right');
+  check(await page.evaluate(sel => document.activeElement === document.querySelector(sel), ri),
+    'focus stays on the list item across the rebuild');
+  check(await page.evaluate(sel => document.querySelector(sel).getAttribute('aria-current'), ri) === 'true',
+    'and it is announced as the current one');
+  await page.focus('#plRail .pl-ri[data-id="kb0"]'); await page.keyboard.press(' '); await page.waitForTimeout(300);
+  check(await page.evaluate(() => state.plan.sel.id) === 'kb0', 'Space picks the other one');
+  check(await page.evaluate(() => window.scrollY) === yBefore, 'and Space does not scroll the page instead');
+  // a pencil left pressed in one segment must not survive switching away
+  await page.click('#plRail .pl-ri[data-id="kb1"]'); await page.waitForTimeout(200);
+  await page.click('.pl-seg.open .pl-row .pl-act.edit'); await page.waitForTimeout(120);
+  await page.click('#plRail .pl-ri[data-id="kb0"]'); await page.waitForTimeout(200);
+  await page.click('#plRail .pl-ri[data-id="kb1"]'); await page.waitForTimeout(200);
+  await page.fill('.pl-seg.open .pl-f-name', 'Gym'); await page.fill('.pl-seg.open .pl-f-amt', '40');
+  await page.click('.pl-seg.open .pl-addbtn'); await page.waitForTimeout(200);
+  check(await page.evaluate(() => state.plan.segments[1].items.map(i => i.name).sort().join()) === 'Gym,Rent',
+    'switching away abandons a pending edit: the next Add adds, it does not overwrite',
+    await page.evaluate(() => state.plan.segments[1].items.map(i => i.name).join()));
 
   /* ── the running balance is the one figure here that ACCUMULATES ─────────
      Binary floating point cannot hold $0.10, so a chain of ordinary amounts
@@ -549,9 +535,11 @@ const section = t => console.log(`\n── ${t} ──`);
     "PRECONDITION: Alpha's row is pending an edit while Beta's form is idle",
     JSON.stringify(pending));
 
-  await page.fill('.pl-seg[data-id="B"] .pl-f-name', 'Car insurance');
-  await page.fill('.pl-seg[data-id="B"] .pl-f-amt', '900');
-  await page.click('.pl-seg[data-id="B"] .pl-addbtn');
+  /* Beta is not the one on screen, but its form is still in the page (print
+     keeps every segment), so drive it directly: the guard is in the code. */
+  await page.evaluate(() => { const b = document.querySelector('.pl-seg[data-id="B"]');
+    b.querySelector('.pl-f-name').value = 'Car insurance'; b.querySelector('.pl-f-amt').value = '900';
+    b.querySelector('.pl-addbtn').click(); });
   await page.waitForTimeout(200);
   const landed = await page.evaluate(() => ({
     beta: state.plan.segments[1].items.map(i => i.name + ':' + i.amt),
@@ -583,7 +571,7 @@ const section = t => console.log(`\n── ${t} ──`);
   await page.waitForTimeout(120);
   /* by the item's own row, not "the last row": the date above is fixed, so once
      the calendar passes it the row sorts among past items and stops being last */
-  await page.click('.pl-seg[data-id="B"] .pl-row[data-id="b2"] .pl-act.edit');
+  await page.evaluate(() => document.querySelector('.pl-seg[data-id="B"] .pl-row[data-id="b2"] .pl-act.edit').click());
   await page.waitForTimeout(150);
   const moved = await page.evaluate(() => ({
     id: plEditId,
@@ -650,30 +638,46 @@ const section = t => console.log(`\n── ${t} ──`);
   check(gate.startBal === true, 'editing the starting balance does too', String(gate.startBal));
   check(gate.newSeg === true, 'and so does creating a segment', String(gate.newSeg));
 
-  /* ── the open/closed triangle is big enough to see and hit ────────────── */
-  section('the segment triangle');
+  /* ── the list on the left: segments and notes, one selected ───────────── */
+  section('the list of segments and notes');
   {
     const R = await open(browser, url, Object.assign({}, SEED, { 'sparta.plan': JSON.stringify({ segments: [
-      { id: 'c1', name: 'Closed', start: 0, open: false, items: [] },
-      { id: 'o1', name: 'Open', start: 0, open: true, items: [] }] }) }));
+      { id: 'c1', name: 'First', start: 0, items: [] },
+      { id: 'o1', name: 'Second', start: 0, items: [] }],
+      notes: [{ id: 'n1', title: 'Black Friday 2026', from: '2026-11-27', to: '2026-12-01',
+        versions: [{ t: '2026-12-02T12:00:00.000Z', text: 'TV <b>deal</b>' }] }],
+      sel: { kind: 'seg', id: 'o1' } }) }));
     const p = R.page;
     await p.click('#viewSeg button[data-view="plan"]'); await p.mouse.move(0, 0); await p.waitForTimeout(400);
-    const tri = await p.evaluate(() => [...document.querySelectorAll('.pl-caret')].map(c => {
-      const g = c.querySelector('svg'), b = c.getBoundingClientRect();
-      const m = new DOMMatrix(getComputedStyle(c).transform);
-      return { drawn: !!g, glyph: g ? Math.round(g.getBoundingClientRect().width) : 0,
-        box: [Math.round(b.width), Math.round(b.height)], deg: Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI),
-        text: c.textContent.trim() } }));
-    /* The "▸" glyph at 11px was a 6px speck; it is a drawn triangle now. */
-    check(tri.length === 2 && tri.every(t => t.drawn && t.glyph >= 14 && t.text === ''),
-      'it is a drawn 14px triangle, not the small text glyph', JSON.stringify(tri));
-    check(tri.every(t => t.box[0] >= 28 && t.box[1] >= 28), '...in a 28px target', JSON.stringify(tri.map(t => t.box)));
-    check(tri[0].deg === 0 && tri[1].deg === 90, 'it points right when closed and down when open',
-      `${tri[0].deg} / ${tri[1].deg}`);
-    await p.click('.pl-seg[data-id="c1"] .pl-caret'); await p.waitForTimeout(350);
-    const turned = await p.evaluate(() => { const c = document.querySelector('.pl-seg[data-id="c1"] .pl-caret');
-      const m = new DOMMatrix(getComputedStyle(c).transform); return Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI) });
-    check(turned === 90, 'pressing it opens the segment and turns it down', String(turned));
+    const L = await p.evaluate(() => ({
+      grps: [...document.querySelectorAll('#plRail .pl-grp span:first-child')].map(e => e.textContent),
+      items: [...document.querySelectorAll('#plRail .pl-ri')].map(b => b.dataset.kind + ':' + b.dataset.id + (b.classList.contains('on') ? '*' : '')),
+      shown: [...document.querySelectorAll('#planSegs .pl-seg')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.dataset.id),
+      drawn: document.querySelectorAll('#planSegs .pl-seg').length,
+      note: document.querySelector('#plRail .pl-ri[data-kind="note"]').textContent }));
+    check(JSON.stringify(L.grps) === '["SEGMENTS","NOTES"]', 'two groups: Segments, then Notes', JSON.stringify(L.grps));
+    check(JSON.stringify(L.items) === '["seg:c1","seg:o1*","note:n1"]', 'every segment and note listed, the saved selection marked', JSON.stringify(L.items));
+    check(JSON.stringify(L.shown) === '["o1"]' && L.drawn === 2, 'only the selected segment is on screen (all are drawn, for print)', JSON.stringify(L));
+    check(/SPEND/.test(L.note) && /27 Nov – 1 Dec 2026/.test(L.note), 'a note with dates is tagged SPEND and shows its range', L.note);
+    await p.click('#plRail .pl-ri[data-id="n1"]'); await p.waitForTimeout(250);
+    const N = await p.evaluate(() => ({ segs: [...document.querySelectorAll('#planSegs .pl-seg')].filter(e => getComputedStyle(e).display !== 'none').length,
+      title: (document.querySelector('#plNoteView .pl-ntitle') || {}).textContent,
+      text: (document.querySelector('#plNoteView .pl-ntext') || {}).textContent,
+      bold: !!document.querySelector('#plNoteView .pl-ntext b') }));
+    check(N.segs === 0 && N.title === 'Black Friday 2026', 'picking the note shows the note instead', JSON.stringify(N));
+    check(N.text === 'TV <b>deal</b>' && !N.bold, 'its text is shown as text, never as markup');
+    await p.emulateMedia({ media: 'print' });
+    const P = await p.evaluate(() => ({ segs: [...document.querySelectorAll('#planSegs .pl-seg')].filter(e => getComputedStyle(e).display !== 'none').length,
+      rail: getComputedStyle(document.getElementById('plRail')).display }));
+    check(P.segs === 2 && P.rail === 'none', 'on paper: every segment, no list', JSON.stringify(P));
+    await p.emulateMedia({ media: 'screen' });
+    for (const w of [390]) {
+      await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(200);
+      const M = await p.evaluate(() => { const r = document.getElementById('plRail'), on = r.querySelector('.pl-ri.on').getBoundingClientRect(), rr = r.getBoundingClientRect();
+        return { row: getComputedStyle(r).flexDirection, over: document.documentElement.scrollWidth - innerWidth,
+          inView: on.left >= rr.left - 1 && on.right <= rr.right + 1 } });
+      check(M.row === 'row' && M.over <= 0, `${w}px: the list is one row of chips, no page overflow`, JSON.stringify(M));
+    }
     check(R.errs.length === 0, 'no page errors in this section', R.errs.join(' | '));
     await R.ctx.close();
   }
@@ -684,7 +688,8 @@ const section = t => console.log(`\n── ${t} ──`);
     const R = await open(browser, url, Object.assign({}, SEED, { 'sparta.plan': JSON.stringify({ segments: [
       { id: 'sg1', name: 'Trip', start: 1000, open: false, items: [
         { id: 'i1', date: '2026-12-01', type: 'expense', name: 'Flights', amt: 400, notes: '' },
-        { id: 'i2', date: '2026-13-45', type: 'income', name: 'Odd date', amt: 50, notes: '' }] }] }) }));
+        { id: 'i2', date: '2026-13-45', type: 'income', name: 'Odd date', amt: 50, notes: '' }] },
+      { id: 'sg2', name: 'Other', start: 0, items: [] }], sel: { kind: 'seg', id: 'sg2' } }) }));
     const p = R.page;
     await p.click('#viewSeg button[data-view="plan"]'); await p.waitForTimeout(250);
 
@@ -701,12 +706,12 @@ const section = t => console.log(`\n── ${t} ──`);
     await p.evaluate(() => { fbUserEdited = false });
     const s0 = await p.evaluate(() => state.updatedAt);
     await p.waitForTimeout(25);
-    await p.click('.pl-seghead .pl-caret'); await p.waitForTimeout(150);
+    await p.click('#plRail .pl-ri[data-id="sg1"]'); await p.waitForTimeout(150);
     const tog = await p.evaluate(() => ({ u: state.updatedAt, e: fbUserEdited,
-      open: state.plan.segments[0].open,
-      disk: JSON.parse(localStorage.getItem(nsKey('sparta.plan'))).segments[0].open }));
-    check(tog.open === true && tog.disk === true,
-      'expanding a segment is remembered on this device', JSON.stringify(tog));
+      open: state.plan.sel.id,
+      disk: JSON.parse(localStorage.getItem(nsKey('sparta.plan'))).sel.id }));
+    check(tog.open === 'sg1' && tog.disk === 'sg1',
+      'picking a segment from the list is remembered on this device', JSON.stringify(tog));
     check(tog.u === s0, '...without moving the stamp that decides who wins a sync',
       `${s0} -> ${tog.u}`);
     check(tog.e === false, '...and without claiming the user edited the ledger', String(tog.e));

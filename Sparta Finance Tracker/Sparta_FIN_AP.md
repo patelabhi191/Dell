@@ -2452,6 +2452,20 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan · Segments + Notes, step 2: one layout** (2026-12-04). The Plan tab is now a list on the left
+  (`#plRail`: SEGMENTS with "N items · ends $X", NOTES with version/date or a SPEND tag and date range)
+  and the selected item on the right. The selected style is the first Library preview's (teal border +
+  soft fill, no side bar). Segments have no caret and are always open: `.pl-seg.open` is the one on
+  screen, the others are drawn but hidden (`.pl-off`) so print still shows every segment (and the list,
+  buttons and notes are hidden on paper). Picking from the list is view state (`plSelect` →
+  `planPersistView`, no sync stamp), and keeps keyboard focus across the rebuild. `+ New segment` sits
+  top right and selects the new one. Deleting selects the neighbour. A full `renderPlan()` now clears
+  `plEditId` (a pencil left pressed in a segment you switched away from could otherwise turn the next
+  Add into an overwrite). Below 1180px the segment's list and form stack. On phones the list is one
+  sideways row of chips with the chosen one scrolled into view, and the phone Start box is 96px (78px
+  cut off "$3,000"); at ≤380px it is 88px and the "Start" word is hidden (the box keeps its
+  aria-label) so the bin stays on the Start line down to 320px. The header's "N segments" count moved into the list. Notes show read-only for
+  now. `test-plan.js`: the caret/triangle sections became list sections.
 - **Plan · Segments + Notes, step 1: data** (2026-12-04). The Plan tab is becoming one layout: a left
   list of Segments and Notes, the selected one on the right (approved preview). This step only adds the
   data: `state.plan.notes = [{id,title,tags,from,to,versions:[{t,text}]}]` (newest version last;

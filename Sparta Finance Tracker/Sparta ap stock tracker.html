@@ -1968,13 +1968,8 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
   backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);
   margin-bottom:14px;overflow:hidden;box-shadow:0 10px 34px rgba(0,0,0,.30)}
 .pl-seg.open{background:rgba(255,255,255,.042);border-color:rgba(94,234,212,.34)}
-.pl-seghead{display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer}
-.pl-caret{flex:none;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;
-  border-radius:8px;color:var(--pl-inc);cursor:pointer;transition:transform .2s,background .15s}
-.pl-caret svg{display:block}
-.pl-caret:hover{background:rgba(94,234,212,.1)}
-@media (prefers-reduced-motion:reduce){.pl-caret{transition:none}}
-.pl-seg.open .pl-caret{transform:rotate(90deg)}
+.pl-seghead{display:flex;align-items:center;gap:12px;padding:16px 18px}
+.pl-seg.pl-off{display:none}
 .pl-segname{flex:1 1 auto;min-width:0;background:rgba(255,255,255,.08);
   border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 14px;color:var(--text);
   font-size:14.5px;font-weight:700;font-family:'Plus Jakarta Sans','Inter',sans-serif}
@@ -1997,9 +1992,8 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
    letting the balance grow too pushed the delete button onto a row of its own. */
 @media(max-width:700px){
   .pl-seghead{flex-wrap:wrap;row-gap:9px}
-  .pl-caret{order:0}
-  .pl-segname{flex:1 1 calc(100% - 40px);order:1}
-  .pl-startwrap{order:2;flex:0 1 auto;margin-left:40px}
+  .pl-segname{flex:1 1 100%;order:1}
+  .pl-startwrap{order:2;flex:0 1 auto;margin-left:0}
   .pl-startwrap .pl-start{width:112px;min-width:0}
   .pl-segsum{order:3;flex:1 1 auto;text-align:right;min-width:0;font-size:10.5px}
   .pl-segdel{order:4;flex:none}
@@ -2010,7 +2004,14 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 @media(max-width:520px){
   .pl-seghead{column-gap:8px}
   .pl-startwrap{margin-left:0}
-  .pl-startwrap .pl-start{width:78px}
+  .pl-startwrap .pl-start{width:96px;padding:10px}
+}
+/* 360px: 96px pushed the bin onto a third line; 88 with tighter padding still
+   holds "$13,632" whole (78 at 14px padding cut off "$3,000") */
+@media(max-width:380px){
+  .pl-startwrap .pl-start{width:88px;padding:10px 8px}
+  /* the box carries aria-label="Starting balance"; the word costs the bin its line */
+  .pl-startwrap>span{display:none}
   .pl-segsum{font-size:10px}
 }
 
@@ -2115,6 +2116,42 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
   font-family:'Plus Jakarta Sans','Inter',sans-serif}
 .pl-new:hover{background:rgba(255,255,255,.08);color:var(--text)}
 .pl-none{color:var(--text-faint);font-size:12.5px;text-align:center;padding:14px 0}
+/* ---- Segments + Notes: the list on the left picks what the right shows ---- */
+.pl-shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}
+.pl-rail{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pl-rail .pl-grp{font-size:var(--fs-micro);font-weight:800;letter-spacing:.14em;color:var(--text-faint);
+  margin:10px 4px 2px;display:flex;justify-content:space-between}
+.pl-rail .pl-grp:first-child{margin-top:0}
+.pl-ri{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:12px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);color:var(--text);font:inherit;
+  transition:border-color .15s,background .15s}
+.pl-ri:hover{background:rgba(255,255,255,.05)}
+.pl-ri.on{border-color:rgba(94,234,212,.45);background:rgba(94,234,212,.06)}
+.pl-ri b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-ri small{display:block;color:var(--text-dim);font-size:11px;font-variant-numeric:tabular-nums}
+.pl-ri small em{font-style:normal;color:var(--pl-pos);font-weight:700}
+.pl-ri small em.dn{color:var(--pl-exp)}
+.pl-ri .pl-sp{font-size:9px;font-weight:800;letter-spacing:.1em;padding:1px 6px;border-radius:5px;
+  background:rgba(249,168,124,.14);color:var(--pl-exp);margin-left:6px;vertical-align:1px}
+.pl-rail .pl-railnone{font-size:11.5px;color:var(--text-faint);padding:2px 4px 4px}
+.pl-actrow{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:14px}
+.pl-blank{display:none}
+.pl-nview{padding:16px 18px}
+.pl-nview .pl-ntop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pl-nview h4.pl-ntitle{text-transform:none;letter-spacing:0;color:var(--text);font-size:17px;font-weight:700;margin:0 0 4px}
+.pl-nview .pl-nmeta{font-size:11.5px;color:var(--text-dim);margin-bottom:12px}
+.pl-nview .pl-ntext{font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+/* the list beside the segment leaves the body less room: stack its two halves sooner */
+@media(max-width:1180px){.pl-split{grid-template-columns:1fr}}
+/* a phone: the list becomes one row of chips above the detail */
+@media(max-width:700px){
+  .pl-shell{grid-template-columns:1fr}
+  .pl-rail{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .pl-rail::-webkit-scrollbar{display:none}
+  .pl-rail .pl-grp,.pl-rail .pl-railnone{display:none}
+  .pl-ri{flex:none;width:auto;max-width:220px;padding:7px 12px;border-radius:999px}
+  .pl-ri small{display:none}
+}
 /* Phone: a planned row needs ~416px of min-content, and grid items default to
    min-width:auto, so the column refused to shrink and the segment body ran
    58px past the panel. Chrome is trimmed, the name cell is allowed to shrink
@@ -3220,7 +3257,11 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
      the figures. The segment's name and starting balance stay; they are data.
      The chart's range switch and the log's collapse arrow are the same kind of
      thing on the other tabs. */
-  .pl-form,.pl-acts,.pl-segdel,.pl-caret,.pl-new,#rangeSeg,.collapse-btn{display:none!important}
+  .pl-form,.pl-acts,.pl-segdel,#rangeSeg,.collapse-btn{display:none!important}
+  /* The Plan list and its buttons pick what the screen shows; paper gets every segment. */
+  .pl-rail,.pl-actrow,#plNoteView,.pl-blank{display:none!important}
+  .pl-shell{display:block!important}
+  #planSegs .pl-seg.pl-off{display:block!important}
   .yf-note-btn,.yf-note-tog{display:none!important}
   /* With the form gone the list is the whole segment, so it takes the row. */
   .pl-split{display:block!important}
@@ -4771,9 +4812,22 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
            the inline one won -- so changing the rule did nothing at all. One
            place: the rule. -->
       <h3>Plan <span id="plCount" style="font-weight:500;font-size:11.5px"></span></h3>
-      <p class="pl-sub">Money you expect to move, income and bills in one stream — nearest first, furthest out at the bottom.</p>
-      <div id="planSegs"></div>
-      <button class="pl-new" id="plNewSeg">+ New segment</button>
+      <p class="pl-sub">Plans and notes in one place — pick one on the left.</p>
+      <!-- ONE LAYOUT FOR SEGMENTS AND NOTES. The list on the left picks what the
+           right-hand side shows; there is nothing to expand. Every segment is
+           still drawn into #planSegs (the others hidden) so print keeps all of
+           them and the segment handlers below need no second home. -->
+      <div class="pl-shell">
+        <nav class="pl-rail" id="plRail" aria-label="Segments and notes"></nav>
+        <div class="pl-detail">
+          <div class="pl-actrow" id="plActRow">
+            <button class="btn" id="plNewSeg">+ New segment</button>
+          </div>
+          <div id="planSegs"></div>
+          <div id="plNoteView"></div>
+          <p class="pl-none pl-blank" id="plBlank">Nothing here yet — start with <b>+ New segment</b>.</p>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -12554,11 +12608,6 @@ const PL_TRASH='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stro
   ' stroke-width="2.1" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 const PL_PEN='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"'+
   ' stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/></svg>';
-/* The segment's open/closed triangle. Drawn rather than typed: the "▸" glyph
-   at 11px was a 6px speck that varied with the font. Points right when closed;
-   the caret turns 90deg to point down when the segment is open. */
-const PL_TRI='<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">'+
-  '<path d="M4 2.2 L11.2 7 L4 11.8 Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 const PL_DEL='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"'+
   ' stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
@@ -12631,29 +12680,19 @@ function plBodyHTML(seg){
 }
 
 function plSegHTML(seg){
-  const { end, low, lowDate } = plRun(seg);
-  void low; void lowDate;
-  return '<div class="pl-seg'+(seg.open?' open':'')+'" data-id="'+seg.id+'">'+
+  const { end } = plRun(seg);
+  const sel=state.plan.sel, on=!!sel && sel.kind==='seg' && sel.id===seg.id;
+  /* NO CARET ANY MORE. The list on the left picks the segment, so a segment is
+     always open; "open" now marks the one on screen, the rest are hidden. */
+  return '<div class="pl-seg'+(on?' open':' pl-off')+'" data-id="'+seg.id+'">'+
     '<div class="pl-seghead">'+
-      /* THE ONLY PART OF THIS HEADER THAT IS NOT A FIELD. The header toggles
-         on click, and everything else in it -- the name, the balance, the
-         delete button -- does something else, so the caret is where the
-         keyboard route has to live. Without it a segment opened with a mouse
-         and by no other means: Tab reaches the two inputs and the delete
-         button, none of which expands anything.
-         Left as a <span> with role="button" rather than made a real <button>:
-         it has no interactive descendants, so the role is valid, and a span
-         carries no default button styling, so nothing on screen moves. */
-      '<span class="pl-caret" role="button" tabindex="0"'+
-        ' aria-expanded="'+(!!seg.open)+'"'+
-        ' aria-label="'+(seg.open?'Collapse':'Expand')+' this segment">'+PL_TRI+'</span>'+
       '<input class="pl-segname" type="text" value="'+plEsc(seg.name)+'" placeholder="Name this segment" aria-label="Segment name">'+
       '<span class="pl-startwrap"><span>Start</span>'+
         '<input class="pl-start" type="text" inputmode="decimal" value="'+plMoney(seg.start)+'" aria-label="Starting balance"></span>'+
       '<span class="pl-segsum">'+seg.items.length+' item'+(seg.items.length===1?'':'s')+
         ' · ends <b'+(end<seg.start?' class="dn"':'')+'>'+plMoney(end)+'</b></span>'+
       '<button class="pl-segdel" title="Delete segment" aria-label="Delete segment">'+PL_TRASH+'</button>'+
-    '</div>'+ (seg.open?plBodyHTML(seg):'') +'</div>';
+    '</div>'+ plBodyHTML(seg) +'</div>';
 }
 
 // Full rebuild. Used on load, on a cloud pull, and whenever the set of segments
@@ -12661,15 +12700,73 @@ function plSegHTML(seg){
 function renderPlan(){
   const box=$('planSegs'); if(!box) return;
   normalizePlan();
+  /* Every form comes back blank, so no row can still be "being edited": a
+     leftover id would let the next plain Add overwrite that row instead. */
+  plEditId=null;
   box.innerHTML=state.plan.segments.map(plSegHTML).join('');
-  const c=$('plCount');
-  if(c) c.textContent=state.plan.segments.length
-    ? state.plan.segments.length+' segment'+(state.plan.segments.length===1?'':'s') : '';
+  const sel=state.plan.sel;
+  if($('plNoteView')) $('plNoteView').innerHTML = sel && sel.kind==='note' ? plNoteViewHTML(plNote(sel.id)) : '';
+  if($('plBlank')) $('plBlank').style.display = sel ? 'none' : 'block';
+  plRenderRail();
 }
+// "3 Dec 2026", the way every other date on this tab reads
+const plDay=(v,noYear)=>{ const d=new Date(v); if(isNaN(d)) return '';
+  return d.getDate()+' '+d.toLocaleString('en-CA',{month:'short'}).replace('.','')+(noYear?'':' '+d.getFullYear()) };
+// "27 Nov – 1 Dec 2026": the year once when both ends share it
+const plRange=n=>{ const f=(x,ny)=>plDay(x+'T00:00:00',ny);
+  if(n.from && n.to) return f(n.from, n.from.slice(0,4)===n.to.slice(0,4))+' – '+f(n.to);
+  return n.from ? 'from '+f(n.from) : n.to ? 'to '+f(n.to) : '' };
+function plSegRailHTML(seg){
+  const { end } = plRun(seg), sel=state.plan.sel, on=sel&&sel.kind==='seg'&&sel.id===seg.id;
+  return '<button type="button" class="pl-ri'+(on?' on':'')+'" data-kind="seg" data-id="'+seg.id+'"'+
+    (on?' aria-current="true"':'')+'><b>'+plEsc(seg.name||'Untitled segment')+'</b><small>'+
+    seg.items.length+' item'+(seg.items.length===1?'':'s')+' · ends <em'+(end<seg.start?' class="dn"':'')+'>'+
+    plMoney(end)+'</em></small></button>';
+}
+function plNoteRailHTML(n){
+  const sel=state.plan.sel, on=sel&&sel.kind==='note'&&sel.id===n.id, rng=plRange(n);
+  const last=n.versions[n.versions.length-1];
+  return '<button type="button" class="pl-ri'+(on?' on':'')+'" data-kind="note" data-id="'+n.id+'"'+
+    (on?' aria-current="true"':'')+'><b>'+plEsc(n.title||'Untitled note')+
+    (rng?'<span class="pl-sp">SPEND</span>':'')+'</b><small>'+
+    (rng ? plEsc(rng) : 'v'+n.versions.length+' · '+plDay(last.t))+'</small></button>';
+}
+// The list alone: rebuilt freely, since nothing in it is ever being typed into.
+function plRenderRail(){
+  const r=$('plRail'); if(!r) return;
+  const p=state.plan, keep=document.activeElement && r.contains(document.activeElement)
+    ? document.activeElement.dataset.id : null;
+  r.innerHTML='<div class="pl-grp"><span>SEGMENTS</span><span>'+p.segments.length+'</span></div>'+
+    (p.segments.length ? p.segments.map(plSegRailHTML).join('') : '<div class="pl-railnone">None yet</div>')+
+    '<div class="pl-grp"><span>NOTES</span><span>'+p.notes.length+'</span></div>'+
+    (p.notes.length ? p.notes.map(plNoteRailHTML).join('') : '<div class="pl-railnone">None yet</div>');
+  // a rebuild must not drop the keyboard at the top of the page
+  if(keep){ const b=r.querySelector('.pl-ri[data-id="'+keep+'"]'); if(b) b.focus() }
+  // on a phone the list is a sideways row: keep the chosen chip in view
+  const on=r.querySelector('.pl-ri.on');
+  if(on && r.scrollWidth>r.clientWidth) r.scrollLeft=Math.max(0,on.offsetLeft-r.offsetLeft-16);
+}
+function plNoteViewHTML(n){
+  if(!n) return '';
+  const last=n.versions[n.versions.length-1], rng=plRange(n);
+  return '<div class="pl-card pl-nview" data-id="'+n.id+'">'+
+    '<div class="pl-ntop"><div><h4 class="pl-ntitle">'+plEsc(n.title||'Untitled note')+'</h4>'+
+    '<div class="pl-nmeta">'+(rng?plEsc(rng)+' · ':'')+'v'+n.versions.length+' · '+plDay(last.t)+'</div></div></div>'+
+    '<p class="pl-ntext">'+plEsc(last.text)+'</p></div>';
+}
+// Picking from the list is looking, not editing: remembered here, no sync stamp.
+function plSelect(kind,id){
+  state.plan.sel={kind,id}; planFlush(); planPersistView(); renderPlan();
+}
+if($('plRail')) $('plRail').addEventListener('click',e=>{
+  const b=e.target.closest('.pl-ri'); if(!b) return;
+  plSelect(b.dataset.kind,b.dataset.id);
+});
 
 // Numbers only: rewrites the derived figures in place without rebuilding any
 // input, so editing the starting balance does not fight the caret.
 function plRefreshNumbers(segEl,seg){
+  plRenderRail();
   const { rows, end } = plRun(seg);
   const sum=segEl.querySelector('.pl-segsum');
   if(sum) sum.innerHTML=seg.items.length+' item'+(seg.items.length===1?'':'s')+
@@ -12725,6 +12822,7 @@ function plLoadForEdit(segEl,seg,id){
 }
 // Rebuilds the list half only. The form is left alone so its fields keep focus.
 function plRedrawList(segEl,seg){
+  plRenderRail();
   const card=segEl.querySelector('.pl-split>.pl-card:first-child'); if(!card) return;
   const html=plListHTML(seg), split=html.indexOf('<div class="pl-foot">');
   card.querySelector('.pl-rows').innerHTML=html.slice(0,split);
@@ -12749,7 +12847,10 @@ if($('planSegs')){
       e.stopPropagation();
       if(!confirm('Delete "'+(seg.name||'this segment')+'" and its '+seg.items.length+' item'+
                   (seg.items.length===1?'':'s')+'? This cannot be undone.')) return;
-      state.plan.segments=state.plan.segments.filter(s=>s.id!==seg.id);
+      const segs=state.plan.segments, at=segs.indexOf(seg);
+      state.plan.segments=segs.filter(s=>s.id!==seg.id);
+      const next=state.plan.segments[Math.min(at,state.plan.segments.length-1)];
+      state.plan.sel = next ? {kind:'seg', id:next.id} : null;
       planPersist(); renderPlan(); toast('Segment deleted');
       return;
     }
@@ -12788,32 +12889,13 @@ if($('planSegs')){
       planPersist(); plClearForm(f); plClearOtherForms(f);
       plRedrawList(segEl,seg); return;
     }
-    // clicks on the header toggle, unless they landed in a field
-    if(e.target.closest('.pl-seghead') && !e.target.closest('input')){
-      seg.open=!seg.open; planPersistView(); renderPlan();
-    }
-  });
-
-  segsBox.addEventListener('keydown',e=>{
-    if(!e.target.classList||!e.target.classList.contains('pl-caret')) return;
-    if(e.key!=='Enter' && e.key!==' ' && e.key!=='Spacebar') return;
-    e.preventDefault();                       // Space would scroll the page instead
-    const segEl=e.target.closest('.pl-seg'); if(!segEl) return;
-    const id=segEl.dataset.id, seg=plSeg(id); if(!seg) return;
-    seg.open=!seg.open; planPersistView(); renderPlan();
-    /* renderPlan() rebuilds every segment, so the element that was focused no
-       longer exists -- without putting focus back on the same segment's caret
-       the keyboard is dropped at the top of the page on every single toggle,
-       which is the same fault the modals had. */
-    const again=segsBox.querySelector('.pl-seg[data-id="'+id+'"] .pl-caret');
-    if(again) again.focus();
   });
 
   // Name and starting balance edit in place: state + numbers update, no rebuild.
   segsBox.addEventListener('input',e=>{
     const segEl=e.target.closest('.pl-seg'); if(!segEl) return;
     const seg=plSeg(segEl.dataset.id); if(!seg) return;
-    if(e.target.classList.contains('pl-segname')){ seg.name=e.target.value; planPersistSoon(); return }
+    if(e.target.classList.contains('pl-segname')){ seg.name=e.target.value; planPersistSoon(); plRenderRail(); return }
     if(e.target.classList.contains('pl-start')){
       seg.start=plNum(e.target.value); planPersistSoon(); plRefreshNumbers(segEl,seg);
     }
@@ -12826,10 +12908,12 @@ if($('planSegs')){
   },true);
 }
 if($('plNewSeg')) $('plNewSeg').onclick=()=>{
-  state.plan.segments.push({id:uid(),name:'',start:0,open:true,items:[]});
+  const id=uid();
+  state.plan.segments.push({id,name:'',start:0,open:true,items:[]});
+  state.plan.sel={kind:'seg', id};
   planPersist(); renderPlan();
-  const last=$('planSegs').lastElementChild;
-  if(last) last.querySelector('.pl-segname').focus();
+  const el=$('planSegs').querySelector('.pl-seg[data-id="'+id+'"]');
+  if(el) el.querySelector('.pl-segname').focus();
 };
 renderPlan();
 
