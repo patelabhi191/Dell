@@ -33,7 +33,7 @@ const section = t => console.log(`\n── ${t} ──`);
   });
   check(n1.n === 2, 'non-objects dropped, two notes kept', n1.n);
   check(JSON.stringify(n1.tags) === '["cards","7"]', 'tags trimmed, blanks dropped', JSON.stringify(n1.tags));
-  check(n1.from === '' && n1.to === '2026-12-01', 'impossible date cleared, real one kept');
+  check(n1.from === undefined && n1.to === undefined, 'old From/To dates are dropped (dates were taken off notes)');
   check(n1.vers === 2 && n1.t2ok, 'bad version time repaired, null version dropped');
   check(n1.empty === 1 && n1.emptyText === '' && n1.id2, 'note without versions gets one empty version and an id');
   check(n1.sel && n1.sel.kind === 'seg' && n1.sel.id === 's1', 'stale selection falls back to the first segment', JSON.stringify(n1.sel));
@@ -65,7 +65,6 @@ const section = t => console.log(`\n── ${t} ──`);
       sel: state.plan.sel, stored: stored.notes && stored.notes.length };
   });
   check(rt.title === 'Credit card points value' && rt.vers === 2 && rt.last === 'v2', 'notes and both versions survive', JSON.stringify(rt));
-  check(rt.from === '2026-11-27', 'date range survives');
   check(rt.sel && rt.sel.kind === 'note' && rt.sel.id === 'n9', 'selection survives');
   check(rt.stored === 1, 'notes are written to storage');
 
@@ -118,14 +117,6 @@ const section = t => console.log(`\n── ${t} ──`);
     v2: n.versions[1].text, banner: !!document.querySelector('.pl-oldver') } });
   check(a5.v === 3 && a5.text === 'First draft' && a5.v2.startsWith('Amex'), 'restore brings v1 back as a new v3; v2 is kept', JSON.stringify(a5));
   check(!a5.banner, 'and the view is back on the latest');
-
-  await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
-  await page.fill('.pl-n-from', '2026-12-01'); await page.fill('.pl-n-to', '2026-11-27');
-  await page.click('.pl-nsave'); await page.waitForTimeout(200);
-  const a6 = await page.evaluate(() => { const n = state.plan.notes[0]; return { from: n.from, to: n.to, v: n.versions.length,
-    rail: document.querySelector('#plRail .pl-ri[data-kind="note"]').textContent } });
-  check(a6.from === '2026-11-27' && a6.to === '2026-12-01', 'From/To saved, swapped when entered backwards', JSON.stringify(a6));
-  check(a6.v === 3 && /SPEND/.test(a6.rail), 'dates alone add no version; the list tags it SPEND');
 
   // switching away from an open edit keeps the note, drops the unsaved typing
   await page.click('.pl-nedbtn'); await page.waitForTimeout(150);
@@ -264,50 +255,30 @@ const section = t => console.log(`\n── ${t} ──`);
   }
   await page.setViewportSize({ width: 1440, height: 1200 });
 
-  section('7. A note with dates shows what was spent');
-  const L = await page.evaluate(() => {
-    state.yf.txns = state.yf.txns.concat([
-      { id: 'b1', date: '2026-11-27', type: 'expense', cat: 'Electronics', desc: 'TV', amt: 899, who: 'ABI' },
-      { id: 'b2', date: '2026-11-28', type: 'expense', cat: 'Clothing', desc: 'Coat', amt: 210.4, who: 'POO' },
-      { id: 'b3', date: '2026-12-01', type: 'expense', cat: 'Electronics', desc: 'Headphones', amt: 200, who: 'POO' },
-      { id: 'b4', date: '2026-11-29', type: 'expense', cat: 'Home', desc: 'Allocated', amt: 50, who: 'ABI', allot: 'x' },
-      { id: 'b5', date: '2026-11-29', type: 'income', cat: 'Paycheck', desc: 'Pay', amt: 4200, who: 'ABI' },
-      { id: 'b6', date: '2026-12-02', type: 'expense', cat: 'Home', desc: 'After', amt: 75, who: 'ABI' },
-      { id: 'b7', date: '2026-11-26', type: 'expense', cat: 'Home', desc: 'Before', amt: 60, who: 'ABI' }]);
-    state.plan = { segments: [], notes: [{ id: 'bf', title: 'Black Friday 2026', tags: [], from: '2026-11-27', to: '2026-12-01',
-      versions: [{ t: '2026-12-02T12:00:00Z', text: 'Waited for the TV deal.' }] }], sel: { kind: 'note', id: 'bf' } };
-    normalizePlan(); renderPlan();
-    // the reference: every spend row in range, the same rule as Yearly's "Who spent what"
-    const ref = state.yf.txns.filter(t => t.type === 'expense' && !t.allot && t.date >= '2026-11-27' && t.date <= '2026-12-01').reduce((a, t) => a + t.amt, 0);
-    const S = plNoteSpend(state.plan.notes[0]);
-    const c = document.querySelector('#plNoteView .pl-spend');
-    return { ref, S, tot: c && c.querySelector('.tot').textContent,
-      rows: c && [...c.querySelectorAll('.row')].map(r => r.textContent),
-      rail: document.querySelector('#plRail .pl-ri[data-id="bf"]').textContent };
-  });
-  check(Math.abs(L.S.total - L.ref) < 1e-9, 'the total equals the ledger sum for the range', `${L.S.total} vs ${L.ref}`);
-  check(L.S.total === 1309.4 && L.S.count === 3, 'from/to are inclusive; income, a Monthly allocation and days outside are left out', JSON.stringify(L.S));
-  check(L.tot === '$1,309.40', 'shown as the big figure', L.tot);
-  check(JSON.stringify(L.rows) === '["Electronics$1,099.00","Clothing$210.40","ABI$899.00","POO$410.40"]', 'by category (largest first), then ABI and POO', JSON.stringify(L.rows));
-  check(/27 Nov – 1 Dec 2026 · \$1,309\.40/.test(L.rail), 'the list shows the range and the total', L.rail);
-
-  await page.evaluate(() => { applyView('yearly'); state.yf.txns.push({ id: 'b8', date: '2026-11-30', type: 'expense', cat: 'Home', desc: 'Lamp', amt: 40.6, who: 'ABI' }); applyView('plan'); });
+  section('7. No dates on notes any more');
+  await page.evaluate(() => { state.plan = { segments: [], notes: [{ id: 'bf', title: 'Black Friday 2026', tags: [], from: '2026-11-27', to: '2026-12-01',
+      versions: [{ t: '2026-12-02T12:00:00Z', text: 'Waited for the TV deal.' }] }], sel: { kind: 'note', id: 'bf' } }; normalizePlan(); renderPlan(); });
   await page.waitForTimeout(150);
-  const back = await page.evaluate(() => { const ref = state.yf.txns.filter(t => t.type === 'expense' && !t.allot && t.date >= '2026-11-27' && t.date <= '2026-12-01').reduce((a, t) => a + t.amt, 0);
-    return { shown: document.querySelector('#plNoteView .pl-spend .tot').textContent, want: yf$2(ref), lamp: state.yf.txns.some(t => t.id === 'b8') } });
-  check(back.lamp && back.shown === back.want, 'an entry added on another tab shows when you come back', JSON.stringify(back));
-  const E = await page.evaluate(() => { state.plan.notes[0].from = '2025-01-01'; state.plan.notes[0].to = '2025-01-02'; renderPlan();
-    return document.querySelector('#plNoteView .pl-spend').textContent });
-  check(/Nothing spent 1 – 2 Jan 2025/.test(E), 'a range with no spending says so', E);
-  const N = await page.evaluate(() => { state.plan.notes[0].from = ''; state.plan.notes[0].to = ''; renderPlan();
-    return !document.querySelector('#plNoteView .pl-spend') && plNoteSpend(state.plan.notes[0]) === null });
-  check(N, 'a note without dates has no spend card');
-  const F = await page.evaluate(() => { state.plan.notes[0].from = '2026-12-01'; renderPlan(); return plNoteSpend(state.plan.notes[0]) });
-  check(F.to === await page.evaluate(() => isoLocal()) && F.count >= 2, 'From alone runs to today', JSON.stringify(F));
-  // editing a note keeps the form: coming back to the tab does not wipe typing
-  await page.evaluate(() => { plNoteEditId = 'bf'; renderPlan(); document.querySelector('.pl-n-text').value = 'typing…'; applyView('yearly'); applyView('plan'); });
-  check(await page.evaluate(() => document.querySelector('.pl-n-text') && document.querySelector('.pl-n-text').value === 'typing…'), 'switching tabs mid-edit keeps what was typed');
-  await page.evaluate(() => { plNoteEditId = null; renderPlan(); });
+  const D = await page.evaluate(() => { const n = state.plan.notes[0];
+    plNoteEditId = 'bf'; renderPlan(); const form = !!document.querySelector('#plNoteView input[type="date"]'); plNoteEditId = null; renderPlan();
+    return { keys: Object.keys(n).sort().join(), spend: !!document.querySelector('.pl-spend'), tag: /SPEND/.test(document.getElementById('plRail').textContent), form } });
+  check(D.keys === 'id,tags,title,versions', 'a note carries no From/To', D.keys);
+  check(!D.spend && !D.tag && !D.form, 'no spend card, no SPEND tag, no date boxes in the form', JSON.stringify(D));
+
+  section('8. Header: the New buttons sit on the Plan title row');
+  for (const w of [1440, 1024, 390]) {
+    await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(150);
+    const H = await page.evaluate(() => { const h = document.querySelector('#planView h3').getBoundingClientRect(),
+      a = document.getElementById('plNewSeg').getBoundingClientRect(), b = document.getElementById('plNewNote').getBoundingClientRect(),
+      sec = document.querySelector('#planView > section').getBoundingClientRect(), ask = document.getElementById('plAskForm').getBoundingClientRect(),
+      det = document.querySelector('.pl-detail').getBoundingClientRect();
+      const mid = r => r.top + r.height / 2;
+      return { row: Math.abs(mid(a) - mid(h)) < 12 && Math.abs(mid(b) - mid(h)) < 12, right: sec.right - b.right < 40 && a.right <= b.left,
+        askFull: Math.abs(ask.width - det.width) < 2, over: document.documentElement.scrollWidth - innerWidth } });
+    check(H.row && H.right, `${w}px: + New segment and + New note are on the title row, at the right`, JSON.stringify(H));
+    check(H.askFull && H.over <= 0, `${w}px: the ask box has the row below to itself; no overflow`, JSON.stringify(H));
+  }
+  await page.setViewportSize({ width: 1440, height: 1200 });
 
   check(errs.length === 0, 'no page errors', JSON.stringify(errs));
   await ctx.close(); await browser.close(); srv.close();

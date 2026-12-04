@@ -2452,6 +2452,13 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan round 2 · step 1: New buttons in the header; dates off notes** (2026-12-04). `+ New segment` and
+  `+ New note` moved onto the Plan title row, top right (`.pl-head` / `.pl-newbtns`; smaller on phones,
+  hidden on paper); the ask box now has its row to itself. At the owner's request notes no longer
+  have From/To dates: the date boxes, the "Spend in this range" card, the SPEND tag and
+  `plNoteSpend`/`plSpendHTML`/`plRange` are gone, and `normalizePlan` drops any stored `from`/`to`
+  (so the step-6 entry below is superseded). Tests: `test-library.js` §7 (no dates) and §8 (header at
+  1440/1024/390).
 - **Plan · Segments + Notes, step 6: spend for a date range** (2026-12-04). A note with From/To shows
   **Spend in this range** under its text: the total, categories largest first (six, then "N more"),
   then ABI and POO, with the entry count. `plNoteSpend(n)` works it out live from `state.yf.txns`

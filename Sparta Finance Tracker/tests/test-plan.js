@@ -658,7 +658,7 @@ const section = t => console.log(`\n── ${t} ──`);
     check(JSON.stringify(L.grps) === '["SEGMENTS","NOTES"]', 'two groups: Segments, then Notes', JSON.stringify(L.grps));
     check(JSON.stringify(L.items) === '["seg:c1","seg:o1*","note:n1"]', 'every segment and note listed, the saved selection marked', JSON.stringify(L.items));
     check(JSON.stringify(L.shown) === '["o1"]' && L.drawn === 2, 'only the selected segment is on screen (all are drawn, for print)', JSON.stringify(L));
-    check(/SPEND/.test(L.note) && /27 Nov – 1 Dec 2026/.test(L.note), 'a note with dates is tagged SPEND and shows its range', L.note);
+    check(/Black Friday 2026/.test(L.note) && /v1 · 2 Dec 2026/.test(L.note), 'a note shows its title, version and date', L.note);
     await p.click('#plRail .pl-ri[data-id="n1"]'); await p.waitForTimeout(250);
     const N = await p.evaluate(() => ({ segs: [...document.querySelectorAll('#planSegs .pl-seg')].filter(e => getComputedStyle(e).display !== 'none').length,
       title: (document.querySelector('#plNoteView .pl-ntitle') || {}).textContent,

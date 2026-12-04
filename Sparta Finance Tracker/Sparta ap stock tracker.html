@@ -1957,6 +1957,10 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
    to be read easily, --text-faint for the quiet ones. */
 #plCount{color:var(--text-faint);font-weight:600}
 .pl-sub{color:var(--text-dim);font-size:13.5px;font-weight:500;margin:0 0 18px}
+.pl-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+#planView .pl-head h3{margin:0}
+.pl-newbtns{display:flex;gap:8px;flex:none}
+@media(max-width:700px){.pl-newbtns .btn{padding:7px 11px;font-size:12px}}
 
 /* ---- Segment: one full-width row closed, expands in place ---- */
  /* THREE STACKED WHITES WERE THE OTHER HALF. .pl-seg + .pl-card + .pl-row
@@ -2133,11 +2137,10 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .pl-ri small{display:block;color:var(--text-dim);font-size:11px;font-variant-numeric:tabular-nums}
 .pl-ri small em{font-style:normal;color:var(--pl-pos);font-weight:700}
 .pl-ri small em.dn{color:var(--pl-exp)}
-.pl-ri .pl-sp{font-size:9px;font-weight:800;letter-spacing:.1em;padding:1px 6px;border-radius:5px;
-  background:rgba(249,168,124,.14);color:var(--pl-exp);margin-left:6px;vertical-align:1px}
+
 .pl-rail .pl-railnone{font-size:11.5px;color:var(--text-faint);padding:2px 4px 4px}
 .pl-actrow{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:14px}
-.pl-askf{display:flex;gap:8px;flex:1 1 320px;min-width:0}
+.pl-askf{display:flex;gap:8px;flex:1 1 100%;min-width:0}
 .pl-askf input{flex:1;min-width:0;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.14);
   border-radius:14px;padding:10px 14px;color:var(--text);font-size:14px;font-family:inherit}
 .pl-askf input:focus{outline:none;border-color:rgba(94,234,212,.5)}
@@ -2191,16 +2194,6 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .pl-ntbl th:first-child,.pl-ntbl td:first-child{text-align:left;font-weight:600}
 .pl-ntbl tr.hit td{background:rgba(94,234,212,.09)}
 .pl-nsrc{font-size:11px;color:var(--text-dim);margin-top:10px}
-.pl-spend{margin-top:14px;padding:14px 16px;border-radius:14px;border:1px solid rgba(249,168,124,.25);background:rgba(249,168,124,.04)}
-.pl-spend .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.pl-spend .hd b{font-size:var(--fs-micro);letter-spacing:.12em;color:var(--pl-exp)}
-.pl-spend .hd small{color:var(--text-dim);font-size:11px}
-.pl-spend .tot{font-size:26px;font-weight:700;margin:4px 0 10px;font-variant-numeric:tabular-nums}
-.pl-spend .row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
-.pl-spend .row b{font-variant-numeric:tabular-nums}
-.pl-spend .row.who{border:none;padding:4px 0}
-.pl-spend .row.who:first-of-type{margin-top:6px}
-.pl-spend .row.who span{color:var(--text-dim)}
 .pl-nsrc a{color:var(--teal);text-decoration:none}
 .pl-nsrc a:hover{text-decoration:underline}
 @media(max-width:560px){.pl-ntbl{font-size:11px}.pl-ntbl th,.pl-ntbl td{padding:6px 4px}}
@@ -3329,7 +3322,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
      thing on the other tabs. */
   .pl-form,.pl-acts,.pl-segdel,#rangeSeg,.collapse-btn{display:none!important}
   /* The Plan list and its buttons pick what the screen shows; paper gets every segment. */
-  .pl-rail,.pl-actrow,#plNoteView,.pl-blank,#plAnswer{display:none!important}
+  .pl-rail,.pl-actrow,#plNoteView,.pl-blank,#plAnswer,.pl-newbtns{display:none!important}
   .pl-shell{display:block!important}
   #planSegs .pl-seg.pl-off{display:block!important}
   .yf-note-btn,.yf-note-tog{display:none!important}
@@ -4881,7 +4874,14 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
       <!-- The colour used to be inline here as well as in the #plCount rule, and
            the inline one won -- so changing the rule did nothing at all. One
            place: the rule. -->
-      <h3>Plan <span id="plCount" style="font-weight:500;font-size:11.5px"></span></h3>
+      <!-- the two New buttons share the title's row, top right (owner, 4 Dec) -->
+      <div class="pl-head">
+        <h3>Plan <span id="plCount" style="font-weight:500;font-size:11.5px"></span></h3>
+        <div class="pl-newbtns">
+          <button class="btn" id="plNewSeg">+ New segment</button>
+          <button class="btn" id="plNewNote">+ New note</button>
+        </div>
+      </div>
       <p class="pl-sub">Plans and notes in one place — pick one on the left.</p>
       <!-- ONE LAYOUT FOR SEGMENTS AND NOTES. The list on the left picks what the
            right-hand side shows; there is nothing to expand. Every segment is
@@ -4895,8 +4895,6 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
               <input id="plAsk" type="search" maxlength="120" placeholder="Ask your plans and notes…" aria-label="Ask your plans and notes">
               <button class="btn primary" id="plAskBtn" type="submit">Ask</button>
             </form>
-            <button class="btn" id="plNewSeg">+ New segment</button>
-            <button class="btn" id="plNewNote">+ New note</button>
           </div>
           <div id="plAnswer" role="status" aria-live="polite"></div>
           <div id="planSegs"></div>
@@ -12563,8 +12561,7 @@ function normalizePlan(){
   }).filter(Boolean);
   /* NOTES live inside the plan, so they sync, reset and store with it for free.
      Each save appends a dated version: versions[0] is the oldest, the last one
-     is what is shown. A note with From/To dates also shows the spend in that
-     range, which is how a "Black Friday 2026" note works -- no second type. */
+     is what is shown. */
   if(!Array.isArray(p.notes)) p.notes=[];
   p.notes = p.notes.map(n=>{
     if(!n || typeof n!=='object' || Array.isArray(n)) return null;
@@ -12576,8 +12573,8 @@ function normalizePlan(){
     }).filter(Boolean);
     if(!versions.length) versions.push({t:new Date().toISOString(), text:''});
     const tags=(Array.isArray(n.tags)?n.tags:[]).map(x=>String(x).trim()).filter(Boolean);
-    return { id: idOk(n.id)?n.id:uid(), title: String(n.title==null?'':n.title), tags,
-             from: plDateOk(n.from)?n.from:'', to: plDateOk(n.to)?n.to:'', versions };
+    // (From/To dates were taken off notes on 4 Dec at the owner's request; old ones are dropped)
+    return { id: idOk(n.id)?n.id:uid(), title: String(n.title==null?'':n.title), tags, versions };
   }).filter(Boolean);
   // What the right-hand side shows. Falls back to the first segment, then note.
   const sel=p.sel, ok=sel && typeof sel==='object' &&
@@ -12790,15 +12787,6 @@ function renderPlan(){
 // "3 Dec 2026", the way every other date on this tab reads
 const plDay=(v,noYear)=>{ const d=new Date(v); if(isNaN(d)) return '';
   return d.getDate()+' '+d.toLocaleString('en-CA',{month:'short'}).replace('.','')+(noYear?'':' '+d.getFullYear()) };
-// "27 Nov – 1 Dec 2026": the year once when both ends share it
-const plRange=n=>{ const f=(x,ny)=>plDay(x+'T00:00:00',ny);
-  if(n.from && n.to){
-    if(n.from===n.to) return f(n.from);
-    // "1 – 2 Jan 2025" within a month, "27 Nov – 1 Dec 2026" within a year
-    if(n.from.slice(0,7)===n.to.slice(0,7)) return Number(n.from.slice(8))+' – '+f(n.to);
-    return f(n.from, n.from.slice(0,4)===n.to.slice(0,4))+' – '+f(n.to);
-  }
-  return n.from ? 'from '+f(n.from) : n.to ? 'to '+f(n.to) : '' };
 function plSegRailHTML(seg){
   const { end } = plRun(seg), sel=state.plan.sel, on=sel&&sel.kind==='seg'&&sel.id===seg.id;
   return '<button type="button" class="pl-ri'+(on?' on':'')+'" data-kind="seg" data-id="'+seg.id+'"'+
@@ -12807,12 +12795,11 @@ function plSegRailHTML(seg){
     plMoney(end)+'</em></small></button>';
 }
 function plNoteRailHTML(n){
-  const sel=state.plan.sel, on=sel&&sel.kind==='note'&&sel.id===n.id, rng=plRange(n);
+  const sel=state.plan.sel, on=sel&&sel.kind==='note'&&sel.id===n.id;
   const last=n.versions[n.versions.length-1];
   return '<button type="button" class="pl-ri'+(on?' on':'')+'" data-kind="note" data-id="'+n.id+'"'+
     (on?' aria-current="true"':'')+'><b>'+plEsc(n.title||'Untitled note')+
-    (rng?'<span class="pl-sp">SPEND</span>':'')+'</b><small>'+
-    (rng ? plEsc(rng)+(typeof plNoteSpend==='function' ? ' · '+yf$2(plNoteSpend(n).total) : '') : 'v'+n.versions.length+' · '+plDay(last.t))+'</small></button>';
+    '</b><small>v'+n.versions.length+' · '+plDay(last.t)+'</small></button>';
 }
 // The list alone: rebuilt freely, since nothing in it is ever being typed into.
 function plRenderRail(){
@@ -13040,7 +13027,7 @@ function plAnswerHTML(A){
   if(b.kind==='note'){
     const txt=plNoteText(b.n), P=plParse(txt), first=P.blocks.find(x=>x.k==='p');
     return '<div class="pl-ans">'+x+'<div class="q">Best match · note</div>'+
-      '<div class="hd">'+plEsc(b.n.title||'Untitled note')+'<small>'+(plRange(b.n)?plEsc(plRange(b.n)):'v'+b.n.versions.length)+saved(b.n)+'</small></div>'+
+      '<div class="hd">'+plEsc(b.n.title||'Untitled note')+'<small>v'+b.n.versions.length+saved(b.n)+'</small></div>'+
       (first ? '<p>'+plInline(first.text.length>240?first.text.slice(0,240)+'…':first.text)+'</p>' : '')+
       '<button type="button" class="open" data-open="1">Open the note</button>'+more+'</div>';
   }
@@ -13072,37 +13059,7 @@ if($('plAnswer')) $('plAnswer').addEventListener('click',e=>{
   if(m){ const h=A.best ? A.more[+m.dataset.more] : (A.weak && +m.dataset.more===0 && e.target.closest('.open') ? A.weak : A.more[+m.dataset.more]); plOpenHit(h) }
 });
 
-/* ============ Notes with dates: what was spent in that range ============
-   Worked out live from the ledger, never stored, so an entry added on Yearly
-   or Monthly afterwards shows up the next time the note is opened. Spend only,
-   the same rule as Yearly's "Who spent what": an expense, and not a Monthly
-   allocation of a bill (counting both would count the bill twice). A note with
-   only From runs to today; with only To, from the start of the ledger. */
-function plNoteSpend(n){
-  if(!n || (!n.from && !n.to)) return null;
-  const from=n.from||'0000-01-01', to=n.to||isoLocal();
-  const tx=(state.yf&&state.yf.txns||[]).filter(t=>t.type==='expense' && !t.allot && t.date>=from && t.date<=to);
-  const cats={}; let abi=0, poo=0;
-  tx.forEach(t=>{ const c=t.cat||YF_NOCAT; cats[c]=(cats[c]||0)+t.amt; if(t.who==='POO') poo+=t.amt; else abi+=t.amt });
-  const byCat=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
-  return { total:abi+poo, byCat, abi, poo, count:tx.length, from, to };
-}
-function plSpendHTML(n){
-  const S=plNoteSpend(n); if(!S) return '';
-  const range=plRange(n);
-  if(!S.count) return '<div class="pl-spend"><div class="hd"><b>SPEND IN THIS RANGE</b></div>'+
-    '<p class="pl-none" style="text-align:left;padding:6px 0 0">Nothing spent '+plEsc(range)+' in your Yearly and Monthly entries.</p></div>';
-  const top=S.byCat.slice(0,6), rest=S.byCat.slice(6);
-  const restSum=rest.reduce((a,c)=>a+c[1],0);
-  return '<div class="pl-spend"><div class="hd"><b>SPEND IN THIS RANGE</b><small>'+S.count+' entr'+(S.count===1?'y':'ies')+
-    ' from your Yearly + Monthly entries</small></div>'+
-    '<div class="tot">'+yf$2(S.total)+'</div>'+
-    top.map(([c,v])=>'<div class="row"><span>'+plEsc(c)+'</span><b>'+yf$2(v)+'</b></div>').join('')+
-    (rest.length?'<div class="row"><span>'+rest.length+' more categor'+(rest.length===1?'y':'ies')+'</span><b>'+yf$2(restSum)+'</b></div>':'')+
-    '<div class="row who"><span>ABI</span><b>'+yf$2(S.abi)+'</b></div>'+
-    '<div class="row who"><span>POO</span><b>'+yf$2(S.poo)+'</b></div></div>';
-}
-// Coming back to the tab: redraw what reads the ledger, without touching a form being typed in.
+// Coming back to the tab: redraw the list and an open note, never a form being typed in.
 function plRefreshLive(){
   if(!$('plRail')) return;
   plRenderRail();
@@ -13117,7 +13074,7 @@ let plNoteHit=null;                      // {id, t, r}: the table row an answer 
 function plNoteViewHTML(n){
   if(!n) return '';
   if(plNoteEditId===n.id) return plNoteEditHTML(n);
-  const V=n.versions, last=V.length-1, rng=plRange(n);
+  const V=n.versions, last=V.length-1;
   const at=plNoteVer && plNoteVer.id===n.id && V[plNoteVer.i] ? plNoteVer.i : last;
   const vers = V.length>1 ? '<div class="pl-vers" aria-label="Versions">'+
     V.map((v,i)=>({v,i})).reverse().map(({v,i})=>'<button type="button" class="pl-ver'+(i===at?' on':'')+'" data-i="'+i+'"'+
@@ -13126,21 +13083,18 @@ function plNoteViewHTML(n){
     ' — the latest is v'+(last+1)+'.</span><button type="button" class="btn pl-nrestore">Restore this version</button></div>' : '';
   return '<div class="pl-card pl-nview" data-id="'+n.id+'">'+
     '<div class="pl-ntop"><div><h4 class="pl-ntitle">'+plEsc(n.title||'Untitled note')+'</h4>'+
-    '<div class="pl-nmeta">'+(rng?plEsc(rng)+' · ':'')+'v'+V.length+' · '+plDay(V[last].t)+'</div></div>'+
+    '<div class="pl-nmeta">v'+V.length+' · '+plDay(V[last].t)+'</div></div>'+
     '<div class="pl-nacts"><button type="button" class="btn pl-nedbtn">Edit</button>'+
     '<button type="button" class="pl-segdel pl-ndel" title="Delete note" aria-label="Delete note">'+PL_TRASH+'</button></div></div>'+
     vers+old+
     (V[at].text ? plNoteBodyHTML(V[at].text, plNoteHit && plNoteHit.id===n.id && at===last ? plNoteHit : null)
                 : '<p class="pl-none">Empty — press Edit and paste your notes in.</p>')+
-    plSpendHTML(n)+
     (n.tags.length ? '<div class="pl-ntags">'+n.tags.map(t=>'<span>'+plEsc(t)+'</span>').join('')+'</div>' : '')+
     '</div>';
 }
 function plNoteEditHTML(n){
   return '<div class="pl-card pl-nview pl-nedit" data-id="'+n.id+'"><h4>Edit note</h4><div class="pl-fgrid">'+
     '<div class="wide"><label for="plNTitle">Title</label><input id="plNTitle" class="pl-n-title" type="text" value="'+plEsc(n.title)+'" placeholder="e.g. Credit card points value"></div>'+
-    '<div><label for="plNFrom">From (optional)</label><input id="plNFrom" class="pl-n-from" type="date" value="'+n.from+'"></div>'+
-    '<div><label for="plNTo">To (optional)</label><input id="plNTo" class="pl-n-to" type="date" value="'+n.to+'"></div>'+
     '<div class="wide"><label for="plNTags">Tags, comma separated</label><input id="plNTags" class="pl-n-tags" type="text" value="'+plEsc(n.tags.join(', '))+'" placeholder="credit cards, points"></div>'+
     '<div class="wide"><label for="plNText">Notes — paste tables, findings, links</label><textarea id="plNText" class="pl-n-text" spellcheck="false">'+plEsc(plNoteText(n))+'</textarea></div>'+
     '<div class="pl-nbtns"><button type="button" class="pl-addbtn pl-nsave">Save</button>'+
@@ -13148,7 +13102,7 @@ function plNoteEditHTML(n){
     '</div></div>';
 }
 // a note nobody has written anything into yet: Cancel throws it away
-const plNoteBlank=n=>!n.title.trim() && n.versions.length===1 && !n.versions[0].text.trim() && !n.tags.length && !n.from && !n.to;
+const plNoteBlank=n=>!n.title.trim() && n.versions.length===1 && !n.versions[0].text.trim() && !n.tags.length;
 function plNoteRemove(n){
   const at=state.plan.notes.indexOf(n);
   state.plan.notes=state.plan.notes.filter(x=>x!==n);
@@ -13161,9 +13115,6 @@ function plNoteSave(n,box){
   const text=q('.pl-n-text').replace(/\r\n?/g,'\n'), now=new Date().toISOString();
   n.title=q('.pl-n-title').trim();
   n.tags=q('.pl-n-tags').split(',').map(t=>t.trim()).filter(Boolean);
-  const f=q('.pl-n-from'), t=q('.pl-n-to');
-  n.from=plDateOk(f)?f:''; n.to=plDateOk(t)?t:'';
-  if(n.from && n.to && n.to<n.from){ const x=n.from; n.from=n.to; n.to=x }
   /* EVERY SAVE THAT CHANGES THE TEXT IS A NEW DATED VERSION; the same text is
      not. The very first save of a new note fills its empty first version
      rather than leaving a blank "v1" in the history. */
@@ -13200,7 +13151,7 @@ if($('plNoteView')) $('plNoteView').addEventListener('click',e=>{
 });
 if($('plNewNote')) $('plNewNote').onclick=()=>{
   const id=uid();
-  state.plan.notes.push({id,title:'',tags:[],from:'',to:'',versions:[{t:new Date().toISOString(),text:''}]});
+  state.plan.notes.push({id,title:'',tags:[],versions:[{t:new Date().toISOString(),text:''}]});
   state.plan.sel={kind:'note', id}; plNoteEditId=id; plNoteVer=null;
   planPersist(); renderPlan();
   const t=$('plNoteView').querySelector('.pl-n-title'); if(t) t.focus();
