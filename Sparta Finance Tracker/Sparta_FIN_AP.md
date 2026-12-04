@@ -2452,6 +2452,20 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan · Segments + Notes, step 5: Ask** (2026-12-04). An ask box (`#plAskForm`/`#plAsk`) sits left of the
+  two New buttons; the answer card (`#plAnswer`) appears above the detail. Answers come only from what
+  is saved (no AI, nothing leaves the device). `plAsk(q)`: filler words dropped; words stemmed
+  (`plStem`); matched loosely (`plMatch`: same stem, prefix, same core once a final vowel is set aside
+  — "venture" ≈ "Aventura" — or one/two typos by edit distance); widened through a small finance
+  thesaurus (`PL_SYN`: points/rewards/miles, redemption/value/worth/cents, cash/bill, best/max,
+  card, trip/travel/flight, spend/expense/shopping, save/goal/budget). Scored: note title ×2, tags
+  ×1.5, text ×0.6; a table row only when its NAME was asked about, and then it outranks the note it
+  lives in; segments by name and item names. The row answer shows "“venture” read as Aventura", the
+  row name, the note and its saved date, every value under its column name, its explanation, the
+  sources, **Open the note** (selects it with the row highlighted, `plNoteHit`) and up to four other
+  matches. A weak match says "Did you mean …?"; none says so plainly. × clears. Phone segment
+  header: the summary's flex basis is 0 so the bin no longer drops to a third line with a real
+  balance ("0 items · ends $6,200" at 390px). Tests: `test-library.js` §5–§6.
 - **Plan · Segments + Notes, step 4: reading a pasted note** (2026-12-04). `plParse(text)` reads a note
   each time it is shown (nothing extra stored): runs of 2+ tab- or pipe-separated lines become a table
   (first line = header, markdown `---` rules skipped, short rows padded); `#` lines are headings; text

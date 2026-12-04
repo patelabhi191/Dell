@@ -1995,7 +1995,9 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
   .pl-segname{flex:1 1 100%;order:1}
   .pl-startwrap{order:2;flex:0 1 auto;margin-left:0}
   .pl-startwrap .pl-start{width:112px;min-width:0}
-  .pl-segsum{order:3;flex:1 1 auto;text-align:right;min-width:0;font-size:10.5px}
+  /* basis 0, not auto: at auto the line wrapped the BIN off before it would
+     wrap the summary's own text, leaving a bin alone on a third line at 390px */
+  .pl-segsum{order:3;flex:1 1 0;text-align:right;min-width:0;font-size:10.5px}
   .pl-segdel{order:4;flex:none}
 }
 /* a phone: the name on its own line, then Start on the left and the summary
@@ -2135,6 +2137,30 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
   background:rgba(249,168,124,.14);color:var(--pl-exp);margin-left:6px;vertical-align:1px}
 .pl-rail .pl-railnone{font-size:11.5px;color:var(--text-faint);padding:2px 4px 4px}
 .pl-actrow{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:14px}
+.pl-askf{display:flex;gap:8px;flex:1 1 320px;min-width:0}
+.pl-askf input{flex:1;min-width:0;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.14);
+  border-radius:14px;padding:10px 14px;color:var(--text);font-size:14px;font-family:inherit}
+.pl-askf input:focus{outline:none;border-color:rgba(94,234,212,.5)}
+.pl-ans{border:1px solid rgba(94,234,212,.35);background:linear-gradient(135deg,rgba(94,234,212,.08),rgba(167,139,250,.06));
+  border-radius:16px;padding:14px 16px;margin-bottom:16px;position:relative}
+.pl-ans .q{font-size:var(--fs-micro);letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin:0 28px 6px 0}
+.pl-ans .hd{font-size:15px;font-weight:700;margin-bottom:8px}
+.pl-ans .hd small{font-weight:500;color:var(--text-dim);font-size:11.5px;margin-left:6px}
+.pl-ans .x{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,.14);
+  background:transparent;color:var(--text-faint);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pl-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.pl-kv div{background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 10px;min-width:0}
+.pl-kv span{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim)}
+.pl-kv b{font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pl-ans p{font-size:12.5px;margin:0 0 6px;line-height:1.5}
+.pl-ans .src{font-size:11px;color:var(--text-dim)}
+.pl-ans .src a{color:var(--teal);text-decoration:none}
+.pl-ans .more{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:11px;color:var(--text-dim)}
+.pl-ans .more button,.pl-ans .open{font:inherit;font-size:11.5px;padding:3px 10px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.16);background:transparent;color:var(--text)}
+.pl-ans .open{border-color:rgba(94,234,212,.45);color:var(--teal);margin-top:4px}
+.pl-ans.none{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.03)}
+@media(max-width:700px){.pl-askf{flex:1 1 100%}.pl-kv{grid-template-columns:1fr 1fr}}
 .pl-blank{display:none}
 .pl-nview{padding:16px 18px}
 .pl-nview .pl-ntop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -3293,7 +3319,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
      thing on the other tabs. */
   .pl-form,.pl-acts,.pl-segdel,#rangeSeg,.collapse-btn{display:none!important}
   /* The Plan list and its buttons pick what the screen shows; paper gets every segment. */
-  .pl-rail,.pl-actrow,#plNoteView,.pl-blank{display:none!important}
+  .pl-rail,.pl-actrow,#plNoteView,.pl-blank,#plAnswer{display:none!important}
   .pl-shell{display:block!important}
   #planSegs .pl-seg.pl-off{display:block!important}
   .yf-note-btn,.yf-note-tog{display:none!important}
@@ -4855,9 +4881,14 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <nav class="pl-rail" id="plRail" aria-label="Segments and notes"></nav>
         <div class="pl-detail">
           <div class="pl-actrow" id="plActRow">
+            <form class="pl-askf" id="plAskForm" autocomplete="off" role="search">
+              <input id="plAsk" type="search" maxlength="120" placeholder="Ask your plans and notes…" aria-label="Ask your plans and notes">
+              <button class="btn primary" id="plAskBtn" type="submit">Ask</button>
+            </form>
             <button class="btn" id="plNewSeg">+ New segment</button>
             <button class="btn" id="plNewNote">+ New note</button>
           </div>
+          <div id="plAnswer" role="status" aria-live="polite"></div>
           <div id="planSegs"></div>
           <div id="plNoteView"></div>
           <p class="pl-none pl-blank" id="plBlank">Nothing here yet — start with <b>+ New segment</b> or <b>+ New note</b>.</p>
@@ -12870,6 +12901,160 @@ function plNoteBodyHTML(text, hit){
   return '<div class="pl-nbody">'+out+'</div>';
 }
 
+/* ============ Plan: Ask ============
+   Answers from what is saved here and nothing else -- no AI, nothing leaves the
+   device. A question is cut into words; each word is stemmed ("redemptions" ->
+   "redempt"), widened through a small finance thesaurus (points ~ rewards ~
+   miles, value ~ worth ~ cents, trip ~ travel), and matched loosely enough to
+   forgive a typo or a half-remembered name ("venture" finds "Aventura"). Table
+   rows, notes and segments are scored; the best table row answers with its
+   whole line and its explanation. */
+const PL_STOP=new Set('a an the is are was of for to in on at my me i we our what whats what s which who how much many does do did can could tell show give about please it its that this there with and or by from vs versus get'.split(' '));
+const plStem=w=>{ w=w.replace(/'s$/,'');
+  for(const [suf,min] of [['ations',4],['ation',4],['ions',4],['ion',4],['ings',4],['ing',4],['ies',3],['ed',4],['es',4],['s',3]])
+    if(w.endsWith(suf) && w.length-suf.length>=min) return suf==='ies' ? w.slice(0,-3)+'y' : w.slice(0,-suf.length);
+  return w };
+const PL_SYN=[
+  ['point','pts','reward','mile','loyalty'],
+  ['redempt','redeem','value','worth','cpp','cent','¢','rate','valuat'],
+  ['cash','statement','bill','payment','pay'],
+  ['best','max','maximum','top','highest','most'],
+  ['card','cc','visa','amex','mastercard'],
+  ['trip','travel','vacat','holiday','flight','fly'],
+  ['spend','spent','expense','cost','shop','purchase','bought','buy'],
+  ['save','saving','fund','goal','budget','plan'],
+].map(g=>g.map(plStem));
+const plWords=t=>String(t||'').toLowerCase().replace(/[’']/g,"'").split(/[^a-z0-9¢]+/).filter(Boolean);
+function plLev(a,b){
+  if(Math.abs(a.length-b.length)>2) return 9;
+  let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){ const cur=[i];
+    for(let j=1;j<=b.length;j++) cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    prev=cur }
+  return prev[b.length];
+}
+// 1 = the same word, a fraction = a loose match, 0 = none
+function plMatch(q,w){
+  if(q===w) return 1;
+  const sq=plStem(q), sw=plStem(w);
+  if(sq===sw) return .95;
+  if(sq.length>=4 && sw.length>=4 && (sw.startsWith(sq)||sq.startsWith(sw))) return .8;
+  // venture ~ aventura: the same core once a final vowel is set aside
+  const cq=sq.replace(/[aeiouy]+$/,''), cw=sw.replace(/[aeiouy]+$/,'');
+  if(cq.length>=5 && cw.includes(cq)) return .7;
+  if(sq.length>=5 && plLev(sq,sw)<=(sq.length>=8?2:1)) return .7;   // typos
+  return 0;
+}
+function plSynOf(w){ const s=plStem(w); const g=PL_SYN.find(g=>g.includes(s)); return g||[s] }
+/* How well a set of words covers the question. Each question word scores its
+   best match among the words; synonyms count a little less than the word. */
+function plCover(qWords,words,why){
+  let sc=0;
+  for(const q of qWords){
+    let best=0, how=null;
+    for(const w of words){
+      const m=plMatch(q,w); if(m>best){ best=m; how=w }
+      if(best===1) break;
+    }
+    if(best<.95){ const syn=plSynOf(q);
+      for(const w of words){ if(syn.includes(plStem(w)) && .6>best){ best=.6; how=w } } }
+    if(best>0){ sc+=best; if(why && best<.95 && best!==.6) why.push([q,how]) }
+  }
+  return sc;
+}
+function plAsk(question){
+  const qWords=plWords(question).filter(w=>!PL_STOP.has(w));
+  if(!qWords.length) return null;
+  const hits=[];
+  state.plan.notes.forEach(n=>{
+    const V=n.versions, text=V[V.length-1].text, P=plParse(text);
+    const tw=plWords(n.title), gw=plWords(n.tags.join(' ')), bw=plWords(text);
+    const noteSc=plCover(qWords,tw)*2+plCover(qWords,gw)*1.5+plCover(qWords,bw)*.6;
+    hits.push({kind:'note', n, score:noteSc, label:n.title||'Untitled note'});
+    P.tables.forEach((t,ti)=>{
+      const hw=plWords(t.head.join(' '));
+      t.rows.forEach((r,ri)=>{
+        const why=[];
+        const name=plCover(qWords,plWords(r[0]),why);
+        if(!name) return;                          // a row is only an answer if its NAME was asked about
+        const rest=plCover(qWords,hw)*.5+plCover(qWords,plWords(r.slice(1).join(' ')+' '+(t.notes[ri]||[]).join(' ')))*.3+
+          plCover(qWords,tw.concat(gw))*.5;
+        /* A row whose name was clearly asked about is the answer, and outranks the
+           note it lives in: that note contains every word of the question too,
+           so on raw score alone the whole note beat its own CIBC Aventura row. */
+        const sc=name*3+rest+1;
+        hits.push({kind:'row', n, t:ti, r:ri, table:t, row:r, why, score: name>=1 ? Math.max(sc, noteSc+name) : sc, label:r[0]});
+      });
+    });
+  });
+  state.plan.segments.forEach(seg=>{
+    const sc=plCover(qWords,plWords(seg.name))*2+plCover(qWords,plWords(seg.items.map(i=>i.name+' '+i.notes).join(' ')))*.8;
+    hits.push({kind:'seg', seg, score:sc, label:seg.name||'Untitled segment'});
+  });
+  const good=hits.filter(h=>h.score>0).sort((a,b)=>b.score-a.score);
+  // a weak best match gets a "did you mean" instead of an answer
+  const strong=good.length && good[0].score>=Math.max(1.2, qWords.length*.6);
+  const best=strong?good[0]:null;
+  // the note an answering row came from is already one press away ("Open the note")
+  const rest=good.filter(h=>h!==best && !(best && best.kind==='row' && h.kind==='note' && h.n===best.n));
+  return { q:question, qWords, best, more: rest.slice(0,4), weak: !strong && good.length ? good[0] : null };
+}
+function plAnswerHTML(A){
+  if(!A) return '';
+  const x='<button type="button" class="x" aria-label="Clear answer">'+PL_DEL+'</button>';
+  const more = A.more.length ? '<div class="more"><span>'+(A.best?'Also':'Closest')+':</span>'+
+    A.more.map((h,i)=>'<button type="button" data-more="'+i+'">'+plEsc(h.label)+'</button>').join('')+'</div>' : '';
+  const b=A.best;
+  if(!b) return '<div class="pl-ans none">'+x+'<div class="q">No clear match</div>'+
+    '<p>Nothing in your plans or notes answers “'+plEsc(A.q)+'”.'+
+    (A.weak ? ' Did you mean <button type="button" class="open" data-more="0">'+plEsc(A.weak.label)+'</button>?' : '')+'</p>'+
+    (A.weak?'':more)+'</div>';
+  const saved=n=>' · saved '+plDay(n.versions[n.versions.length-1].t);
+  const read = b.why && b.why.length ? ' · “'+plEsc(b.why[0][0])+'” read as '+plEsc(b.row[0].split(/\s+/).find(w=>plWords(w).includes(b.why[0][1]))||b.why[0][1]) : '';
+  if(b.kind==='row'){
+    const t=b.table, notes=t.notes[b.r]||[], P=plParse(plNoteText(b.n));
+    return '<div class="pl-ans">'+x+'<div class="q">Best match'+read+'</div>'+
+      '<div class="hd">'+plEsc(b.row[0])+'<small>from “'+plEsc(b.n.title||'Untitled note')+'”'+saved(b.n)+'</small></div>'+
+      '<div class="pl-kv">'+t.head.slice(1).map((h,i)=>b.row[i+1] ? '<div><span>'+plEsc(h)+'</span><b>'+plEsc(b.row[i+1])+'</b></div>' : '').join('')+'</div>'+
+      notes.map(p=>'<p>'+plInline(p)+'</p>').join('')+
+      (P.sources.length ? '<div class="src">Source: '+P.sources.slice(0,2).map(u=>'<a href="'+plEsc(u)+'" target="_blank" rel="noopener noreferrer">'+plEsc(plHost(u))+'</a>').join(' · ')+'</div>' : '')+
+      '<button type="button" class="open" data-open="1">Open the note</button>'+more+'</div>';
+  }
+  if(b.kind==='note'){
+    const txt=plNoteText(b.n), P=plParse(txt), first=P.blocks.find(x=>x.k==='p');
+    return '<div class="pl-ans">'+x+'<div class="q">Best match · note</div>'+
+      '<div class="hd">'+plEsc(b.n.title||'Untitled note')+'<small>'+(plRange(b.n)?plEsc(plRange(b.n)):'v'+b.n.versions.length)+saved(b.n)+'</small></div>'+
+      (first ? '<p>'+plInline(first.text.length>240?first.text.slice(0,240)+'…':first.text)+'</p>' : '')+
+      '<button type="button" class="open" data-open="1">Open the note</button>'+more+'</div>';
+  }
+  const seg=b.seg, { end }=plRun(seg);
+  return '<div class="pl-ans">'+x+'<div class="q">Best match · segment</div>'+
+    '<div class="hd">'+plEsc(seg.name||'Untitled segment')+'<small>'+seg.items.length+' item'+(seg.items.length===1?'':'s')+' · ends '+plMoney(end)+'</small></div>'+
+    '<button type="button" class="open" data-open="1">Open the segment</button>'+more+'</div>';
+}
+let plLastAnswer=null;
+function plShowAnswer(A){ plLastAnswer=A; if($('plAnswer')) $('plAnswer').innerHTML=plAnswerHTML(A) }
+function plOpenHit(h){
+  if(!h) return;
+  plNoteHit = h.kind==='row' ? {id:h.n.id, t:h.t, r:h.r} : null;
+  if(h.kind==='seg') plSelect('seg',h.seg.id); else plSelect('note',h.n.id);
+  const row=document.querySelector('#plNoteView tr.hit');
+  if(row && row.scrollIntoView) row.scrollIntoView({block:'center'});
+}
+if($('plAskForm')) $('plAskForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const q=$('plAsk').value.trim();
+  if(!q){ plShowAnswer(null); return }
+  const A=plAsk(q); plShowAnswer(A || {q, qWords:[], best:null, more:[], weak:null});
+});
+if($('plAnswer')) $('plAnswer').addEventListener('click',e=>{
+  const A=plLastAnswer; if(!A) return;
+  if(e.target.closest('.x')){ plShowAnswer(null); $('plAsk').value=''; return }
+  if(e.target.closest('[data-open]')){ plOpenHit(A.best); return }
+  const m=e.target.closest('[data-more]');
+  if(m){ const h=A.best ? A.more[+m.dataset.more] : (A.weak && +m.dataset.more===0 && e.target.closest('.open') ? A.weak : A.more[+m.dataset.more]); plOpenHit(h) }
+});
+
 let plNoteEditId=null;                   // the note whose edit form is open
 let plNoteVer=null;                      // {id, i}: an older version being looked at
 let plNoteHit=null;                      // {id, t, r}: the table row an answer pointed at
@@ -12968,6 +13153,7 @@ function plSelect(kind,id){
   if(plNoteEditId){ const n=plNote(plNoteEditId); plNoteEditId=null;
     if(n && plNoteBlank(n)){ plNoteRemove(n); planPersist() } }
   plNoteVer=null;
+  if(plNoteHit && !(kind==='note' && plNoteHit.id===id)) plNoteHit=null;
   state.plan.sel={kind,id}; planFlush(); planPersistView(); renderPlan();
 }
 if($('plRail')) $('plRail').addEventListener('click',e=>{

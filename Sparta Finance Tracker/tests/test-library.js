@@ -199,6 +199,71 @@ const section = t => console.log(`\n── ${t} ──`);
   const X = await page.evaluate(() => plNoteBodyHTML('a | <img src=x onerror=window.__q=1> | b\n| c | d |\n[x](javascript:alert(1)) https://ok.ca/"><b>x</b>'));
   check(!/<img/.test(X) && !/href="javascript/i.test(X) && !/"><b>/.test(X), 'markup in a pasted note stays text, in cells, text and links', X.slice(0, 160));
 
+  section('5. Ask');
+  await page.evaluate(t => {
+    state.plan = { segments: [{ id: 'jp', name: 'Japan trip 2027', start: 3000,
+        items: [{ id: 'f1', date: '2027-01-13', type: 'expense', name: 'Flights', amt: 2400, notes: '' }] }],
+      notes: [
+        { id: 'cc', title: 'Credit card points value', tags: ['credit cards', 'points'], versions: [{ t: '2026-12-03T12:00:00Z', text: t }] },
+        { id: 'bp', title: 'Best Points redemption', tags: [], versions: [{ t: '2026-11-02T12:00:00Z', text: 'Transfer to Aeroplan for business class.' }] },
+        { id: 'bf', title: 'Black Friday 2026', tags: ['shopping'], from: '2026-11-27', to: '2026-12-01', versions: [{ t: '2026-12-02T12:00:00Z', text: 'TV at Best Buy, $899.' }] }],
+      sel: { kind: 'seg', id: 'jp' } };
+    normalizePlan(); renderPlan(); }, SAMPLE);
+  await page.waitForTimeout(200);
+  const ask = q => page.evaluate(q => { const A = plAsk(q); return A && { best: A.best && { kind: A.best.kind, label: A.best.label, id: (A.best.n || A.best.seg).id },
+    weak: A.weak && A.weak.label, more: A.more.map(h => h.label) } }, q);
+  const q1 = await ask('Whats CIBC venture redemption value');
+  check(q1.best && q1.best.kind === 'row' && q1.best.label === 'CIBC Aventura', '"Whats CIBC venture redemption value" -> the CIBC Aventura row', JSON.stringify(q1));
+  const q2 = await ask('Credit Card points');
+  check(q2.best && q2.best.kind === 'note' && q2.best.id === 'cc', '"Credit Card points" -> the credit card note', JSON.stringify(q2));
+  const q2b = await ask('best points redemptions');
+  check(q2b.best && ['cc', 'bp'].includes(q2b.best.id) && [q2b.best.label].concat(q2b.more).includes('Best Points redemption'),
+    '"best points redemptions" finds "Best Points redemption" (plural, any case)', JSON.stringify(q2b));
+  const q3 = await ask('rbc avoin best use');
+  check(q3.best && q3.best.label === 'RBC Avion', 'a typo ("avoin") still finds RBC Avion', JSON.stringify(q3));
+  const q4 = await ask('japan travel');
+  check(q4.best && q4.best.kind === 'seg' && q4.best.id === 'jp', 'segments are searched too ("japan travel")', JSON.stringify(q4));
+  const q5 = await ask('black friday spending');
+  check(q5.best && q5.best.id === 'bf', '"black friday spending" -> the Black Friday note', JSON.stringify(q5));
+  const q6 = await ask('mortgage renewal');
+  check(q6 && !q6.best, 'something never saved gets no answer', JSON.stringify(q6));
+  check(await page.evaluate(() => plAsk('what is the') === null), 'a question of only filler words is not searched');
+
+  await page.fill('#plAsk', 'Whats CIBC venture redemption value');
+  await page.click('#plAskBtn'); await page.waitForTimeout(200);
+  const C = await page.evaluate(() => { const a = document.querySelector('#plAnswer .pl-ans');
+    return a && { q: a.querySelector('.q').textContent, hd: a.querySelector('.hd').textContent,
+      kv: [...a.querySelectorAll('.pl-kv div')].map(d => d.querySelector('span').textContent + '=' + d.querySelector('b').textContent),
+      p: (a.querySelector('p') || {}).textContent, src: (a.querySelector('.src a') || {}).textContent } });
+  check(C && /“venture” read as Aventura/.test(C.q), 'the card says how the question was read', C && C.q);
+  check(C && /^CIBC Aventura/.test(C.hd) && /Credit card points value/.test(C.hd) && /saved 3 Dec 2026/.test(C.hd), 'the row name, the note and the date it was saved', C && C.hd);
+  check(C && JSON.stringify(C.kv) === '["Cash / bill payment=0.63¢","Best use=up to 2.29¢","60K as cash=$378","60K at best use=up to $1,374"]', 'every value in the row, under its column name', JSON.stringify(C && C.kv));
+  check(C && /^Pay with Points gives 0\.63¢/.test(C.p) && C.src === 'creditcardgenius.ca', 'with the explanation and the source', JSON.stringify(C));
+  await page.click('#plAnswer [data-open]'); await page.waitForTimeout(250);
+  const O = await page.evaluate(() => ({ sel: state.plan.sel, hit: [...document.querySelectorAll('#plNoteView tr.hit td')].map(t => t.textContent)[0] }));
+  check(O.sel.kind === 'note' && O.sel.id === 'cc' && O.hit === 'CIBC Aventura', '"Open the note" shows it with the row highlighted', JSON.stringify(O));
+  await page.click('#plRail .pl-ri[data-id="jp"]'); await page.waitForTimeout(150);
+  await page.click('#plRail .pl-ri[data-id="cc"]'); await page.waitForTimeout(150);
+  check(await page.evaluate(() => !document.querySelector('#plNoteView tr.hit')), 'the highlight goes once you browse away');
+  await page.fill('#plAsk', 'mortgage renewal'); await page.press('#plAsk', 'Enter'); await page.waitForTimeout(200);
+  check(await page.evaluate(() => /Nothing in your plans or notes answers/.test(document.querySelector('#plAnswer').textContent)), 'Enter asks too; no match says so plainly');
+  await page.click('#plAnswer .x'); await page.waitForTimeout(150);
+  check(await page.evaluate(() => document.querySelector('#plAnswer').innerHTML === '' && document.getElementById('plAsk').value === ''), 'the × clears the answer and the box');
+  const X2 = await page.evaluate(() => { state.plan.notes.push({ id: 'xx', title: '<img src=x onerror=window.__r=1>', tags: [], versions: [{ t: '2026-12-01T00:00:00Z', text: 'a' }] });
+    normalizePlan(); return plAnswerHTML(plAsk('img onerror')) });
+  check(!/<img/.test(X2), 'a title with markup is text in the answer too');
+
+  section('6. Phone: segment header stays two lines with a real balance');
+  for (const w of [414, 390, 360, 320]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    const r = await page.evaluate(() => { state.plan.segments = [{ id: 'db', name: 'December bills', start: 16200, items: [] }];
+      state.plan.sel = { kind: 'seg', id: 'db' }; normalizePlan(); renderPlan();
+      const h = document.querySelector('.pl-seg.open .pl-seghead'), c = k => h.querySelector(k).getBoundingClientRect(), st = h.querySelector('.pl-start');
+      return { same: Math.abs(c('.pl-segdel').top - c('.pl-startwrap').top) < 20, fits: st.scrollWidth <= st.clientWidth + 1 } });
+    check(r.same && r.fits, `${w}px: Start, summary and bin share one line; "$16,200" fits its box`, JSON.stringify(r));
+  }
+  await page.setViewportSize({ width: 1440, height: 1200 });
+
   check(errs.length === 0, 'no page errors', JSON.stringify(errs));
   await ctx.close(); await browser.close(); srv.close();
   console.log(`\nLibrary: ${pass} passed, ${fail} failed`);
