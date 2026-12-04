@@ -78,7 +78,7 @@ const section = t => console.log(`\n── ${t} ──`);
   await page.click('#plNewNote'); await page.waitForTimeout(200);
   const a1 = await page.evaluate(() => ({ n: state.plan.notes.length, sel: state.plan.sel.kind,
     ed: !!document.querySelector('#plNoteView .pl-ned .ne-body[contenteditable="true"]'), focus: document.activeElement.classList.contains('pl-n-title'),
-    noButtons: !document.querySelector('#plNoteView .pl-nsave, #plNoteView .pl-nedbtn'), bar: document.querySelectorAll('#plNoteView .ne-bar button').length,
+    noButtons: !document.querySelector('#plNoteView .pl-nsave, #plNoteView .pl-nedbtn'), bar: document.querySelectorAll('#plNoteView .ne-bar button[data-cmd]').length,
     segShown: !!document.querySelector('#planSegs .pl-seg.open') }));
   check(a1.n === 1 && a1.sel === 'note' && a1.ed && a1.noButtons, '+ New note opens a page you type straight into (no Edit/Save)', JSON.stringify(a1));
   check(a1.focus && !a1.segShown && a1.bar === 11, 'focus lands in the title; the formatting toolbar is there', JSON.stringify(a1));
@@ -417,6 +417,57 @@ const section = t => console.log(`\n── ${t} ──`);
   check(await page.evaluate(() => Math.round(document.querySelector('.ne-body thead th').getBoundingClientRect().width)) === 150, 'and the column comes back at that width');
   await page.click('.ne-body tbody td'); await page.click('.ne-tt [data-tt="deltable"]'); await page.waitForTimeout(100);
   check(await shape() === null && await page.evaluate(() => document.querySelector('.ne-tt').hidden), 'Delete table removes it and the strip goes');
+
+  section('11. Sarjan QA 3: looks and motion');
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.evaluate(t => { state.plan = { segments: [{ id: 's1', name: 'Dec', start: 100, items: [] }],
+    notes: [{ id: 'cc', title: 'Credit card points value', tags: [], versions: [{ t: '2026-12-04T00:00:00Z', text: t }] }], sel: { kind: 'note', id: 'cc' } };
+    normalizePlan(); renderPlan(); }, SAMPLE);
+  await page.waitForTimeout(250);
+  await page.waitForTimeout(400);
+  const y0 = await page.evaluate(() => document.querySelector('.ne-body').getBoundingClientRect().top);
+  await page.click('.ne-body tbody tr:first-child td'); await page.waitForTimeout(200);
+  const y1 = await page.evaluate(() => ({ top: document.querySelector('.ne-body').getBoundingClientRect().top, tt: !document.querySelector('.ne-tt').hidden,
+    inBar: !!document.querySelector('.ne-bar .ne-tt') }));
+  check(y1.tt && y1.inBar && Math.abs(y1.top - y0) < 1, 'the table tools appear in the toolbar; the page does not jump', JSON.stringify([y0, y1]));
+  check(await page.evaluate(() => getComputedStyle(document.querySelector('#plNoteView > .pl-nview')).animationName) === 'plIn', 'a note fades in when opened');
+  check(await page.evaluate(() => document.querySelector('.ne-saved').textContent) === '', 'an opened note shows no status until something changes');
+  await page.fill('#plAsk', 'cibc venture'); await page.click('#plAskBtn'); await page.waitForTimeout(150);
+  check(await page.evaluate(() => getComputedStyle(document.querySelector('.pl-ans')).animationName) === 'plIn', 'the answer card fades in');
+  await page.click('#plAnswer [data-open]'); await page.waitForTimeout(200);
+  check(await page.evaluate(() => !!document.querySelector('#plAnswer .pl-ans')), '"Open the note" keeps the answer up');
+  await page.click('#plRail .pl-ri[data-kind="seg"]'); await page.waitForTimeout(200);
+  check(await page.evaluate(() => document.getElementById('plAnswer').innerHTML === ''), 'picking something else clears the old answer');
+  const fr = await page.evaluate(() => { const b = document.querySelector('#plRail .pl-ri'); b.focus(); const st = getComputedStyle(b); return st.outlineStyle + ' ' + st.outlineColor });
+  await page.keyboard.press('Tab');
+  check(/solid/.test(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)), 'list items show the teal focus ring from the keyboard');
+  // empty state
+  await page.evaluate(() => { state.plan = { segments: [], notes: [] }; normalizePlan(); renderPlan(); });
+  const E = await page.evaluate(() => ({ card: getComputedStyle(document.getElementById('plBlank')).display, btns: document.querySelectorAll('#plBlank [data-new]').length,
+    ask: getComputedStyle(document.getElementById('plActRow')).display }));
+  check(E.card === 'block' && E.btns === 2 && E.ask === 'none', 'empty: a card with both New buttons; no ask box yet', JSON.stringify(E));
+  await page.click('#plBlank [data-new="note"]'); await page.waitForTimeout(200);
+  check(await page.evaluate(() => state.plan.notes.length === 1 && getComputedStyle(document.getElementById('plActRow')).display !== 'none'), 'its + New note works; the ask box comes back');
+  // phone widths: header buttons inside, chips scroll with a fade, notes after a divider
+  await page.evaluate(() => { state.plan = { segments: [{ id: 'a', name: 'December bills', start: 0, items: [] }, { id: 'b', name: 'Japan trip 2027', start: 0, items: [] }],
+    notes: [{ id: 'n', title: 'Credit card points value', tags: [], versions: [{ t: '2026-12-04T00:00:00Z', html: '<p>x</p>' }] }], sel: { kind: 'seg', id: 'a' } }; normalizePlan(); renderPlan(); });
+  for (const w of [390, 320]) {
+    await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(150);
+    const H = await page.evaluate(() => { const sec = document.querySelector('#planView > section').getBoundingClientRect(), b = document.getElementById('plNewNote').getBoundingClientRect();
+      const r = document.getElementById('plRail'); return { inside: b.right <= sec.right - 4, mask: getComputedStyle(r).maskImage || getComputedStyle(r).webkitMaskImage,
+        div: getComputedStyle(document.querySelector('.pl-ri.pl-firstnote'), '::before').content, over: document.documentElement.scrollWidth - innerWidth } });
+    check(H.inside && H.over <= 0, `${w}px: the New buttons fit inside the panel`, JSON.stringify(H));
+    check(/gradient/.test(H.mask) && H.div === '""', `${w}px: the chip row fades at its edges; notes start after a divider`, JSON.stringify(H));
+  }
+  await page.evaluate(() => { state.plan.segments[0].items = [{ id: 'r', date: '2026-12-10', type: 'expense', name: 'Rent', amt: 2100, notes: '' }];
+    state.plan.segments[0].start = 6200; state.plan.sel = { kind: 'seg', id: 'a' }; renderPlan(); });
+  for (const w of [360, 320]) {
+    await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(150);
+    const O2 = await page.evaluate(() => { const r = document.querySelector('.pl-seg.open .pl-row'), bal = r.querySelector('.pl-bal').getBoundingClientRect(),
+      acts = r.querySelector('.pl-acts').getBoundingClientRect(); return { clear: bal.right <= acts.left + 1 || bal.top >= acts.bottom - 1 } });
+    check(O2.clear, `${w}px: a planned row's balance no longer runs under its buttons`, JSON.stringify(O2));
+  }
+  await page.setViewportSize({ width: 1440, height: 1200 });
 
   check(errs.length === 0, 'no page errors', JSON.stringify(errs));
   await ctx.close(); await browser.close(); srv.close();

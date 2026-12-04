@@ -2452,6 +2452,28 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan · Sarjan QA 3: looks and motion** (2026-12-04). From Sarjan's report-only review (13 items),
+  all done:
+  - **Motion:** `plIn` (fade + 4px rise) on the answer card (.22s), an opened note or segment (.18s),
+    the table tools and the empty card; hover/press/focus transitions on list items, toolbar and
+    answer buttons; all off under `prefers-reduced-motion`.
+  - **No jumping:** the table tools now sit at the end of the toolbar (`.ne-bar .ne-tt`), so they
+    appear without pushing the page down.
+  - **Answer card:** picking something else, `+ New note` or `+ New segment` clears it; "Open the note"
+    keeps it (`plSelect(kind,id,keepAnswer)`).
+  - **Status:** "Saving…" (dimmed) / "Saved" sits beside the bin, blank until something changes.
+  - **Focus:** the teal focus ring is on list items, toolbar and answer buttons.
+  - **Hover:** answer card ✕ / Open / Also buttons have hover states; the active toolbar button is
+    stronger; undo/redo are drawn icons.
+  - **Phones:** the chip row and toolbar fade at their edges to show they scroll; notes start after a
+    divider (`.pl-firstnote`); at ≤380px the two New buttons wrap under the title and share the
+    row; at ≤360px a planned row's balance drops under its amount instead of running under the
+    buttons.
+  - **Empty state:** a dashed card with both New buttons; the ask box waits until there is something
+    to ask about; the list's "0" counts are hidden.
+  - **Tags and alignment:** the tags placeholder reads "e.g. …" in a fainter colour; the label uses
+    the shared micro size; the list's first label lines up with the ask box.
+  - Tests: `test-library.js` §11.
 - **Notes: no versions, no dates** (2026-12-04). The owner edits too often for per-visit versions to
   mean anything: a note is now one page. `normalizePlan` keeps only the latest version (older copies
   are let go), every save replaces it, and the version chips, read-only old view, Restore,

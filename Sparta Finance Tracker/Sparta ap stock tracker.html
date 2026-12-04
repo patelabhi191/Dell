@@ -2167,7 +2167,11 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .pl-ans .open{border-color:rgba(94,234,212,.45);color:var(--teal);margin-top:4px}
 .pl-ans.none{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.03)}
 @media(max-width:700px){.pl-askf{flex:1 1 100%}.pl-kv{grid-template-columns:1fr 1fr}}
-.pl-blank{display:none}
+.pl-blank{display:none;text-align:center;padding:34px 18px;border:1.5px dashed rgba(255,255,255,.2);border-radius:var(--r-panel);
+  background:rgba(255,255,255,.03);animation:plIn .2s ease-out}
+.pl-blank b{display:block;font-size:15px;margin-bottom:6px}
+.pl-blank span{display:block;font-size:12.5px;color:var(--text-dim);margin:0 auto 14px;max-width:420px}
+.pl-blank div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .pl-nview{padding:16px 18px}
 .pl-nview .pl-ntop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .pl-nview h4.pl-ntitle{text-transform:none;letter-spacing:0;color:var(--text);font-size:17px;font-weight:700;margin:0 0 4px}
@@ -2215,7 +2219,6 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .ne-det{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--text-faint);margin-bottom:10px}
 .ne-det label{display:flex;align-items:center;gap:6px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;font-size:10px;flex:1 1 240px;min-width:0}
 .ne-det input{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:6px 9px;color:var(--text);font-size:12.5px;font-family:inherit;text-transform:none;letter-spacing:0;font-weight:500}
-.ne-saved{font-size:11px;color:var(--text-faint);margin-left:auto}
 .ne-bar{display:flex;gap:4px;align-items:center;padding:6px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.1);margin-bottom:10px;overflow-x:auto;scrollbar-width:none}
 .ne-bar::-webkit-scrollbar{display:none}
 .ne-bar button{flex:none;min-width:32px;height:30px;padding:0 9px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--text-dim);font:600 12.5px 'Inter',sans-serif;cursor:pointer}
@@ -2230,13 +2233,50 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .ne-body tr.hit td{background:rgba(94,234,212,.09)}
 .ne-body a{color:var(--teal);cursor:text}
 .ne-body.ne-resize,.ne-body.ne-resize *{cursor:col-resize}
-.ne-tt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 10px;font-size:11px;color:var(--text-faint)}
-.ne-tt[hidden]{display:none}
-.ne-tt button{font:600 11.5px 'Inter',sans-serif;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:transparent;color:var(--text);cursor:pointer}
-.ne-tt button:hover{border-color:rgba(94,234,212,.45)}
-.ne-tt button.del{color:var(--pl-exp);border-color:rgba(249,168,124,.35)}
 .pl-rich table:has(col[style*="width"]){table-layout:fixed}
-@media(max-width:700px){.ne-saved{margin-left:0;flex:1 1 100%}}
+/* ---- Plan: motion and feedback (Sarjan QA 3) ---- */
+@keyframes plIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.pl-ans{animation:plIn .22s cubic-bezier(.2,.8,.2,1)}
+#plNoteView>.pl-nview,#planSegs>.pl-seg.open{animation:plIn .18s ease-out}
+.ne-tt:not([hidden]){animation:plIn .14s ease-out}
+.pl-ri,.ne-bar button,.pl-ans .x,.pl-ans .open,.pl-ans .more button{transition:background .15s,border-color .15s,color .15s,transform .1s}
+.pl-ri:active,.ne-bar button:active,.pl-ans button:active{transform:scale(.97)}
+.pl-ri:focus-visible,.ne-bar button:focus-visible,.pl-ans button:focus-visible,.pl-blank button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.pl-ans .x:hover{color:var(--text);border-color:rgba(94,234,212,.4)}
+.pl-ans .open:hover,.pl-ans .more button:hover{background:rgba(94,234,212,.1);border-color:rgba(94,234,212,.45)}
+.ne-saved{flex:none;min-width:56px;text-align:right;font-size:11px;color:var(--text-faint);transition:opacity .2s;align-self:center;margin-right:4px}
+.ne-saved.busy{opacity:.6}
+.ne-det label{font-size:var(--fs-micro);letter-spacing:var(--ls-label)}
+.ne-det input::placeholder{color:rgba(234,240,250,.38)}
+.ne-bar button.on{background:rgba(94,234,212,.16);border-color:rgba(94,234,212,.45);color:var(--text)}
+.ne-bar button svg{display:block;margin:0 auto}
+.ne-tt{display:inline-flex;align-items:center;gap:4px;flex:none}
+.ne-tt[hidden]{display:none}
+.ne-bar .ne-tt button{font-size:11.5px;padding:0 9px}
+.ne-bar .ne-tt button.del{color:var(--pl-exp)}
+.ne-bar .ne-tt button.del:hover{background:rgba(249,168,124,.1);border-color:rgba(249,168,124,.4)}
+.pl-rail .pl-grp:first-child{margin-top:13px}
+@media(max-width:700px){
+  .pl-rail .pl-grp:first-child{margin-top:0}
+  /* the chip row and the toolbar scroll sideways: fade their edges so that shows */
+  .pl-rail,.ne-bar{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 18px),transparent);
+    mask-image:linear-gradient(90deg,transparent 0,#000 10px,#000 calc(100% - 18px),transparent)}
+  .pl-rail{padding-left:2px}
+  .pl-ri.pl-firstnote{margin-left:14px;position:relative}
+  .ne-saved{min-width:0}
+  .ne-title{font-size:18px}
+  .pl-ri.pl-firstnote::before{content:'';position:absolute;left:-9px;top:22%;bottom:22%;width:1px;background:rgba(255,255,255,.22)}
+}
+@media(max-width:380px){
+  .pl-head{flex-wrap:wrap;row-gap:8px}
+  .pl-newbtns{flex:1 1 100%}
+  .pl-newbtns .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+  .pl-ans,#plNoteView>.pl-nview,#planSegs>.pl-seg.open,.ne-tt,.pl-blank{animation:none!important}
+  .pl-ri,.ne-bar button,.pl-ans button{transition:none!important}
+}
+
 .pl-nedit .pl-fgrid .wide{grid-column:1/-1}
 .pl-nedit .pl-fgrid textarea{min-height:260px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:12.5px}
 .pl-nedit .pl-nbtns{grid-column:1/-1;display:flex;gap:8px}
@@ -2282,6 +2322,11 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
   .pl-amt{font-size:13px}
   .pl-acts{gap:4px}
   .pl-act{width:26px;height:26px}
+}
+/* 320px: "-$2,100 $4,100" is wider than the space left of the two buttons and ran
+   under them; the running balance drops under the amount instead (Sarjan QA 3) */
+@media(max-width:360px){
+  .pl-row>*:nth-child(3){flex-wrap:wrap;column-gap:6px;row-gap:0;min-width:0}
 }
 /* ═════════ Archives — minimal: flat surfaces, thin rules, indigo accent ═════════ */
 #archiveView{--arc:#8B93F8;
@@ -4937,7 +4982,11 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
           <div id="plAnswer" role="status" aria-live="polite"></div>
           <div id="planSegs"></div>
           <div id="plNoteView"></div>
-          <p class="pl-none pl-blank" id="plBlank">Nothing here yet — start with <b>+ New segment</b> or <b>+ New note</b>.</p>
+          <div class="pl-blank" id="plBlank">
+            <b>Nothing here yet</b>
+            <span>A segment plans money in and out; a note keeps research, tables and links.</span>
+            <div><button type="button" class="btn" data-new="seg">+ New segment</button><button type="button" class="btn" data-new="note">+ New note</button></div>
+          </div>
         </div>
       </div>
     </section>
@@ -12834,6 +12883,8 @@ function renderPlan(){
   const sel=state.plan.sel;
   if($('plNoteView')) $('plNoteView').innerHTML = sel && sel.kind==='note' ? plNoteViewHTML(plNote(sel.id)) : '';
   if($('plBlank')) $('plBlank').style.display = sel ? 'none' : 'block';
+  // nothing to ask about yet: the ask box waits until there is something
+  if($('plActRow')) $('plActRow').style.display = (state.plan.segments.length||state.plan.notes.length) ? '' : 'none';
   plRenderRail();
 }
 // "3 Dec 2026", the way every other date on this tab reads
@@ -12859,10 +12910,10 @@ function plRenderRail(){
   const r=$('plRail'); if(!r) return;
   const p=state.plan, keep=document.activeElement && r.contains(document.activeElement)
     ? document.activeElement.dataset.id : null;
-  r.innerHTML='<div class="pl-grp"><span>SEGMENTS</span><span>'+p.segments.length+'</span></div>'+
+  r.innerHTML='<div class="pl-grp"><span>SEGMENTS</span><span>'+(p.segments.length||'')+'</span></div>'+
     (p.segments.length ? p.segments.map(plSegRailHTML).join('') : '<div class="pl-railnone">None yet</div>')+
-    '<div class="pl-grp"><span>NOTES</span><span>'+p.notes.length+'</span></div>'+
-    (p.notes.length ? p.notes.map(plNoteRailHTML).join('') : '<div class="pl-railnone">None yet</div>');
+    '<div class="pl-grp"><span>NOTES</span><span>'+(p.notes.length||'')+'</span></div>'+
+    (p.notes.length ? p.notes.map(plNoteRailHTML).join('').replace('class="pl-ri','class="pl-ri pl-firstnote') : '<div class="pl-railnone">None yet</div>');
   // a rebuild must not drop the keyboard at the top of the page
   if(keep){ const b=r.querySelector('.pl-ri[data-id="'+keep+'"]'); if(b) b.focus() }
   // on a phone the list is a sideways row: keep the chosen chip in view
@@ -13278,7 +13329,7 @@ function plShowAnswer(A){ plLastAnswer=A; if($('plAnswer')) $('plAnswer').innerH
 function plOpenHit(h){
   if(!h) return;
   plNoteHit = h.kind==='row' ? {id:h.n.id, t:h.t, r:h.r} : null;
-  if(h.kind==='seg') plSelect('seg',h.seg.id); else plSelect('note',h.n.id);
+  if(h.kind==='seg') plSelect('seg',h.seg.id,true); else plSelect('note',h.n.id,true);
   const row=document.querySelector('#plNoteView tr.hit');
   if(row && row.scrollIntoView) row.scrollIntoView({block:'center'});
 }
@@ -13305,10 +13356,12 @@ function plRefreshLive(){ if($('plRail')) plRenderRail() }
    away, and when you leave the note. A note is one page: no versions, no dates. */
 let plNoteHit=null;                      // {id, t, r}: the table row an answer pointed at
 let plNoteTimer=null;
+const PL_SVG=d=>'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const PL_BAR=[['p','Text','Body text'],['h1','H1','Heading 1'],['h2','H2','Heading 2'],null,
   ['bold','<b>B</b>','Bold (Ctrl/⌘+B)'],['italic','<i>I</i>','Italic (Ctrl/⌘+I)'],['underline','<u>U</u>','Underline (Ctrl/⌘+U)'],null,
   ['ul','• List','Bulleted list'],['ol','1. List','Numbered list'],null,['table','▦ Table','Insert a table'],null,
-  ['undo','↶','Undo'],['redo','↷','Redo']];
+  ['undo',PL_SVG('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),'Undo'],
+  ['redo',PL_SVG('<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>'),'Redo']];
 // the editable page: the same cleaned html, tables marked so an answer can highlight a row
 function plEditBodyHTML(html,hit){
   const tp=document.createElement('template'); tp.innerHTML=plClean(html);
@@ -13321,14 +13374,15 @@ function plNoteViewHTML(n){
   if(!n) return '';
   const V=n.versions, last=V.length-1;
   const head='<div class="pl-ntop"><input class="ne-title pl-n-title" type="text" value="'+plEsc(n.title)+'" placeholder="Untitled note" aria-label="Note title">'+
+    '<span class="ne-saved" aria-live="polite"></span>'+
     '<button type="button" class="pl-segdel pl-ndel" title="Delete note" aria-label="Delete note">'+PL_TRASH+'</button></div>';
   return '<div class="pl-card pl-nview pl-ned" data-id="'+n.id+'">'+head+
-    '<div class="ne-det"><label>Tags <input class="pl-n-tags" type="text" value="'+plEsc(n.tags.join(', '))+'" placeholder="credit cards, points"></label>'+
-    '<span class="ne-saved" aria-live="polite">Saved</span></div>'+
-    '<div class="ne-bar" role="toolbar" aria-label="Formatting">'+PL_BAR.map(b=>b?'<button type="button" data-cmd="'+b[0]+'" title="'+b[2]+'" aria-label="'+b[2]+'">'+b[1]+'</button>':'<i class="sep"></i>').join('')+'</div>'+
-    '<div class="ne-tt" role="toolbar" aria-label="Table" hidden><span>Table:</span>'+
+    '<div class="ne-det"><label>Tags <input class="pl-n-tags" type="text" value="'+plEsc(n.tags.join(', '))+'" placeholder="e.g. credit cards, points"></label></div>'+
+    /* the table tools sit at the end of the toolbar, so showing them moves nothing below */
+    '<div class="ne-bar" role="toolbar" aria-label="Formatting">'+PL_BAR.map(b=>b?'<button type="button" data-cmd="'+b[0]+'" title="'+b[2]+'" aria-label="'+b[2]+'">'+b[1]+'</button>':'<i class="sep"></i>').join('')+
+    '<span class="ne-tt" role="group" aria-label="Table" hidden><i class="sep"></i>'+
       [['addrow','+ Row'],['addcol','+ Column'],['delrow','− Row'],['delcol','− Column'],['deltable','Delete table']].map(b=>
-        '<button type="button" data-tt="'+b[0]+'"'+(b[0]==='deltable'?' class="del"':'')+'>'+b[1]+'</button>').join('')+'</div>'+
+        '<button type="button" data-tt="'+b[0]+'"'+(b[0]==='deltable'?' class="del"':'')+'>'+b[1]+'</button>').join('')+'</span></div>'+
     '<div class="pl-n-text pl-nbody pl-rich ne-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note" spellcheck="true"'+
     ' data-ph="Type here, or paste from Excel, Word or a web page…">'+plEditBodyHTML(plVerHTML(V[last]), plNoteHit && plNoteHit.id===n.id ? plNoteHit : null)+'</div></div>';
 }
@@ -13359,12 +13413,12 @@ function plNoteSave(){
   if(changed){
     planPersist(); plRenderRail();
   }
-  const sv=box.querySelector('.ne-saved'); if(sv) sv.textContent='Saved';
+  const sv=box.querySelector('.ne-saved'); if(sv && (changed || sv.textContent)){ sv.textContent='Saved'; sv.classList.remove('busy') }
   return changed;
 }
 function plNoteSaveSoon(){
   clearTimeout(plNoteTimer);
-  const sv=$('plNoteView') && $('plNoteView').querySelector('.ne-saved'); if(sv) sv.textContent='Saving…';
+  const sv=$('plNoteView') && $('plNoteView').querySelector('.ne-saved'); if(sv){ sv.textContent='Saving…'; sv.classList.add('busy') }
   plNoteTimer=setTimeout(plNoteSave,800);
 }
 // a new table: a header row and two rows, three columns, the caret in the first cell
@@ -13483,7 +13537,7 @@ function plPasteHTML(dt){
 }
 if($('plNoteView')){
   const NV=$('plNoteView');
-  NV.addEventListener('mousedown',e=>{ if(e.target.closest('.ne-bar button, .ne-tt button')) e.preventDefault() });   // keep the selection
+  NV.addEventListener('mousedown',e=>{ if(e.target.closest('.ne-bar button')) e.preventDefault() });   // keep the selection
   /* COLUMN RESIZE: the last 6px of any cell is a handle. Dragging it sets that
      column's <col> width (40-600px); the table may grow past the note and then
      scrolls sideways inside it. */
@@ -13545,7 +13599,7 @@ if($('plNoteView')){
   });
 }
 if($('plNewNote')) $('plNewNote').onclick=()=>{
-  plNoteSave();
+  plNoteSave(); if(plLastAnswer) plShowAnswer(null);
   const id=uid();
   state.plan.notes.push({id,title:'',tags:[],versions:[{t:new Date().toISOString(),html:''}]});
   state.plan.sel={kind:'note', id};
@@ -13553,13 +13607,16 @@ if($('plNewNote')) $('plNewNote').onclick=()=>{
   const t=$('plNoteView').querySelector('.pl-n-title'); if(t) t.focus();
 };
 // Picking from the list is looking, not editing: remembered here, no sync stamp.
-function plSelect(kind,id){
+function plSelect(kind,id,keepAnswer){
   plNoteSave();
+  if(!keepAnswer && typeof plShowAnswer==='function' && plLastAnswer) plShowAnswer(null);
   const was=state.plan.sel, wasNote=was && was.kind==='note' && plNote(was.id);
   if(wasNote && !(kind==='note' && id===was.id) && plNoteBlank(wasNote)){ plNoteRemove(wasNote); planPersist() }
   if(plNoteHit && !(kind==='note' && plNoteHit.id===id)) plNoteHit=null;
   state.plan.sel={kind,id}; planFlush(); planPersistView(); renderPlan();
 }
+if($('plBlank')) $('plBlank').addEventListener('click',e=>{
+  const b=e.target.closest('[data-new]'); if(b) $(b.dataset.new==='seg'?'plNewSeg':'plNewNote').click() });
 if($('plRail')) $('plRail').addEventListener('click',e=>{
   const b=e.target.closest('.pl-ri'); if(!b) return;
   plSelect(b.dataset.kind,b.dataset.id);
@@ -13710,6 +13767,8 @@ if($('planSegs')){
   },true);
 }
 if($('plNewSeg')) $('plNewSeg').onclick=()=>{
+  if(typeof plNoteSave==='function') plNoteSave();
+  if(typeof plLastAnswer!=='undefined' && plLastAnswer) plShowAnswer(null);
   const id=uid();
   state.plan.segments.push({id,name:'',start:0,open:true,items:[]});
   state.plan.sel={kind:'seg', id};
