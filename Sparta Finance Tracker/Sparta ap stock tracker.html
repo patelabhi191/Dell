@@ -2343,6 +2343,17 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 #planView .ne-bar button.on{background:var(--gl-fill-hi);border-color:transparent;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.5)}
 #planView .pl-ans .pl-kv div{border:0;border-radius:var(--gl-r-sm);background:var(--gl-well);box-shadow:var(--gl-in-well)}
 #planView .pl-ans .open,#planView .pl-ans .more button{border-radius:var(--gl-r-sm)}
+/* ═════════ Plan glass · step 4: planned rows read like a transaction list ═════════
+   The first reference lists transactions as plain lines on one pane -- name over a
+   sub-line, the amount on the right in green or red, a hairline between -- rather
+   than a card per row. Same data, same controls, same order; only the boxes go. */
+#planView .pl-rows{gap:0}
+#planView .pl-row{background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--gl-line);box-shadow:none;transition:background .15s}
+#planView .pl-row:last-child{border-bottom:0}
+#planView .pl-row:hover{background:rgba(255,255,255,.035)}
+#planView .pl-row.past{background:transparent}
+#planView .pl-today{margin:4px 0}
+@media (prefers-reduced-motion:reduce){#planView .pl-row{transition:none}}
 @media(max-width:700px){
   /* phone: the sidebar is a glass bar of chips */
   #plRail{padding:6px;position:static}

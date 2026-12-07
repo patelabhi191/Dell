@@ -2452,6 +2452,12 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan glass · step 4: rows as a transaction list** (2026-12-07). Planned rows are plain lines on the
+  segment's pane, as in the first reference: no box per row, a hairline (`--gl-line`) between, a faint
+  lift on hover; same data, controls and order. Done: the glass pilot is complete on Plan only.
+  `test-library.js` §12 checks the rows, the glass sidebar, 5px pills and inset wells; `test-who.js`
+  §13 now expects Plan's Add to plan to be the teal glass pill (Monthly still matches the app's main
+  button).
 - **Plan glass · step 3: sidebar, pills, wells, switch, toolbar** (2026-12-07). The list (`#plRail`) is a
   glass sidebar like the second reference: quiet rows with a calendar (segment) or page (note) icon
   drawn by `::after` masks, the chosen one a brighter raised pane (`--gl-fill-hi` + lit rim); on a phone

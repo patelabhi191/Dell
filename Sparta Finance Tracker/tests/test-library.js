@@ -469,6 +469,23 @@ const section = t => console.log(`\n── ${t} ──`);
   }
   await page.setViewportSize({ width: 1440, height: 1200 });
 
+  section('12. Glass: rows read like a transaction list; the sidebar is glass');
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.evaluate(() => { state.plan = { segments: [{ id: 'g', name: 'Glass', start: 100, items: [
+      { id: 'a', date: '2026-12-20', type: 'expense', name: 'Rent', amt: 50, notes: '' }, { id: 'b', date: '2026-12-21', type: 'income', name: 'Pay', amt: 80, notes: '' }] }],
+    notes: [], sel: { kind: 'seg', id: 'g' } }; normalizePlan(); renderPlan(); });
+  await page.waitForTimeout(300);
+  const G = await page.evaluate(() => { const rows = [...document.querySelectorAll('.pl-seg.open .pl-row')], c = r => getComputedStyle(r);
+    const rail = getComputedStyle(document.getElementById('plRail')), on = getComputedStyle(document.querySelector('#plRail .pl-ri.on')),
+      ic = getComputedStyle(document.querySelector('#plRail .pl-ri'), '::after');
+    return { bg: c(rows[0]).backgroundColor, radius: c(rows[0]).borderTopLeftRadius, line: c(rows[0]).borderBottomWidth, lastLine: c(rows[1]).borderBottomWidth,
+      railBlur: rail.backdropFilter, onBg: on.backgroundImage.slice(0, 16), icon: (ic.webkitMaskImage || ic.maskImage || '').slice(0, 20),
+      btnR: getComputedStyle(document.getElementById('plNewSeg')).borderTopLeftRadius,
+      well: getComputedStyle(document.querySelector('.pl-seg.open .pl-f-name')).boxShadow.includes('inset') } });
+  check(G.bg === 'rgba(0, 0, 0, 0)' && G.radius === '0px' && G.line === '1px' && G.lastLine === '0px', 'planned rows are lines with a hairline between, not boxes', JSON.stringify(G));
+  check(/blur/.test(G.railBlur) && /gradient/.test(G.onBg) && /url\(/.test(G.icon), 'the list is a glass sidebar: icons, the chosen item a raised pane', JSON.stringify(G));
+  check(G.btnR === '5px' && G.well, 'buttons are 5px glass pills; text boxes are inset wells', JSON.stringify(G));
+
   check(errs.length === 0, 'no page errors', JSON.stringify(errs));
   await ctx.close(); await browser.close(); srv.close();
   console.log(`\nLibrary: ${pass} passed, ${fail} failed`);
