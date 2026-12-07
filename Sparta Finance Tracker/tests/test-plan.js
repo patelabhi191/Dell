@@ -255,21 +255,20 @@ const section = t => console.log(`\n── ${t} ──`);
   check(skin.anims === 0, 'the old cross-fade animation is gone', String(skin.anims));
   check(/Jakarta/.test(skin.font), 'Plus Jakarta Sans is applied', skin.font.slice(0, 40));
 
-  section('13. the Plan backdrop: waves + motifs on the page, behind the panel');
+  section('13. the Plan backdrop: glossy ribbons on deep navy, behind the panel');
   const bg = await page.evaluate(() => {
     const f = document.querySelector('.planfield');
-    const waves = [...document.querySelectorAll('.pw')];
-    const motifs = [...document.querySelectorAll('.plm')];
+    const ribbons = document.querySelectorAll('.planfield .pgr path').length;
     const skin = document.querySelector('.plan-skin');
     return {
       field: !!f, fieldOpacity: getComputedStyle(f).opacity,
       fieldZ: getComputedStyle(f).zIndex, fixed: getComputedStyle(f).position,
-      waves: waves.length, motifs: motifs.length,
+      ribbons, old: document.querySelectorAll('.pw,.plm').length, aurora: getComputedStyle(document.querySelector('.aurora')).opacity,
       // the panel must be translucent or the waves never show through it
       skinBg: getComputedStyle(skin).backgroundImage,
       skinBlur: getComputedStyle(skin).backdropFilter,
       running: document.getAnimations()
-        .filter(a => /pwDrift|tkdrift/.test(a.animationName) && a.playState === 'running').length,
+        .filter(a => /pgDrift/.test(a.animationName) && a.playState === 'running').length,
       bodyClass: document.body.classList.contains('plan-view'),
     };
   });
@@ -277,8 +276,9 @@ const section = t => console.log(`\n── ${t} ──`);
     'a fixed backdrop field behind the shell, like every other tab', `${bg.fixed}/${bg.fieldZ}`);
   check(bg.bodyClass, 'body.plan-view is set');
   check(bg.fieldOpacity === '1', 'the field is faded in on this tab', bg.fieldOpacity);
-  check(bg.waves === 5, 'five wave bands', String(bg.waves));
-  check(bg.motifs === 5, 'five planning motifs', String(bg.motifs));
+  check(bg.ribbons >= 6 && bg.old === 0, 'the glossy ribbons replace the old waves and motifs', JSON.stringify(bg));
+  await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.aurora')).opacity) < 0.01, null, { timeout: 5000 });
+  check(true, "the app's aurora is faded out on Plan, so the navy stays deep");
   check(bg.running > 0, 'the backdrop is animating while Plan is open', String(bg.running));
   check(/rgba\(/.test(bg.skinBg), 'the panel is translucent, so the waves read through it',
     bg.skinBg.slice(0, 44));
@@ -324,9 +324,9 @@ const section = t => console.log(`\n── ${t} ──`);
   check(Math.abs(lum(onTile) - lum(onBack)) > 4,
     'the tile is clearly separated from the page behind it',
     `tile ${lum(onTile).toFixed(1)} vs bg ${lum(onBack).toFixed(1)}`);
-  check(lum(onTile) < lum(onBack),
-    '...and it is the DARKER of the two now, deliberately -- see the comment above',
-    `tile ${lum(onTile).toFixed(1)} vs bg ${lum(onBack).toFixed(1)}`);
+  /* (7 Dec) The glass redesign put the cards on a deep navy backdrop: glass reads as
+     lit glass over a dark scene, so which of the two is lighter is no longer a
+     rule -- only that they are clearly different, checked above. */
   const edge = await page.evaluate(() => {
     const cs = getComputedStyle(document.querySelector('.plan-skin'));
     return { border: cs.borderTopWidth, col: cs.borderTopColor, shadow: cs.boxShadow };
@@ -346,8 +346,8 @@ const section = t => console.log(`\n── ${t} ──`);
   const off = await page.evaluate(() => ({
     opacity: getComputedStyle(document.querySelector('.planfield')).opacity,
     running: document.getAnimations()
-      .filter(a => a.animationName === 'pwDrift1' && a.playState === 'running').length,
-    paused: getComputedStyle(document.querySelector('.pw-1')).animationPlayState,
+      .filter(a => a.animationName === 'pgDrift' && a.playState === 'running').length,
+    paused: getComputedStyle(document.querySelector('.pgr')).animationPlayState,
   }));
   // computed opacity can land on 1.5e-10 rather than exactly "0" as the .7s
   // transition settles, so compare as a number instead of a string
@@ -355,9 +355,9 @@ const section = t => console.log(`\n── ${t} ──`);
   check(off.paused === 'paused', 'and its animations are paused, not left ticking', off.paused);
   await go('plan');
   await page.waitForFunction(
-    () => getComputedStyle(document.querySelector('.pw-1')).animationPlayState === 'running',
+    () => getComputedStyle(document.querySelector('.pgr')).animationPlayState === 'running',
     null, { timeout: 5000 });
-  check(await page.evaluate(() => getComputedStyle(document.querySelector('.pw-1')).animationPlayState)
+  check(await page.evaluate(() => getComputedStyle(document.querySelector('.pgr')).animationPlayState)
     === 'running', 'they resume on return');
 
   section('long text stays inside its row');

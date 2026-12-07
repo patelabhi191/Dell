@@ -2452,6 +2452,16 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan glass · step 1: backdrop, tokens, edge-bend filter** (2026-12-07). The owner chose an iOS-style
+  glass look for Plan (pilot; other tabs unchanged), soft-square corners a touch softer than 6/4px (7px
+  cards, 5px controls). The Plan backdrop (`.planfield`) is now deep navy with glossy chrome and teal
+  ribbons drawn in one inline SVG (`.pgr`, 70s `pgDrift`, paused on other tabs and under reduced
+  motion); the old waves `.pw-*` and motifs `.plm-*` are gone, and the app aurora fades out on Plan.
+  Glass tokens on `#planView` (`--gl-fill`, `--gl-fill-hi`, `--gl-well`, `--gl-blur`, `--gl-ring`,
+  `--gl-in`, `--gl-in-well`, `--gl-out`, `--gl-line`, `--gl-r` 7px, `--gl-r-sm` 5px) follow the
+  open-source liquid-glass recipes (rdev/liquid-glass-react, liquid-glass-effect-macos). One hidden
+  SVG filter `#glBend` (feTurbulence → blur → feDisplacementMap 38) is ready for the edge bend in
+  Chromium. `test-plan.js` §13 now checks the ribbons and their pause/resume.
 - **Plan · Sarjan QA 3: looks and motion** (2026-12-04). From Sarjan's report-only review (13 items),
   all done:
   - **Motion:** `plIn` (fade + 4px rise) on the answer card (.22s), an opened note or segment (.18s),

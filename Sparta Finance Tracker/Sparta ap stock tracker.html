@@ -283,26 +283,12 @@ body.plan-view .planfield{opacity:1}
 /* Each band is stretched vertically (preserveAspectRatio="none") and they are
    stacked up the lower two thirds, so the ribbons overlap the way they do in
    layered-wave artwork rather than hugging the very bottom. */
-.pw{position:absolute;left:-25%;width:150%;height:44vh;will-change:transform}
-.pw-1{bottom:-8%;color:#2E6E8E;opacity:.26;animation:pwDrift1 46s ease-in-out infinite alternate}
-.pw-2{bottom:4%;color:#3E86A6;opacity:.21;animation:pwDrift2 58s ease-in-out infinite alternate}
-.pw-3{bottom:16%;color:#5EA9C4;opacity:.17;animation:pwDrift1 68s ease-in-out infinite alternate-reverse}
-.pw-4{bottom:29%;color:#7FC6D9;opacity:.13;animation:pwDrift2 80s ease-in-out infinite alternate-reverse}
-.pw-5{bottom:43%;color:#A8DCE8;opacity:.09;animation:pwDrift1 94s ease-in-out infinite alternate}
-@keyframes pwDrift1{from{transform:translate3d(-4%,0,0) scaleY(1)}
-                    to{transform:translate3d(4%,-1.6vh,0) scaleY(1.09)}}
-@keyframes pwDrift2{from{transform:translate3d(3%,0,0) scaleY(1.06)}
-                    to{transform:translate3d(-5%,-1vh,0) scaleY(1)}}
-/* planning motifs, same treatment as .fin / .mo / .arc on the other tabs */
-.plm{position:absolute;height:auto;animation:tkdrift 34s ease-in-out infinite alternate}
-.plm-cal{left:3vw;top:14vh;width:13vw;min-width:130px;color:#7FC6D9;opacity:.13}
-.plm-flag{left:8vw;top:58vh;width:10vw;min-width:100px;color:#5EEAD4;opacity:.12;animation-delay:-8s}
-.plm-check{left:22vw;top:26vh;width:9vw;min-width:92px;color:#A8DCE8;opacity:.10;animation-delay:-15s}
-.plm-hour{right:22vw;top:64vh;width:8vw;min-width:82px;color:#E8B15C;opacity:.11;animation-delay:-5s}
-.plm-path{right:3vw;top:22vh;width:24vw;min-width:230px;color:#7FC6D9;opacity:.12;
-  animation:tkdrift 42s ease-in-out infinite alternate-reverse}
-@media (max-width:720px){.plm-check,.plm-hour{display:none}.plm-path{opacity:.09}}
-@media (prefers-reduced-motion:reduce){.pw,.plm{animation:none!important}}
+.pgr{position:absolute;left:-4%;top:-4%;width:108%;height:108%;will-change:transform;animation:pgDrift 70s ease-in-out infinite alternate}
+@keyframes pgDrift{from{transform:translate3d(-1.2%,0,0) scale(1)}to{transform:translate3d(1.2%,-1%,0) scale(1.03)}}
+.gl-defs{position:absolute;width:0;height:0;overflow:hidden}
+/* the app's soft aurora would wash the navy out; Plan has its own light */
+body.plan-view .aurora{opacity:0}
+@media (prefers-reduced-motion:reduce){.pgr{animation:none!important}}
 
 /* ---------- Finance Archives backdrop (modern layered/bento) ---------- */
 .arc{position:absolute;height:auto;animation:tkdrift 32s ease-in-out infinite alternate}
@@ -319,13 +305,13 @@ body.plan-view .planfield{opacity:1}
 /* Backdrop fields stay in the DOM for the cross-fade, but only the ACTIVE tab's
    field animates. opacity:0 hides an element without stopping its animation, so
    without this the engine ticks every hidden field's transforms on every frame. */
-.tk,.cu,.fin,.mo,.arc,.pw,.plm,.wv,.tkchart,.tkcandle,.curing,.cubar{animation-play-state:paused}
+.tk,.cu,.fin,.mo,.arc,.pgr,.wv,.tkchart,.tkcandle,.curing,.cubar{animation-play-state:paused}
 body.dash-view    .tk,body.dash-view .tkchart,body.dash-view .tkcandle,
 body.contrib-view .cu,body.contrib-view .curing,body.contrib-view .cubar,
 body.yearly-view  .fin,body.yearly-view .wv-yf,
 body.archive-view .arc,body.archive-view .wv-arc,
 body.monthly-view .mo,body.monthly-view .wv-me,
-body.plan-view    .pw,body.plan-view .plm{animation-play-state:running}
+body.plan-view    .pgr{animation-play-state:running}
 @media (max-width:720px){
   .fin-growth,.arc-clock,.arc-mesh{display:none}
   .fin-bill,.arc-vault{opacity:.1}
@@ -1922,7 +1908,21 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
    INVISIBLE, 1.48:1 and 1.92:1 on white paper, because the print block remaps
    tokens and a hex is unreachable from it. Same fix as #archiveView{--arc} and
    #monthlyView{--sk-ink}, which were found the same way. */
-#planView{--pl-inc:#5EEAD4; --pl-exp:#F9A87C; --pl-pos:#7DE8C0; --pl-warn:#E8B15C}
+#planView{--pl-inc:#5EEAD4; --pl-exp:#F9A87C; --pl-pos:#7DE8C0; --pl-warn:#E8B15C;
+  /* GLASS (7 Dec), from the open-source liquid-glass recipes: a dim tinted fill so
+     light type stays readable over the bright ribbons, a 22px blur with extra
+     saturation, a lit 1.5px edge ring, soft inner glints and one deep shadow.
+     Soft-square corners: 7px on cards, 5px on controls (the owner's pick). */
+  --gl-fill:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.04)),rgba(8,18,42,.34);
+  --gl-fill-hi:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.10));
+  --gl-well:rgba(0,0,0,.2);
+  --gl-blur:blur(22px) saturate(165%);
+  --gl-ring:linear-gradient(135deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.08) 30%,rgba(255,255,255,0) 50%,rgba(255,255,255,.10) 75%,rgba(255,255,255,.45) 100%);
+  --gl-in:inset 0 0 0 .5px rgba(255,255,255,.45),inset 0 1px 3px rgba(255,255,255,.22),inset 0 -1px 2px rgba(0,0,0,.25);
+  --gl-in-well:inset 0 1px 3px rgba(0,0,0,.35),inset 0 0 0 .5px rgba(255,255,255,.18);
+  --gl-out:0 12px 40px rgba(0,0,0,.28);
+  --gl-line:rgba(255,255,255,.09);
+  --gl-r:7px; --gl-r-sm:5px}
 #planView .plan-skin{
   position:relative;overflow:hidden;padding:var(--pad-panel);border-radius:var(--r-panel);
   border:1px solid rgba(255,255,255,.12);
@@ -3728,51 +3728,38 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
       <text x="55" y="68" font-size="13" font-weight="700" text-anchor="middle" fill="currentColor" opacity=".75">BILL</text>
     </svg>
   </div>
+  <!-- PLAN BACKDROP (glass, 7 Dec): deep navy with glossy chrome and teal ribbons, the
+       owner's reference. Drawn here, no image; it drifts slowly and stops with the tab. -->
   <div class="planfield" id="planField" aria-hidden="true">
-    <svg class="pw pw-1" viewBox="0 0 1440 180" preserveAspectRatio="none"><path fill="currentColor" d="M0 96 C 140 40 260 150 400 108 C 540 66 640 12 780 44 C 920 76 1020 156 1160 132 C 1300 108 1380 60 1440 40 L1440 180 L0 180 Z"/></svg>
-    <svg class="pw pw-2" viewBox="0 0 1440 180" preserveAspectRatio="none"><path fill="currentColor" d="M0 118 C 160 70 240 132 390 120 C 540 108 660 40 810 66 C 960 92 1060 150 1200 140 C 1320 132 1390 96 1440 78 L1440 180 L0 180 Z"/></svg>
-    <svg class="pw pw-3" viewBox="0 0 1440 180" preserveAspectRatio="none"><path fill="currentColor" d="M0 86 C 120 130 280 58 420 82 C 560 106 660 154 800 138 C 940 122 1060 52 1200 70 C 1320 86 1400 122 1440 134 L1440 180 L0 180 Z"/></svg>
-    <svg class="pw pw-4" viewBox="0 0 1440 180" preserveAspectRatio="none"><path fill="currentColor" d="M0 132 C 180 96 300 40 450 62 C 600 84 700 146 860 132 C 1020 118 1100 56 1250 74 C 1350 86 1410 118 1440 128 L1440 180 L0 180 Z"/></svg>
-    <svg class="pw pw-5" viewBox="0 0 1440 180" preserveAspectRatio="none"><path fill="currentColor" d="M0 60 C 150 108 270 34 430 56 C 590 78 690 130 850 112 C 1010 94 1110 40 1260 58 C 1360 70 1410 96 1440 106 L1440 180 L0 180 Z"/></svg>
-    <!-- calendar -->
-    <svg class="plm plm-cal" viewBox="0 0 140 130">
-      <rect x="8" y="22" width="124" height="100" rx="12" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-width="3"/>
-      <path d="M8 52 h124" stroke="currentColor" stroke-width="3"/>
-      <path d="M38 8 v26 M102 8 v26" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-      <g fill="currentColor" opacity=".5">
-        <rect x="26" y="66" width="16" height="12" rx="3"/><rect x="62" y="66" width="16" height="12" rx="3"/>
-        <rect x="98" y="66" width="16" height="12" rx="3"/><rect x="26" y="92" width="16" height="12" rx="3"/>
-        <rect x="62" y="92" width="16" height="12" rx="3"/>
-      </g>
-    </svg>
-    <!-- milestone flag -->
-    <svg class="plm plm-flag" viewBox="0 0 110 130">
-      <path d="M26 122 V10" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
-      <path d="M26 16 h68 l-14 22 l14 22 h-68 Z" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
-      <ellipse cx="26" cy="124" rx="20" ry="5" fill="currentColor" opacity=".25"/>
-    </svg>
-    <!-- checklist -->
-    <svg class="plm plm-check" viewBox="0 0 110 110">
-      <rect x="6" y="8" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="4"/>
-      <path d="M13 23 l7 7 l14 -15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="6" y="56" width="30" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="4"/>
-      <path d="M50 18 h56 M50 32 h38 M50 66 h56 M50 80 h30" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".55"/>
-    </svg>
-    <!-- hourglass -->
-    <svg class="plm plm-hour" viewBox="0 0 90 120">
-      <path d="M18 8 h54 M18 112 h54" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
-      <path d="M24 8 c0 30 21 38 21 52 c0 -14 21 -22 21 -52" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="4"/>
-      <path d="M24 112 c0 -30 21 -38 21 -52 c0 14 21 22 21 52" fill="none" stroke="currentColor" stroke-width="4"/>
-    </svg>
-    <!-- a path forward, with milestone dots -->
-    <svg class="plm plm-path" viewBox="0 0 260 140">
-      <path d="M8 118 C 60 118 66 62 118 62 C 170 62 176 24 252 24" fill="none" stroke="currentColor"
-            stroke-width="4" stroke-linecap="round" stroke-dasharray="14 12" opacity=".7"/>
-      <g fill="currentColor"><circle cx="8" cy="118" r="8"/><circle cx="118" cy="62" r="8"/><circle cx="252" cy="24" r="9"/></g>
-      <path d="M232 8 l20 16 l-20 16" fill="none" stroke="currentColor" stroke-width="4"
-            stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+    <svg class="pgr" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="pgB" cx="62%" cy="38%" r="75%"><stop offset="0" stop-color="#1B3F7A"/><stop offset=".45" stop-color="#0D2350"/><stop offset="1" stop-color="#040A1C"/></radialGradient>
+        <linearGradient id="pgC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1B3A"/><stop offset=".42" stop-color="#5E7FB8"/><stop offset=".5" stop-color="#F4F8FF"/><stop offset=".58" stop-color="#6D8CC4"/><stop offset="1" stop-color="#0A1A38"/></linearGradient>
+        <linearGradient id="pgT" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06213A"/><stop offset=".45" stop-color="#2E9AB0"/><stop offset=".52" stop-color="#C9FBF3"/><stop offset=".6" stop-color="#2C8FA6"/><stop offset="1" stop-color="#051A30"/></linearGradient>
+        <linearGradient id="pgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A1A3E" stop-opacity=".95"/><stop offset="1" stop-color="#050C22" stop-opacity=".95"/></linearGradient>
+        <filter id="pgS"><feGaussianBlur stdDeviation="2.2"/></filter><filter id="pgG"><feGaussianBlur stdDeviation="26"/></filter>
+      </defs>
+      <rect width="1440" height="900" fill="url(#pgB)"/>
+      <ellipse cx="1040" cy="300" rx="520" ry="360" fill="#2A5BB0" opacity=".22" filter="url(#pgG)"/>
+      <path d="M-120 780 C 180 420, 520 120, 900 -60" stroke="url(#pgD)" stroke-width="210" fill="none"/>
+      <path d="M-120 780 C 180 420, 520 120, 900 -60" stroke="url(#pgC)" stroke-width="16" fill="none" filter="url(#pgS)" opacity=".95"/>
+      <path d="M1560 120 C 1180 260, 980 620, 1180 1040" stroke="url(#pgD)" stroke-width="240" fill="none"/>
+      <path d="M1560 120 C 1180 260, 980 620, 1180 1040" stroke="url(#pgT)" stroke-width="18" fill="none" filter="url(#pgS)"/>
+      <path d="M1460 40 C 1080 200, 880 600, 1100 1000" stroke="url(#pgC)" stroke-width="6" fill="none" opacity=".7" filter="url(#pgS)"/>
+      <path d="M300 1000 C 520 640, 900 520, 1500 560" stroke="url(#pgD)" stroke-width="150" fill="none"/>
+      <path d="M300 1000 C 520 640, 900 520, 1500 560" stroke="url(#pgT)" stroke-width="10" fill="none" opacity=".85" filter="url(#pgS)"/>
+      <path d="M-60 300 C 260 260, 420 520, 380 940" stroke="url(#pgC)" stroke-width="5" fill="none" opacity=".5" filter="url(#pgS)"/>
     </svg>
   </div>
+  <!-- the iOS-style edge bend for glass: used only where the browser supports an SVG
+       filter in backdrop-filter (Chromium); everyone else gets plain frosted glass -->
+  <svg class="gl-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="glBend" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="1" seed="7" result="n"/>
+      <feGaussianBlur in="n" stdDeviation="3" result="m"/>
+      <feDisplacementMap in="SourceGraphic" in2="m" scale="38" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
 
   <div class="archivefield" id="archiveField" aria-hidden="true">
     <svg class="wv wv-arc" viewBox="0 0 1400 900" preserveAspectRatio="xMidYMid slice">
