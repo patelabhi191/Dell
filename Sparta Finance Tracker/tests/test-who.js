@@ -355,7 +355,10 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
     const me = await p.evaluate(() => ['meSave', 'meApply'].map(id => { const c = getComputedStyle(document.getElementById(id)); return [c.backgroundImage, c.color] }));
     await p.evaluate(() => applyView('plan')); await p.waitForTimeout(200); await p.click('#plNewSeg'); await p.waitForTimeout(250);
     const pl = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.pl-addbtn')); return [c.backgroundImage, c.color] });
-    check([...me, pl].every(x => x[0] === ref[0] && x[1] === ref[1]), '13: Add expense, Add to expenses and Add to plan use the shared main-button look',
+    /* (7 Dec) Plan is the glass pilot: its main button is a teal glass pill on purpose.
+       Monthly still has to match the app's main button; Plan's has to be the glass one. */
+    check(/rgba\(94, 234, 212, 0\.34\)/.test(pl[0]), '13: Plan\'s Add to plan is the teal glass pill (glass pilot)', pl[0]);
+    check(me.every(x => x[0] === ref[0] && x[1] === ref[1]), '13: Add expense and Add to expenses use the shared main-button look',
       JSON.stringify({ ref, me, pl }).slice(0, 300));
     check(O.errs.length === 0, '13: no page errors', O.errs.join(' | '));
     await O.ctx.close();

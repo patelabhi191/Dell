@@ -2452,6 +2452,13 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan glass · step 3: sidebar, pills, wells, switch, toolbar** (2026-12-07). The list (`#plRail`) is a
+  glass sidebar like the second reference: quiet rows with a calendar (segment) or page (note) icon
+  drawn by `::after` masks, the chosen one a brighter raised pane (`--gl-fill-hi` + lit rim); on a phone
+  it is a glass bar of chips. Buttons in Plan are glass pills with a lit rim (5px corners); Ask and Add
+  to plan carry the teal. Text boxes, the segment name and start are wells pressed into the glass
+  (`--gl-well` + `--gl-in-well`); the start keeps its teal tint. Income/Expense is a glass segmented
+  switch, the note toolbar a glass bar, the answer card's value tiles wells. All scoped to `#planView`.
 - **Plan glass · step 2: no board, glass cards** (2026-12-07). The Plan panel gives up its fill, edge and
   blur (padding kept; side padding 0 so content lines up with the tabs). The open segment, the note,
   the answer card, the ask bar and the empty card are each a pane of glass: `--gl-fill` (a light
