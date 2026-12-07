@@ -1913,7 +1913,9 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
      light type stays readable over the bright ribbons, a 22px blur with extra
      saturation, a lit 1.5px edge ring, soft inner glints and one deep shadow.
      Soft-square corners: 7px on cards, 5px on controls (the owner's pick). */
-  --gl-fill:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.04)),rgba(8,18,42,.34);
+  /* the navy floor is what keeps faint type at 4.5:1 or better even where a bright
+     ribbon passes right behind the glass (.34 let it fall to 4.06:1; .66 holds 4.7 with the inner card) */
+  --gl-fill:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035)),rgba(8,18,42,.66);
   --gl-fill-hi:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.10));
   --gl-well:rgba(0,0,0,.2);
   --gl-blur:blur(22px) saturate(165%);
@@ -2276,6 +2278,32 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
   .pl-ans,#plNoteView>.pl-nview,#planSegs>.pl-seg.open,.ne-tt,.pl-blank{animation:none!important}
   .pl-ri,.ne-bar button,.pl-ans button{transition:none!important}
 }
+/* ═════════ Plan glass · step 2: no board -- every card is its own glass ═════════
+   The references put each card straight onto the backdrop, so the tab's big
+   panel gives up its fill, edge and blur (its padding stays, so nothing inside
+   moves) and the segment, the note, the answer and the ask bar each become a
+   pane of glass: the tinted fill plus a top sheen, the blur, a lit 1.5px ring
+   (a masked ::before, the liquid-glass "border" technique) and one shadow. */
+#planView .plan-skin{background:none;border:0;border-radius:0;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;padding-left:0;padding-right:0;overflow:visible}
+@media(max-width:560px){#planView .plan-skin.plan-skin{padding:20px 0}}   /* outranks the older 20px 14px phone rule below */
+#planView .pl-head h3{text-shadow:0 2px 12px rgba(0,0,0,.35)}
+#planView .pl-card{border:0;border-radius:6px;background:rgba(255,255,255,.02);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
+#planSegs>.pl-seg.open,#plNoteView>.pl-nview,#plAnswer .pl-ans,#plAskForm,#planView .pl-blank{
+  position:relative;border:0;border-radius:var(--gl-r);isolation:isolate;
+  background:radial-gradient(120% 60% at 50% -10%,rgba(255,255,255,.13),transparent 55%),var(--gl-fill);
+  -webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur);
+  box-shadow:var(--gl-in),var(--gl-out)}
+#planSegs>.pl-seg.open::before,#plNoteView>.pl-nview::before,#plAnswer .pl-ans::before,#plAskForm::before,#planView .pl-blank::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:2;background:var(--gl-ring);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+/* the iOS edge bend, where the browser can run an SVG filter behind glass */
+@supports (backdrop-filter:url(#glBend)){
+  #planSegs>.pl-seg.open,#plNoteView>.pl-nview{backdrop-filter:blur(18px) saturate(165%) url(#glBend)}
+}
+#planView .pl-segbody{border-top-color:var(--gl-line)}
+#plAskForm{padding:8px}
+#planView .pl-blank{border-style:none}
 
 .pl-nedit .pl-fgrid .wide{grid-column:1/-1}
 .pl-nedit .pl-fgrid textarea{min-height:260px;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:12.5px}
@@ -3406,6 +3434,9 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
   .pl-form,.pl-acts,.pl-segdel,#rangeSeg,.collapse-btn{display:none!important}
   /* The Plan list and its buttons pick what the screen shows; paper gets every segment. */
   .pl-rail,.pl-actrow,#plNoteView,.pl-blank,#plAnswer,.pl-newbtns{display:none!important}
+  /* glass is a screen thing: on paper a segment is plain */
+  #planSegs .pl-seg{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  #planSegs .pl-seg::before{display:none!important}
   .pl-shell{display:block!important}
   #planSegs .pl-seg.pl-off{display:block!important}
   .yf-note-btn,.yf-note-tog{display:none!important}

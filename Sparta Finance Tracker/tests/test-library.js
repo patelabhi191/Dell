@@ -454,7 +454,7 @@ const section = t => console.log(`\n── ${t} ──`);
   for (const w of [390, 320]) {
     await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(150);
     const H = await page.evaluate(() => { const sec = document.querySelector('#planView > section').getBoundingClientRect(), b = document.getElementById('plNewNote').getBoundingClientRect();
-      const r = document.getElementById('plRail'); return { inside: b.right <= sec.right - 4, mask: getComputedStyle(r).maskImage || getComputedStyle(r).webkitMaskImage,
+      const r = document.getElementById('plRail'); return { inside: b.right <= sec.right + 0.5,   /* (glass) no board edge any more: within the content column */ mask: getComputedStyle(r).maskImage || getComputedStyle(r).webkitMaskImage,
         div: getComputedStyle(document.querySelector('.pl-ri.pl-firstnote'), '::before').content, over: document.documentElement.scrollWidth - innerWidth } });
     check(H.inside && H.over <= 0, `${w}px: the New buttons fit inside the panel`, JSON.stringify(H));
     check(/gradient/.test(H.mask) && H.div === '""', `${w}px: the chip row fades at its edges; notes start after a divider`, JSON.stringify(H));

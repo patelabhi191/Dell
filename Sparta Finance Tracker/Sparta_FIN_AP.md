@@ -2452,6 +2452,15 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan glass · step 2: no board, glass cards** (2026-12-07). The Plan panel gives up its fill, edge and
+  blur (padding kept; side padding 0 so content lines up with the tabs). The open segment, the note,
+  the answer card, the ask bar and the empty card are each a pane of glass: `--gl-fill` (a light
+  white gradient over a navy floor at .66) plus a top sheen, `--gl-blur`, `--gl-in` glints + `--gl-out`
+  shadow, 7px corners, and a lit 1.5px ring drawn by a masked `::before` (`--gl-ring`). Segment and
+  note also get the `#glBend` edge bend where `backdrop-filter:url()` is supported. Inner `.pl-card`s
+  are a faint lift with a hairline. The floor was raised from .34 because a bright ribbon behind the
+  glass took `--text-faint` to 4.06:1; at .66 it holds 4.78:1 (contrast test's 4.7 bar). Print: no
+  glass on paper. `test-plan.js` §12 now asserts the glass (no board, blur, fill, 7px, ring, shadow).
 - **Plan glass · step 1: backdrop, tokens, edge-bend filter** (2026-12-07). The owner chose an iOS-style
   glass look for Plan (pilot; other tabs unchanged), soft-square corners a touch softer than 6/4px (7px
   cards, 5px controls). The Plan backdrop (`.planfield`) is now deep navy with glossy chrome and teal

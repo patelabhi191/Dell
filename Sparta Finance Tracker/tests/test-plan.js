@@ -232,26 +232,21 @@ const section = t => console.log(`\n── ${t} ──`);
   }
   await page.setViewportSize({ width: 1440, height: 1200 });
 
-  section('12. the skin: teal glass settling into the app background');
+  section('12. glass: no board, each card is a pane of glass');
   const skin = await page.evaluate(() => {
-    const el = document.querySelector('.plan-skin');
-    const cs = getComputedStyle(el);
-    return { img: cs.backgroundImage, radius: cs.borderTopLeftRadius,
-             font: cs.fontFamily,
-             anims: document.getAnimations().filter(a => a.animationName === 'planskin').length };
+    const el = document.querySelector('.plan-skin'), cs = getComputedStyle(el);
+    const card = document.querySelector('#planSegs > .pl-seg.open'), cc = getComputedStyle(card), ring = getComputedStyle(card, '::before');
+    return { img: cs.backgroundImage, border: cs.borderTopWidth, blur: cs.backdropFilter, font: cs.fontFamily,
+      cardBg: cc.backgroundImage + ' | ' + cc.backgroundColor, cardBlur: cc.backdropFilter, radius: cc.borderTopLeftRadius, shadow: cc.boxShadow,
+      ring: ring.content, ringBg: ring.backgroundImage, ringMask: ring.webkitMaskImage || ring.maskImage,
+      anims: document.getAnimations().filter(a => a.animationName === 'planskin').length };
   });
-  check(/linear-gradient\(165deg/.test(skin.img), 'a 165deg gradient', skin.img.slice(0, 40));
-  /* rgba, not rgb: the panel is translucent so the backdrop waves read through
-     it. The STOPS moved on 2026-10-19 (the Plan contrast pass) -- at .74-.90
-     over the waves, with saturate(135%) amplifying them, this tile composited
-     to rgb(26,64,81) and no ink on the scale could clear 4.5:1 on it. What is
-     asserted here is the property, not the old numbers: still rgba, still
-     translucent, and now dark enough to carry light type. */
-  check(/rgba\(7, 33, 42/.test(skin.img), 'starts on the deep teal, now dark enough for light type');
-  check(/rgba\(5, 13, 21/.test(skin.img), 'and lands below the app background #071520');
-  check(/0\.9[6-9]\)/.test(skin.img) || /0\.9[6-9] /.test(skin.img),
-    'the stops are .96 and up -- a few percent still transmits, which is what the waves need',
-    (skin.img.match(/0\.\d+\)/g) || []).join(' '));
+  check(skin.img === 'none' && skin.border === '0px' && skin.blur === 'none', 'the big board is gone: no fill, edge or blur on the panel', JSON.stringify([skin.img, skin.border, skin.blur]));
+  check(/blur\(1[89]px|blur\(22px/.test(skin.cardBlur) && /saturate/.test(skin.cardBlur), 'the open segment is frosted glass: blur + saturation', skin.cardBlur);
+  check(/rgba\(255, 255, 255, 0\.1/.test(skin.cardBg) && /rgba\(8, 18, 42/.test(skin.cardBg), 'a white-tinted fill over a dim navy floor, with a top sheen', skin.cardBg.slice(0, 90));
+  check(skin.radius === '7px', 'soft-square corners: 7px', skin.radius);
+  check(skin.ring === '""' && /linear-gradient\(135deg/.test(skin.ringBg) && /gradient/.test(skin.ringMask), 'a lit 1.5px ring traces the edge (masked gradient)', JSON.stringify([skin.ring, skin.ringBg.slice(0, 40)]));
+  check(/inset/.test(skin.shadow) && /40px/.test(skin.shadow), 'inner glints plus one soft outer shadow', skin.shadow.slice(0, 80));
   check(skin.anims === 0, 'the old cross-fade animation is gone', String(skin.anims));
   check(/Jakarta/.test(skin.font), 'Plus Jakarta Sans is applied', skin.font.slice(0, 40));
 
@@ -265,8 +260,8 @@ const section = t => console.log(`\n── ${t} ──`);
       fieldZ: getComputedStyle(f).zIndex, fixed: getComputedStyle(f).position,
       ribbons, old: document.querySelectorAll('.pw,.plm').length, aurora: getComputedStyle(document.querySelector('.aurora')).opacity,
       // the panel must be translucent or the waves never show through it
-      skinBg: getComputedStyle(skin).backgroundImage,
-      skinBlur: getComputedStyle(skin).backdropFilter,
+      skinBg: getComputedStyle(document.querySelector('#planSegs > .pl-seg.open')).backgroundImage,
+      skinBlur: getComputedStyle(document.querySelector('#planSegs > .pl-seg.open')).backdropFilter,
       running: document.getAnimations()
         .filter(a => /pgDrift/.test(a.animationName) && a.playState === 'running').length,
       bodyClass: document.body.classList.contains('plan-view'),
@@ -280,9 +275,9 @@ const section = t => console.log(`\n── ${t} ──`);
   await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.aurora')).opacity) < 0.01, null, { timeout: 5000 });
   check(true, "the app's aurora is faded out on Plan, so the navy stays deep");
   check(bg.running > 0, 'the backdrop is animating while Plan is open', String(bg.running));
-  check(/rgba\(/.test(bg.skinBg), 'the panel is translucent, so the waves read through it',
+  check(/rgba\(/.test(bg.skinBg), 'the glass is translucent, so the ribbons read through it',
     bg.skinBg.slice(0, 44));
-  check(/blur/.test(bg.skinBlur), 'and blurred, so they stay knocked back', bg.skinBlur);
+  check(/blur/.test(bg.skinBlur), 'and blurred, so they stay soft behind it', bg.skinBlur);
 
   // the panel must still be the brightest thing on screen
   const pxAt = async (x, y) => {
@@ -328,12 +323,10 @@ const section = t => console.log(`\n── ${t} ──`);
      lit glass over a dark scene, so which of the two is lighter is no longer a
      rule -- only that they are clearly different, checked above. */
   const edge = await page.evaluate(() => {
-    const cs = getComputedStyle(document.querySelector('.plan-skin'));
-    return { border: cs.borderTopWidth, col: cs.borderTopColor, shadow: cs.boxShadow };
+    const cs = getComputedStyle(document.querySelector('#planSegs > .pl-seg.open'), '::before');
+    return { pad: cs.paddingTop, bg: cs.backgroundImage.slice(0, 30) };
   });
-  check(parseFloat(edge.border) >= 1 && !/rgba\(0, 0, 0, 0\)/.test(edge.col),
-    '...and it still declares its own edge, which is what a darker card needs',
-    JSON.stringify(edge.border + ' ' + edge.col));
+  check(parseFloat(edge.pad) >= 1 && /gradient/.test(edge.bg), '...and the glass declares its own lit edge', JSON.stringify(edge));
 
   // the guard every other field carries: opacity:0 does not stop animation,
   // so a hidden field would otherwise tick forever on every tab
