@@ -2452,6 +2452,11 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan glass polish 2** (2026-12-08). Note tables (editor and read-only) lose the full spreadsheet grid:
+  a hairline between rows, a whisper between columns, a faint header band, soft 5px corners and a
+  hairline outline, sized to their columns (`width:max-content`). The cell holding the caret wears a
+  teal rim (`.ne-cur`, set in `plBarState`, dropped by `plClean` so it is never saved). The empty
+  screen has a calendar icon, 40px padding and a shorter line. `test-library.js` §14.
 - **Plan glass polish 1 (Sarjan QA 4)** (2026-12-08). Inside a segment the two panes ("Planned", "Add to
   this plan") are flat insets now (no second blur), the iOS way of grouping inside one sheet. Every
   Plan pill sits on the glass navy floor, so a ribbon behind it can no longer tint it (that is why

@@ -517,6 +517,21 @@ const section = t => console.log(`\n── ${t} ──`);
   check(S2.had && S2.now === '', 'an answer whose note is deleted is cleared', JSON.stringify(S2));
   check(/14px/.test(await page.evaluate(() => getComputedStyle(document.querySelector('#planView .pl-sub')).textShadow)), 'the title and sub-line carry a dark halo over the ribbons');
 
+  section('14. Polish 2: lighter note tables, the current cell, the empty screen');
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.evaluate(() => { state.plan = { segments: [], notes: [{ id: 'tb', title: 'T', tags: [], versions: [{ t: '2026-12-01T00:00:00Z', html: '<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr></table>' }] }], sel: { kind: 'note', id: 'tb' } }; normalizePlan(); renderPlan(); });
+  await page.waitForTimeout(300);
+  await page.click('.ne-body tr:nth-child(2) td:nth-child(2)'); await page.waitForTimeout(150);
+  const PT2 = await page.evaluate(() => { const td = document.querySelector('.ne-body tr:nth-child(2) td:nth-child(2)'), c = getComputedStyle(td), first = getComputedStyle(document.querySelector('.ne-body tr:nth-child(2) td'));
+    return { cur: td.classList.contains('ne-cur'), rim: /1\.5px/.test(c.boxShadow), only: document.querySelectorAll('.ne-body .ne-cur').length, rowLine: first.borderBottomWidth, colLine: first.borderRightColor, top: first.borderTopWidth } });
+  check(PT2.cur && PT2.rim && PT2.only === 1, 'the cell with the caret wears a teal rim (just that one)', JSON.stringify(PT2));
+  check(PT2.rowLine === '1px' && PT2.top === '0px' && /0\.035/.test(PT2.colLine), 'rows divided by a hairline, columns by a whisper, no full grid', JSON.stringify(PT2));
+  await page.waitForTimeout(1000);
+  check(await page.evaluate(() => !/ne-cur|class=/.test(plVerHTML(state.plan.notes[0].versions[0]))), 'the rim is never saved into the note');
+  await page.evaluate(() => { state.plan = { segments: [], notes: [] }; normalizePlan(); renderPlan(); });
+  const EB = await page.evaluate(() => { const b = document.getElementById('plBlank'); return { ic: !!b.querySelector('svg.pl-blank-ic'), pad: getComputedStyle(b).paddingTop, max: getComputedStyle(b.querySelector('span')).maxWidth } });
+  check(EB.ic && EB.pad === '40px' && /ch|px/.test(EB.max) && EB.max !== 'none', 'the empty screen has an icon, more air and a shorter line', JSON.stringify(EB));
+
   check(errs.length === 0, 'no page errors', JSON.stringify(errs));
   await ctx.close(); await browser.close(); srv.close();
   console.log(`\nLibrary: ${pass} passed, ${fail} failed`);

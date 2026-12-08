@@ -2402,6 +2402,22 @@ body.plan-view #viewSeg{background:rgba(4,10,30,.55);-webkit-backdrop-filter:blu
   box-shadow:inset 0 0 0 .5px rgba(255,255,255,.5),inset 0 1px 2px rgba(255,255,255,.25),0 4px 12px rgba(0,0,0,.25)}
 #plAnswer .pl-ans .open:hover{background:linear-gradient(180deg,rgba(94,234,212,.42),rgba(94,234,212,.18))}
 #plAnswer .pl-ans .more button{height:26px;padding:0 10px;border:0;background:var(--gl-well);box-shadow:var(--gl-in-well)}
+/* ═════════ Plan glass polish 2: lighter tables, the current cell, empty screen ═════════ */
+/* a full spreadsheet grid fought the glass: rows are divided by a hairline, columns
+   only by a whisper, the header is a faint band, and the table has soft corners */
+#planView .ne-body table,#planView .pl-rich table{width:max-content;max-width:100%;border-radius:var(--gl-r-sm);background:rgba(255,255,255,.02);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+#planView .ne-body th,#planView .ne-body td,#planView .pl-rich th,#planView .pl-rich td{border:0;
+  border-bottom:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.035)}
+#planView .ne-body tr:last-child td,#planView .pl-rich tr:last-child td{border-bottom:0}
+#planView .ne-body th:last-child,#planView .ne-body td:last-child,#planView .pl-rich th:last-child,#planView .pl-rich td:last-child{border-right:0}
+#planView .ne-body th,#planView .pl-rich th{background:rgba(255,255,255,.05)}
+/* the cell the caret is in: a teal rim, so you can see where you are typing */
+#planView .ne-body td.ne-cur,#planView .ne-body th.ne-cur{box-shadow:inset 0 0 0 1.5px rgba(94,234,212,.6)}
+/* the empty screen: an icon, a shorter line, more air */
+#planView .pl-blank{padding:40px 24px}
+#planView .pl-blank .pl-blank-ic{display:block;width:44px;height:44px;margin:0 auto 12px;color:var(--pl-inc);opacity:.9}
+#planView .pl-blank span{max-width:38ch}
 @media (prefers-reduced-motion:reduce){#planView .pl-row{transition:none}}
 @media(max-width:700px){
   /* phone: the sidebar is a glass bar of chips */
@@ -5106,6 +5122,8 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
           <div id="planSegs"></div>
           <div id="plNoteView"></div>
           <div class="pl-blank" id="plBlank">
+            <svg class="pl-blank-ic" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="7" y="10" width="34" height="31" rx="6"/><path d="M7 19h34M16 6v8M32 6v8"/><path d="M17 29h8M17 34h14"/><circle cx="34" cy="30" r="3" fill="currentColor" stroke="none" opacity=".7"/></svg>
             <b>Nothing here yet</b>
             <span>A segment plans money in and out; a note keeps research, tables and links.</span>
             <div><button type="button" class="btn" data-new="seg">+ New segment</button><button type="button" class="btn" data-new="note">+ New note</button></div>
@@ -13650,7 +13668,9 @@ function plBarState(){
   if(inEd){ let el=sel.anchorNode.nodeType===1?sel.anchorNode:sel.anchorNode.parentNode;
     const b=el.closest('h1,h2,h3,p,li,td,th'); block=b?b.tagName.toLowerCase():'p';
     if(block==='li') block=b.parentNode.tagName==='OL'?'ol':'ul'; if(block==='h3') block='h2' }
-  const tt=$('plNoteView').querySelector('.ne-tt'); if(tt) tt.hidden=!plCaretCell();
+  const cur=plCaretCell(), tt=$('plNoteView').querySelector('.ne-tt'); if(tt) tt.hidden=!cur;
+  // the caret's cell wears a teal rim (a class plClean drops, so it is never saved)
+  ed.querySelectorAll('.ne-cur').forEach(c=>{ if(c!==cur) c.classList.remove('ne-cur') }); if(cur) cur.classList.add('ne-cur');
   bar.querySelectorAll('button[data-cmd]').forEach(b=>{ const c=b.dataset.cmd;
     let on=false;
     if(inEd){ if(['bold','italic','underline'].includes(c)) try{ on=document.queryCommandState(c) }catch(e){}
