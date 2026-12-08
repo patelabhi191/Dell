@@ -2452,6 +2452,14 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan backdrop moves with the scroll** (2026-12-08, owner's idea). The ribbons are grouped by depth
+  (`.pgd-1…5`: the far glow, then four ribbon groups). Scrolling a long Plan page slides each group at
+  its own speed (0.02–0.10 px per px of scroll, a touch sideways for two of them), capped at 1500px of
+  scroll so the nearest moves at most ~150px; scrolling back reverses it and at the top every group is
+  back exactly where it started. `plDepth()` writes `--pgs` (the page scroll) on `scroll`, throttled to
+  one frame, only while `body.plan-view` and not under reduced motion; `applyView` resets it (0 on
+  other tabs). Every ribbon path was extended well past the frame so sliding never shows an end.
+  `test-library.js` §15 drives a real wheel scroll down, part way up, and all the way up.
 - **Plan glass polish 2** (2026-12-08). Note tables (editor and read-only) lose the full spreadsheet grid:
   a hairline between rows, a whisper between columns, a faint header band, soft 5px corners and a
   hairline outline, sized to their columns (`width:max-content`). The cell holding the caret wears a

@@ -288,7 +288,17 @@ body.plan-view .planfield{opacity:1}
 .gl-defs{position:absolute;width:0;height:0;overflow:hidden}
 /* the app's soft aurora would wash the navy out; Plan has its own light */
 body.plan-view .aurora{opacity:0}
-@media (prefers-reduced-motion:reduce){.pgr{animation:none!important}}
+/* SCROLL DEPTH (owner, 8 Dec): scrolling a long Plan page slides the ribbons at
+   different speeds -- the glow barely, the near ribbons most -- and they come back
+   as you scroll up, landing exactly where they started at the top. --pgs is the
+   page's scroll in px, written by plDepth() on scroll (Plan only). */
+.pgd{transform:translate3d(calc(min(var(--pgs,0),1500) * var(--pgx,0) * 1px),calc(min(var(--pgs,0),1500) * var(--pgy) * -1px),0);will-change:transform}
+.pgd-1{--pgy:.02}
+.pgd-2{--pgy:.05;--pgx:.01}
+.pgd-3{--pgy:.075;--pgx:-.015}
+.pgd-4{--pgy:.10;--pgx:.012}
+.pgd-5{--pgy:.035}
+@media (prefers-reduced-motion:reduce){.pgr{animation:none!important}.pgd{transform:none!important}}
 
 /* ---------- Finance Archives backdrop (modern layered/bento) ---------- */
 .arc{position:absolute;height:auto;animation:tkdrift 32s ease-in-out infinite alternate}
@@ -3892,15 +3902,19 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <filter id="pgS"><feGaussianBlur stdDeviation="2.2"/></filter><filter id="pgG"><feGaussianBlur stdDeviation="26"/></filter>
       </defs>
       <rect width="1440" height="900" fill="url(#pgB)"/>
-      <ellipse cx="1040" cy="300" rx="520" ry="360" fill="#2A5BB0" opacity=".22" filter="url(#pgG)"/>
-      <path d="M-120 780 C 180 420, 520 120, 900 -60" stroke="url(#pgD)" stroke-width="210" fill="none"/>
-      <path d="M-120 780 C 180 420, 520 120, 900 -60" stroke="url(#pgC)" stroke-width="16" fill="none" filter="url(#pgS)" opacity=".95"/>
-      <path d="M1560 120 C 1180 260, 980 620, 1180 1040" stroke="url(#pgD)" stroke-width="240" fill="none"/>
-      <path d="M1560 120 C 1180 260, 980 620, 1180 1040" stroke="url(#pgT)" stroke-width="18" fill="none" filter="url(#pgS)"/>
-      <path d="M1460 40 C 1080 200, 880 600, 1100 1000" stroke="url(#pgC)" stroke-width="6" fill="none" opacity=".7" filter="url(#pgS)"/>
-      <path d="M300 1000 C 520 640, 900 520, 1500 560" stroke="url(#pgD)" stroke-width="150" fill="none"/>
-      <path d="M300 1000 C 520 640, 900 520, 1500 560" stroke="url(#pgT)" stroke-width="10" fill="none" opacity=".85" filter="url(#pgS)"/>
-      <path d="M-60 300 C 260 260, 420 520, 380 940" stroke="url(#pgC)" stroke-width="5" fill="none" opacity=".5" filter="url(#pgS)"/>
+      <!-- depth groups: as the page scrolls each drifts at its own speed (pgDepth, below) -->
+      <g class="pgd pgd-1"><ellipse cx="1040" cy="300" rx="520" ry="360" fill="#2A5BB0" opacity=".22" filter="url(#pgG)"/></g>
+      <g class="pgd pgd-2">
+        <path d="M-460 1240 L-120 780 C 180 420, 520 120, 900 -60 L1000 -260" stroke="url(#pgD)" stroke-width="210" fill="none"/>
+        <path d="M-460 1240 L-120 780 C 180 420, 520 120, 900 -60 L1000 -260" stroke="url(#pgC)" stroke-width="16" fill="none" filter="url(#pgS)" opacity=".95"/></g>
+      <g class="pgd pgd-3">
+        <path d="M1900 0 L1560 120 C 1180 260, 980 620, 1180 1040 L1290 1460" stroke="url(#pgD)" stroke-width="240" fill="none"/>
+        <path d="M1900 0 L1560 120 C 1180 260, 980 620, 1180 1040 L1290 1460" stroke="url(#pgT)" stroke-width="18" fill="none" filter="url(#pgS)"/>
+        <path d="M1800 -90 L1460 40 C 1080 200, 880 600, 1100 1000 L1210 1420" stroke="url(#pgC)" stroke-width="6" fill="none" opacity=".7" filter="url(#pgS)"/></g>
+      <g class="pgd pgd-4">
+        <path d="M120 1420 L300 1000 C 520 640, 900 520, 1500 560 L1900 590" stroke="url(#pgD)" stroke-width="150" fill="none"/>
+        <path d="M120 1420 L300 1000 C 520 640, 900 520, 1500 560 L1900 590" stroke="url(#pgT)" stroke-width="10" fill="none" opacity=".85" filter="url(#pgS)"/></g>
+      <g class="pgd pgd-5"><path d="M-420 330 L-60 300 C 260 260, 420 520, 380 940 L360 1360" stroke="url(#pgC)" stroke-width="5" fill="none" opacity=".5" filter="url(#pgS)"/></g>
     </svg>
   </div>
   <!-- the iOS-style edge bend for glass: used only where the browser supports an SVG
@@ -8187,6 +8201,7 @@ function applyView(view){
   if(view==='plan' && typeof plRefreshLive==='function') plRefreshLive();
   // leaving Plan with a note open: save it now rather than in 0.8s
   else if(typeof plNoteSave==='function') plNoteSave();
+  if(typeof plDepth==='function') plDepth();      // the ribbons start from this tab's scroll
   // the tab has a width now: place any phone chart that was drawn while hidden
   if(typeof chartScrollPending==='function') chartScrollPending();
   // ...and fit the account balances, which cannot be measured while hidden
@@ -13767,6 +13782,16 @@ function plSelect(kind,id,keepAnswer){
   if(plNoteHit && !(kind==='note' && plNoteHit.id===id)) plNoteHit=null;
   state.plan.sel={kind,id}; planFlush(); planPersistView(); renderPlan();
 }
+/* ---- Plan backdrop depth: the page's scroll position, for the ribbons ---- */
+// (var + a function declaration: applyView can call this at startup, before this line runs)
+var plDepthTick=false;
+function plDepth(){
+  plDepthTick=false;
+  const rm=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const on=document.body.classList.contains('plan-view') && !rm;
+  document.documentElement.style.setProperty('--pgs', on ? String(Math.round(window.scrollY||0)) : '0');
+}
+window.addEventListener('scroll',()=>{ if(!plDepthTick){ plDepthTick=true; requestAnimationFrame(plDepth) } },{passive:true});
 if($('plBlank')) $('plBlank').addEventListener('click',e=>{
   const b=e.target.closest('[data-new]'); if(b) $(b.dataset.new==='seg'?'plNewSeg':'plNewNote').click() });
 if($('plRail')) $('plRail').addEventListener('click',e=>{
