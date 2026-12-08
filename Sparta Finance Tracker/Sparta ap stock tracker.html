@@ -2288,7 +2288,10 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
   -webkit-backdrop-filter:none;backdrop-filter:none;padding-left:0;padding-right:0;padding-top:0;overflow:visible}
 /* no board, so no board padding on top either: the title now sits the same 22px
    under the tab bar as every other tab's first card (it sat 44px down) */
-@media(max-width:560px){#planView .plan-skin.plan-skin{padding:0 0 20px}}   /* outranks the older 20px 14px phone rule below */
+@media(max-width:560px){#planView .plan-skin.plan-skin{padding:0 0 20px}}
+/* every .panel lifts 3px on hover; with no board that lifted the WHOLE Plan page
+   whenever the mouse came over it (found by the gap check reading 19 vs 22) */
+#planView .plan-skin,#planView .plan-skin:hover{transform:none;transition:none}   /* outranks the older 20px 14px phone rule below */
 #planView .pl-head h3{text-shadow:0 2px 12px rgba(0,0,0,.35)}
 #planView .pl-card{border:0;border-radius:6px;background:rgba(255,255,255,.02);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
 #planSegs>.pl-seg.open,#plNoteView>.pl-nview,#plAnswer .pl-ans,#plAskForm,#planView .pl-blank{
@@ -2375,6 +2378,30 @@ body.plan-view #viewSeg{background:rgba(4,10,30,.55);-webkit-backdrop-filter:blu
   #planView .pl-startwrap .pl-start{field-sizing:content;min-width:96px;max-width:160px;width:auto}
 }
 @media(max-width:380px){ #planView .pl-startwrap .pl-start{min-width:88px;max-width:132px} }
+/* ═════════ Plan glass polish (Sarjan QA 4, 8 Dec) ═════════ */
+/* glass inside glass went muddy: the two panes inside a segment are flat insets
+   (no second blur, no sheen), the way iOS groups content inside one sheet */
+#planView .pl-seg .pl-card{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.03);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+/* ONE ACCENT. A see-through pill took on whatever ribbon was behind it, so
+   "+ New segment" read bright blue beside the teal Ask. Every pill now sits on
+   the same navy floor as the glass panes: neutral glass for the New buttons,
+   teal only for the actions that commit something (Ask, Add to plan). */
+#planView .btn,#planView .pl-addbtn{background:var(--gl-fill-hi),rgba(8,18,42,.62)}
+#planView .btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.12)),rgba(8,18,42,.62)}
+#planView .btn.primary,#planView .pl-addbtn{background:linear-gradient(180deg,rgba(94,234,212,.34),rgba(94,234,212,.14)),rgba(8,18,42,.62)}
+#planView .btn.primary:hover,#planView .pl-addbtn:hover{background:linear-gradient(180deg,rgba(94,234,212,.44),rgba(94,234,212,.2)),rgba(8,18,42,.62)}
+/* Income / Expense: the chosen side is tinted in its own colour, not grey */
+#planView .pl-typeseg button.on{background:rgba(249,168,124,.18);color:var(--pl-exp);
+  box-shadow:inset 0 0 0 1px rgba(249,168,124,.45),0 3px 10px rgba(0,0,0,.25)}
+#planView .pl-typeseg button.on.inc{background:rgba(94,234,212,.16);color:var(--pl-inc);
+  box-shadow:inset 0 0 0 1px rgba(94,234,212,.45),0 3px 10px rgba(0,0,0,.25)}
+/* "Open the note" was a tiny outline chip; it is a small teal glass pill now */
+#plAnswer .pl-ans .open{display:inline-flex;align-items:center;height:28px;padding:0 12px;border:0;border-radius:var(--gl-r-sm);
+  font-weight:600;color:var(--text);background:linear-gradient(180deg,rgba(94,234,212,.3),rgba(94,234,212,.12));
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.5),inset 0 1px 2px rgba(255,255,255,.25),0 4px 12px rgba(0,0,0,.25)}
+#plAnswer .pl-ans .open:hover{background:linear-gradient(180deg,rgba(94,234,212,.42),rgba(94,234,212,.18))}
+#plAnswer .pl-ans .more button{height:26px;padding:0 10px;border:0;background:var(--gl-well);box-shadow:var(--gl-in-well)}
 @media (prefers-reduced-motion:reduce){#planView .pl-row{transition:none}}
 @media(max-width:700px){
   /* phone: the sidebar is a glass bar of chips */

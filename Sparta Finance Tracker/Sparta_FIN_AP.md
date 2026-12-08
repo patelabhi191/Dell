@@ -2452,6 +2452,14 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan glass polish 1 (Sarjan QA 4)** (2026-12-08). Inside a segment the two panes ("Planned", "Add to
+  this plan") are flat insets now (no second blur), the iOS way of grouping inside one sheet. Every
+  Plan pill sits on the glass navy floor, so a ribbon behind it can no longer tint it (that is why
+  "+ New segment" read blue); neutral glass for the New buttons, teal only for actions that commit
+  (Ask, Add to plan). The chosen Income/Expense side is tinted in its own colour with a rim instead
+  of grey. "Open the note" is a 28px teal glass pill; "Also" chips are wells.
+  Also found by the gap check: every `.panel` lifts 3px on hover, and with no board that lifted the
+  whole Plan page whenever the mouse came over it; turned off for `#planView .plan-skin`.
 - **Plan: gap under the tabs, phone check, Sarjan QA 4 bugs** (2026-12-08). The owner saw extra space
   under the navigation on Plan: it was the old board's top padding (22px) left behind when the board
   went, so Plan's title sat 44px under the tabs against 22px everywhere else. Top padding is now 0 (all

@@ -490,12 +490,16 @@ const section = t => console.log(`\n── ${t} ──`);
   for (const w of [1440, 390]) {
     await page.setViewportSize({ width: w, height: 900 });
     const gaps = {};
-    for (const v of ['dash', 'plan']) { await page.evaluate(v => applyView(v), v); await page.waitForTimeout(200);
+    for (const v of ['dash', 'plan']) { await page.evaluate(v => applyView(v), v); await page.waitForTimeout(700);   // let any fade finish
       gaps[v] = await page.evaluate(v => { const nav = document.querySelector('nav.tabbar').getBoundingClientRect().bottom;
         const el = v === 'plan' ? document.querySelector('#planView .pl-head') : document.querySelector('#dashView > *:not([style*="display: none"])');
         return Math.round(el.getBoundingClientRect().top - nav) }, v); }
     check(gaps.plan === gaps.dash, `${w}px: Plan starts the same distance under the tabs as Dashboard`, JSON.stringify(gaps));
   }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const lift = await page.evaluate(() => { const s = document.querySelector('#planView > section'); return getComputedStyle(s).transform });
+  await page.hover('#planView .pl-head h3'); await page.waitForTimeout(400);
+  check(await page.evaluate(() => getComputedStyle(document.querySelector('#planView > section')).transform) === 'none', 'hovering Plan does not lift the whole page (the old panel hover)', lift);
   await page.setViewportSize({ width: 390, height: 900 }); await page.evaluate(() => applyView('plan')); await page.waitForTimeout(200);
   const T = await page.evaluate(() => { const sc = document.getElementById('viewSeg'), b = sc.querySelector('button.active').getBoundingClientRect(), r = sc.getBoundingClientRect();
     return { inView: b.left >= r.left - 1 && b.right <= r.right + 1, copy: document.querySelector('#planView .pl-sub').innerText } });
