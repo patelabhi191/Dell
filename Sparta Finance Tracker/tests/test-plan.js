@@ -262,8 +262,9 @@ const section = t => console.log(`\n── ${t} ──`);
       // the panel must be translucent or the waves never show through it
       skinBg: getComputedStyle(document.querySelector('#planSegs > .pl-seg.open')).backgroundImage,
       skinBlur: getComputedStyle(document.querySelector('#planSegs > .pl-seg.open')).backdropFilter,
-      running: document.getAnimations()
-        .filter(a => /pgDrift/.test(a.animationName) && a.playState === 'running').length,
+      still: document.querySelectorAll('.planfield .pgstatic rect, .planfield .pgstatic ellipse, .planfield .pgstatic path').length,
+      movers: document.querySelectorAll('.planfield .pgd').length,
+      drift: document.getAnimations().filter(a => /pgDrift/.test(a.animationName)).length,
       bodyClass: document.body.classList.contains('plan-view'),
     };
   });
@@ -274,7 +275,10 @@ const section = t => console.log(`\n── ${t} ──`);
   check(bg.ribbons >= 6 && bg.old === 0, 'the glossy ribbons replace the old waves and motifs', JSON.stringify(bg));
   await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.aurora')).opacity) < 0.01, null, { timeout: 5000 });
   check(true, "the app's aurora is faded out on Plan, so the navy stays deep");
-  check(bg.running > 0, 'the backdrop is animating while Plan is open', String(bg.running));
+  /* (8 Dec) The blue no longer drifts on its own: the base, the glow and the dark
+     ribbon bodies are one still layer, and only the streaks and small objects move,
+     with the page scroll (test-library.js section 15 drives that). */
+  check(bg.still >= 5 && bg.movers >= 10 && bg.drift === 0, 'a still background layer, separate moving streaks and objects, no self-drift', JSON.stringify(bg));
   check(/rgba\(/.test(bg.skinBg), 'the glass is translucent, so the ribbons read through it',
     bg.skinBg.slice(0, 44));
   check(/blur/.test(bg.skinBlur), 'and blurred, so they stay soft behind it', bg.skinBlur);
@@ -338,20 +342,16 @@ const section = t => console.log(`\n── ${t} ──`);
     null, { timeout: 5000 });
   const off = await page.evaluate(() => ({
     opacity: getComputedStyle(document.querySelector('.planfield')).opacity,
-    running: document.getAnimations()
-      .filter(a => a.animationName === 'pgDrift' && a.playState === 'running').length,
-    paused: getComputedStyle(document.querySelector('.pgr')).animationPlayState,
+    pgs: getComputedStyle(document.documentElement).getPropertyValue('--pgs').trim(),
   }));
   // computed opacity can land on 1.5e-10 rather than exactly "0" as the .7s
   // transition settles, so compare as a number instead of a string
   check(parseFloat(off.opacity) < 0.01, 'the field fades out on other tabs', off.opacity);
-  check(off.paused === 'paused', 'and its animations are paused, not left ticking', off.paused);
+  check(off.pgs === '0' || off.pgs === '', 'and nothing drives its objects on other tabs', off.pgs);
   await go('plan');
   await page.waitForFunction(
-    () => getComputedStyle(document.querySelector('.pgr')).animationPlayState === 'running',
-    null, { timeout: 5000 });
-  check(await page.evaluate(() => getComputedStyle(document.querySelector('.pgr')).animationPlayState)
-    === 'running', 'they resume on return');
+    () => parseFloat(getComputedStyle(document.querySelector('.planfield')).opacity) > 0.99, null, { timeout: 5000 });
+  check(true, 'it fades back in on return');
 
   section('long text stays inside its row');
   /* A pasted product URL has no break opportunity, so its min-content is the whole

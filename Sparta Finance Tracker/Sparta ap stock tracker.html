@@ -283,8 +283,7 @@ body.plan-view .planfield{opacity:1}
 /* Each band is stretched vertically (preserveAspectRatio="none") and they are
    stacked up the lower two thirds, so the ribbons overlap the way they do in
    layered-wave artwork rather than hugging the very bottom. */
-.pgr{position:absolute;left:-4%;top:-4%;width:108%;height:108%;will-change:transform;animation:pgDrift 70s ease-in-out infinite alternate}
-@keyframes pgDrift{from{transform:translate3d(-1.2%,0,0) scale(1)}to{transform:translate3d(1.2%,-1%,0) scale(1.03)}}
+.pgr{position:absolute;left:-4%;top:-4%;width:108%;height:108%}
 .gl-defs{position:absolute;width:0;height:0;overflow:hidden}
 /* the app's soft aurora would wash the navy out; Plan has its own light */
 body.plan-view .aurora{opacity:0}
@@ -292,13 +291,25 @@ body.plan-view .aurora{opacity:0}
    different speeds -- the glow barely, the near ribbons most -- and they come back
    as you scroll up, landing exactly where they started at the top. --pgs is the
    page's scroll in px, written by plDepth() on scroll (Plan only). */
-.pgd{transform:translate3d(calc(min(var(--pgs,0),1500) * var(--pgx,0) * 1px),calc(min(var(--pgs,0),1500) * var(--pgy) * -1px),0);will-change:transform}
-.pgd-1{--pgy:.02}
-.pgd-2{--pgy:.05;--pgx:.01}
-.pgd-3{--pgy:.075;--pgx:-.015}
-.pgd-4{--pgy:.10;--pgx:.012}
-.pgd-5{--pgy:.035}
-@media (prefers-reduced-motion:reduce){.pgr{animation:none!important}.pgd{transform:none!important}}
+/* the owner's reference: the background stays put and the objects travel, faster
+   than the page and at different speeds, turning a little as they go. --pgs is
+   the page scroll in px (plDepth); 1400px of it is the most that counts. */
+.pgd{transform-box:fill-box;transform-origin:center;will-change:transform;
+  transform:translate(calc(min(var(--pgs,0),1400) * var(--pgx,0) * 1px),calc(min(var(--pgs,0),1400) * var(--pgy) * -1px))
+            rotate(calc(min(var(--pgs,0),1400) * var(--pgr,0) * 1deg))}
+.pgd-2{--pgy:.08;--pgx:-.32;--pgr:.0015}   /* slides left */
+.pgd-3{--pgy:.06;--pgx:.30;--pgr:-.002}    /* slides right */
+.pgd-4{--pgy:.55;--pgx:.04;--pgr:.001}     /* rises */
+.pgd-5{--pgy:-.20;--pgx:.03}               /* drifts down */
+.pga-1{--pgy:.70;--pgx:.01;--pgr:.03}      /* ring rises into the right margin */
+.pga-2{--pgy:.85;--pgx:.10;--pgr:-.02}     /* capsule rises on the left */
+.pga-3{--pgy:.02;--pgx:.19;--pgr:.01}      /* orb slides in from the left */
+.pga-4{--pgy:.05;--pgx:-.17;--pgr:-.04}    /* diamond slides in from the right, turning */
+.pga-5{--pgy:-.38;--pgx:-.01}              /* small ring drops in from the top */
+.pga-6{--pgy:.42;--pgx:-.06;--pgr:-.01}    /* short streak rises, leaning left */
+.pga-7{--pgy:.12;--pgx:-.16;--pgr:.015}    /* capsule slides in from the right */
+.pga-8{--pgy:.24;--pgx:.02}                /* glints rise slowly */
+@media (prefers-reduced-motion:reduce){.pgd{transform:none!important}}
 
 /* ---------- Finance Archives backdrop (modern layered/bento) ---------- */
 .arc{position:absolute;height:auto;animation:tkdrift 32s ease-in-out infinite alternate}
@@ -315,13 +326,13 @@ body.plan-view .aurora{opacity:0}
 /* Backdrop fields stay in the DOM for the cross-fade, but only the ACTIVE tab's
    field animates. opacity:0 hides an element without stopping its animation, so
    without this the engine ticks every hidden field's transforms on every frame. */
-.tk,.cu,.fin,.mo,.arc,.pgr,.wv,.tkchart,.tkcandle,.curing,.cubar{animation-play-state:paused}
+.tk,.cu,.fin,.mo,.arc,.wv,.tkchart,.tkcandle,.curing,.cubar{animation-play-state:paused}
 body.dash-view    .tk,body.dash-view .tkchart,body.dash-view .tkcandle,
 body.contrib-view .cu,body.contrib-view .curing,body.contrib-view .cubar,
 body.yearly-view  .fin,body.yearly-view .wv-yf,
 body.archive-view .arc,body.archive-view .wv-arc,
 body.monthly-view .mo,body.monthly-view .wv-me,
-body.plan-view    .pgr{animation-play-state:running}
+body.plan-view    .pgd{animation-play-state:running}
 @media (max-width:720px){
   .fin-growth,.arc-clock,.arc-mesh{display:none}
   .fin-bill,.arc-vault{opacity:.1}
@@ -3903,22 +3914,37 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
         <linearGradient id="pgC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1B3A"/><stop offset=".42" stop-color="#5E7FB8"/><stop offset=".5" stop-color="#F4F8FF"/><stop offset=".58" stop-color="#6D8CC4"/><stop offset="1" stop-color="#0A1A38"/></linearGradient>
         <linearGradient id="pgT" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06213A"/><stop offset=".45" stop-color="#2E9AB0"/><stop offset=".52" stop-color="#C9FBF3"/><stop offset=".6" stop-color="#2C8FA6"/><stop offset="1" stop-color="#051A30"/></linearGradient>
         <linearGradient id="pgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A1A3E" stop-opacity=".95"/><stop offset="1" stop-color="#050C22" stop-opacity=".95"/></linearGradient>
+        <radialGradient id="pgO" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#E8F6FF" stop-opacity=".9"/><stop offset=".35" stop-color="#5E9BD8" stop-opacity=".55"/><stop offset="1" stop-color="#0D2350" stop-opacity=".2"/></radialGradient>
         <filter id="pgS"><feGaussianBlur stdDeviation="2.2"/></filter><filter id="pgG"><feGaussianBlur stdDeviation="26"/></filter>
       </defs>
-      <rect width="1440" height="900" fill="url(#pgB)"/>
-      <!-- depth groups: as the page scrolls each drifts at its own speed (pgDepth, below) -->
-      <g class="pgd pgd-1"><ellipse cx="1040" cy="300" rx="520" ry="360" fill="#2A5BB0" opacity=".22" filter="url(#pgG)"/></g>
-      <g class="pgd pgd-2">
+      <!-- STILL: the blue, the glow and the dark body of every ribbon never move -->
+      <g class="pgstatic">
+        <rect width="1440" height="900" fill="url(#pgB)"/>
+        <ellipse cx="1040" cy="300" rx="520" ry="360" fill="#2A5BB0" opacity=".22" filter="url(#pgG)"/>
         <path d="M-460 1240 L-120 780 C 180 420, 520 120, 900 -60 L1000 -260" stroke="url(#pgD)" stroke-width="210" fill="none"/>
-        <path d="M-460 1240 L-120 780 C 180 420, 520 120, 900 -60 L1000 -260" stroke="url(#pgC)" stroke-width="16" fill="none" filter="url(#pgS)" opacity=".95"/></g>
-      <g class="pgd pgd-3">
         <path d="M1900 0 L1560 120 C 1180 260, 980 620, 1180 1040 L1290 1460" stroke="url(#pgD)" stroke-width="240" fill="none"/>
-        <path d="M1900 0 L1560 120 C 1180 260, 980 620, 1180 1040 L1290 1460" stroke="url(#pgT)" stroke-width="18" fill="none" filter="url(#pgS)"/>
-        <path d="M1800 -90 L1460 40 C 1080 200, 880 600, 1100 1000 L1210 1420" stroke="url(#pgC)" stroke-width="6" fill="none" opacity=".7" filter="url(#pgS)"/></g>
-      <g class="pgd pgd-4">
         <path d="M120 1420 L300 1000 C 520 640, 900 520, 1500 560 L1900 590" stroke="url(#pgD)" stroke-width="150" fill="none"/>
-        <path d="M120 1420 L300 1000 C 520 640, 900 520, 1500 560 L1900 590" stroke="url(#pgT)" stroke-width="10" fill="none" opacity=".85" filter="url(#pgS)"/></g>
-      <g class="pgd pgd-5"><path d="M-420 330 L-60 300 C 260 260, 420 520, 380 940 L360 1360" stroke="url(#pgC)" stroke-width="5" fill="none" opacity=".5" filter="url(#pgS)"/></g>
+      </g>
+      <!-- MOVING: only the bright streaks and two small objects travel with the page
+           scroll, each at its own speed and with a slight turn (plDepth, below) -->
+      <g class="pgd pgd-2"><path d="M-900 1840 L-120 780 C 180 420, 520 120, 900 -60 L1100 -460" stroke="url(#pgC)" stroke-width="16" fill="none" filter="url(#pgS)" opacity=".95"/></g>
+      <g class="pgd pgd-3">
+        <path d="M2100 -80 L1560 120 C 1180 260, 980 620, 1180 1040 L1480 2400" stroke="url(#pgT)" stroke-width="18" fill="none" filter="url(#pgS)"/>
+        <path d="M2000 -170 L1460 40 C 1080 200, 880 600, 1100 1000 L1400 2360" stroke="url(#pgC)" stroke-width="6" fill="none" opacity=".7" filter="url(#pgS)"/></g>
+      <g class="pgd pgd-4"><path d="M-260 2300 L300 1000 C 520 640, 900 520, 1500 560 L2100 600" stroke="url(#pgT)" stroke-width="10" fill="none" opacity=".85" filter="url(#pgS)"/></g>
+      <g class="pgd pgd-5"><path d="M-420 330 L-60 300 C 260 260, 420 520, 380 940 L330 2000" stroke="url(#pgC)" stroke-width="5" fill="none" opacity=".5" filter="url(#pgS)"/></g>
+      <!-- two objects that start below the screen and rise into view as you scroll -->
+      <g class="pgd pga-1"><circle cx="1352" cy="1180" r="80" fill="none" stroke="url(#pgC)" stroke-width="14" opacity=".85" filter="url(#pgS)"/>
+        <circle cx="1352" cy="1180" r="80" fill="#0D2350" fill-opacity=".25"/></g>
+      <g class="pgd pga-2"><rect x="120" y="1240" width="230" height="44" rx="22" fill="none" stroke="url(#pgT)" stroke-width="9" opacity=".8" filter="url(#pgS)" transform="rotate(-24 235 1262)"/></g>
+      <!-- more objects, each with its own direction: some rise, some slide in from a side, one drops -->
+      <g class="pgd pga-3"><circle cx="-130" cy="330" r="46" fill="url(#pgO)" opacity=".9"/><circle cx="-130" cy="330" r="46" fill="none" stroke="url(#pgC)" stroke-width="3" opacity=".7"/></g>
+      <g class="pgd pga-4"><rect x="1560" y="560" width="70" height="70" rx="10" fill="#0D2350" fill-opacity=".35" stroke="url(#pgT)" stroke-width="6" opacity=".85" filter="url(#pgS)" transform="rotate(45 1595 595)"/></g>
+      <g class="pgd pga-5"><circle cx="1360" cy="-120" r="34" fill="none" stroke="url(#pgT)" stroke-width="7" opacity=".8" filter="url(#pgS)"/></g>
+      <g class="pgd pga-6"><path d="M70 980 L250 820" stroke="url(#pgC)" stroke-width="7" stroke-linecap="round" fill="none" opacity=".85" filter="url(#pgS)"/></g>
+      <g class="pgd pga-7"><rect x="1500" y="780" width="170" height="34" rx="17" fill="none" stroke="url(#pgC)" stroke-width="7" opacity=".75" filter="url(#pgS)" transform="rotate(18 1585 797)"/></g>
+      <g class="pgd pga-8" fill="#C9FBF3"><circle cx="1330" cy="430" r="3" opacity=".8"/><circle cx="1395" cy="470" r="2" opacity=".6"/><circle cx="1350" cy="520" r="2.5" opacity=".7"/>
+        <circle cx="80" cy="560" r="2.5" opacity=".7"/><circle cx="130" cy="610" r="2" opacity=".5"/></g>
     </svg>
   </div>
   <!-- the iOS-style edge bend for glass: used only where the browser supports an SVG
