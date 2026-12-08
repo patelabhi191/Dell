@@ -2452,6 +2452,18 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan: gap under the tabs, phone check, Sarjan QA 4 bugs** (2026-12-08). The owner saw extra space
+  under the navigation on Plan: it was the old board's top padding (22px) left behind when the board
+  went, so Plan's title sat 44px under the tabs against 22px everywhere else. Top padding is now 0 (all
+  widths). A phone stress test (390/360/320, data typed in through the UI: long names, $1.2M balances,
+  8 items, a past one, an edit, a pasted wide table, long links and tags, an answer) found nothing
+  outside the screen; one real problem fixed: the phone Start box cut off a big balance, so it now
+  grows to fit (`field-sizing:content`, 96–160px; 88–132px at ≤380). From Sarjan's QA 4: on a phone
+  the tab strip now scrolls the active tab into view (`applyView`); the sub-line says "pick one below"
+  on phones (`.pl-wide`/`.pl-narrow`); the title and sub-line carry a dark halo and the tab bar a
+  deeper glass floor on Plan, since the white ribbon behind them took the sub-line to ~1.9:1; wells
+  get the teal focus ring (the ask box showed none); an answer whose note or segment was deleted is
+  cleared on rebuild. `test-library.js` §13.
 - **Plan glass · step 4: rows as a transaction list** (2026-12-07). Planned rows are plain lines on the
   segment's pane, as in the first reference: no box per row, a hairline (`--gl-line`) between, a faint
   lift on hover; same data, controls and order. Done: the glass pilot is complete on Plan only.

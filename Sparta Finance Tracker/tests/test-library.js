@@ -486,6 +486,33 @@ const section = t => console.log(`\n── ${t} ──`);
   check(/blur/.test(G.railBlur) && /gradient/.test(G.onBg) && /url\(/.test(G.icon), 'the list is a glass sidebar: icons, the chosen item a raised pane', JSON.stringify(G));
   check(G.btnR === '5px' && G.well, 'buttons are 5px glass pills; text boxes are inset wells', JSON.stringify(G));
 
+  section('13. Gap under the tabs, phone placement, readability (8 Dec)');
+  for (const w of [1440, 390]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    const gaps = {};
+    for (const v of ['dash', 'plan']) { await page.evaluate(v => applyView(v), v); await page.waitForTimeout(200);
+      gaps[v] = await page.evaluate(v => { const nav = document.querySelector('nav.tabbar').getBoundingClientRect().bottom;
+        const el = v === 'plan' ? document.querySelector('#planView .pl-head') : document.querySelector('#dashView > *:not([style*="display: none"])');
+        return Math.round(el.getBoundingClientRect().top - nav) }, v); }
+    check(gaps.plan === gaps.dash, `${w}px: Plan starts the same distance under the tabs as Dashboard`, JSON.stringify(gaps));
+  }
+  await page.setViewportSize({ width: 390, height: 900 }); await page.evaluate(() => applyView('plan')); await page.waitForTimeout(200);
+  const T = await page.evaluate(() => { const sc = document.getElementById('viewSeg'), b = sc.querySelector('button.active').getBoundingClientRect(), r = sc.getBoundingClientRect();
+    return { inView: b.left >= r.left - 1 && b.right <= r.right + 1, copy: document.querySelector('#planView .pl-sub').innerText } });
+  check(T.inView, '390px: the Plan tab is scrolled into view in the tab strip', JSON.stringify(T));
+  check(/pick one below/.test(T.copy) && !/on the left/.test(T.copy), '390px: the sub-line says "below", not "on the left"', T.copy);
+  const B = await page.evaluate(() => { state.plan = { segments: [{ id: 'big', name: 'Big', start: 1234567.89, items: [] }], notes: [], sel: { kind: 'seg', id: 'big' } }; normalizePlan(); renderPlan();
+    const st = document.querySelector('.pl-seg.open .pl-start'); return { fits: st.scrollWidth <= st.clientWidth + 1, val: st.value } });
+  check(B.fits, '390px: a $1,234,567.89 starting balance is not cut off', JSON.stringify(B));
+  await page.setViewportSize({ width: 1440, height: 1200 }); await page.waitForTimeout(150);
+  await page.focus('#plAsk'); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab');
+  check(/0px 0px 0px 2px/.test(await page.evaluate(() => getComputedStyle(document.activeElement).boxShadow)), 'the ask box shows a teal focus ring from the keyboard', await page.evaluate(() => document.activeElement.id + ' ' + getComputedStyle(document.activeElement).boxShadow));
+  const S2 = await page.evaluate(() => { state.plan = { segments: [], notes: [{ id: 'q', title: 'Q', tags: [], versions: [{ t: '2026-12-01T00:00:00Z', html: '<table><tr><th>P</th><th>V</th></tr><tr><td>CIBC Aventura</td><td>1</td></tr></table>' }] }], sel: { kind: 'note', id: 'q' } };
+    normalizePlan(); renderPlan(); plShowAnswer(plAsk('cibc aventura')); const had = !!document.querySelector('#plAnswer .pl-ans');
+    state.plan.notes = []; renderPlan(); return { had, now: document.getElementById('plAnswer').innerHTML } });
+  check(S2.had && S2.now === '', 'an answer whose note is deleted is cleared', JSON.stringify(S2));
+  check(/14px/.test(await page.evaluate(() => getComputedStyle(document.querySelector('#planView .pl-sub')).textShadow)), 'the title and sub-line carry a dark halo over the ribbons');
+
   check(errs.length === 0, 'no page errors', JSON.stringify(errs));
   await ctx.close(); await browser.close(); srv.close();
   console.log(`\nLibrary: ${pass} passed, ${fail} failed`);

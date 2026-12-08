@@ -2285,8 +2285,10 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
    pane of glass: the tinted fill plus a top sheen, the blur, a lit 1.5px ring
    (a masked ::before, the liquid-glass "border" technique) and one shadow. */
 #planView .plan-skin{background:none;border:0;border-radius:0;box-shadow:none;
-  -webkit-backdrop-filter:none;backdrop-filter:none;padding-left:0;padding-right:0;overflow:visible}
-@media(max-width:560px){#planView .plan-skin.plan-skin{padding:20px 0}}   /* outranks the older 20px 14px phone rule below */
+  -webkit-backdrop-filter:none;backdrop-filter:none;padding-left:0;padding-right:0;padding-top:0;overflow:visible}
+/* no board, so no board padding on top either: the title now sits the same 22px
+   under the tab bar as every other tab's first card (it sat 44px down) */
+@media(max-width:560px){#planView .plan-skin.plan-skin{padding:0 0 20px}}   /* outranks the older 20px 14px phone rule below */
 #planView .pl-head h3{text-shadow:0 2px 12px rgba(0,0,0,.35)}
 #planView .pl-card{border:0;border-radius:6px;background:rgba(255,255,255,.02);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
 #planSegs>.pl-seg.open,#plNoteView>.pl-nview,#plAnswer .pl-ans,#plAskForm,#planView .pl-blank{
@@ -2353,6 +2355,26 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 #planView .pl-row:hover{background:rgba(255,255,255,.035)}
 #planView .pl-row.past{background:transparent}
 #planView .pl-today{margin:4px 0}
+.pl-narrow{display:none}
+@media(max-width:700px){.pl-wide{display:none}.pl-narrow{display:inline}}
+/* (8 Dec, Sarjan QA 4) the title and sub-line sit straight on the ribbons now; the
+   white streak behind them took the sub-line to about 1.9:1. A soft dark halo keeps
+   them readable wherever a ribbon passes, and the tab bar gets a deeper glass floor. */
+@media screen{   /* screen only: on paper the print ink rules apply, with no halo */
+  #planView .pl-head h3,#planView .pl-sub{text-shadow:0 1px 2px rgba(4,10,30,.9),0 0 14px rgba(4,10,30,.85)}
+  #planView .pl-sub{color:rgba(234,240,250,.86)}
+}
+body.plan-view #viewSeg{background:rgba(4,10,30,.55);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+/* a well had no visible focus at all: the teal ring the rest of the tab uses */
+#planView input:not([type=checkbox]):not([type=radio]):not(.ne-title):focus-visible,#planView textarea:focus-visible,#planView .pl-segname:focus-visible,#planView .pl-start:focus-visible{
+  outline:none;box-shadow:var(--gl-in-well),0 0 0 2px rgba(94,234,212,.6)}
+#planView .ne-title:focus-visible{outline:none;border-bottom-color:rgba(94,234,212,.6)}
+/* a big starting balance ($1,234,567.89) was cut off in the phone Start box: the
+   box grows to fit what is typed, between its old width and 160px */
+@media(max-width:700px){
+  #planView .pl-startwrap .pl-start{field-sizing:content;min-width:96px;max-width:160px;width:auto}
+}
+@media(max-width:380px){ #planView .pl-startwrap .pl-start{min-width:88px;max-width:132px} }
 @media (prefers-reduced-motion:reduce){#planView .pl-row{transition:none}}
 @media(max-width:700px){
   /* phone: the sidebar is a glass bar of chips */
@@ -5039,7 +5061,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
           <button class="btn" id="plNewNote">+ New note</button>
         </div>
       </div>
-      <p class="pl-sub">Plans and notes in one place — pick one on the left.</p>
+      <p class="pl-sub">Plans and notes in one place — pick one <span class="pl-wide">on the left</span><span class="pl-narrow">below</span>.</p>
       <!-- ONE LAYOUT FOR SEGMENTS AND NOTES. The list on the left picks what the
            right-hand side shows; there is nothing to expand. Every segment is
            still drawn into #planSegs (the others hidden) so print keeps all of
@@ -8104,6 +8126,11 @@ function applyView(view){
   $('viewSeg').querySelectorAll('button').forEach(x=>{
     x.className=x.dataset.view===view?'active all':'';
   });
+  /* ON A PHONE THE TAB STRIP SCROLLS, and landing on Plan left the Plan tab out of
+     sight at x=533 of a 390px screen: nothing said which tab you were on. Centre
+     the chosen tab whenever the strip is wider than its box. */
+  { const sc=$('viewSeg'), ab=sc.querySelector('button.active');
+    if(ab && sc.scrollWidth>sc.clientWidth+1) sc.scrollLeft=Math.max(0, ab.offsetLeft-(sc.clientWidth-ab.offsetWidth)/2) }
   const dash=view==='dash', contrib=view==='contrib', secondary=(view==='yearly'||view==='archive'||view==='monthly'||view==='plan');
   // show exactly one container; dashView must go back to grid (not block) to keep its wider layout
   $('dashView').style.display=dash?'grid':'none';
@@ -12952,6 +12979,10 @@ function renderPlan(){
      leftover id would let the next plain Add overwrite that row instead. */
   plEditId=null;
   plMigrateNotes();
+  // an answer pointing at a note or segment that no longer exists is cleared (Sarjan QA 4)
+  // (try: a pull can reach renderPlan before the Ask code below has run, while plLastAnswer is not yet declared)
+  try{ if(plLastAnswer && plLastAnswer.best){ const b=plLastAnswer.best;
+    if(b.kind==='seg' ? !plSeg(b.seg.id) : !plNote(b.n.id)) plShowAnswer(null) } }catch(e){}
   if(typeof plNoteTimer!=='undefined' && plNoteTimer) plNoteSave();   // typing not yet saved is saved, not dropped
   box.innerHTML=state.plan.segments.map(plSegHTML).join('');
   const sel=state.plan.sel;
