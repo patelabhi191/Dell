@@ -559,6 +559,18 @@ const section = t => console.log(`\n── ${t} ──`);
   check((await at()).every(([x, y]) => x === 0 && y === 0), 'with reduce motion on, the ribbons stay put');
   await page.emulateMedia({ reducedMotion: 'no-preference' }); await page.evaluate(() => window.scrollTo(0, 0));
 
+  section('16. One field look across tabs; teal checkboxes');
+  const F = {};
+  for (const [v, sel] of [['dash', '#dashView input:not([type=checkbox])'], ['yearly', '#yearlyView input:not([type=checkbox])'], ['monthly', '#monthlyView input:not([type=checkbox])']]) {
+    await page.evaluate(v => applyView(v), v); await page.waitForTimeout(250);
+    F[v] = await page.evaluate(sel => { const e = [...document.querySelectorAll(sel)].find(x => x.getBoundingClientRect().height > 0); return e ? getComputedStyle(e).backgroundColor : null }, sel);
+  }
+  const dark = c => /^rgba\(0, 0, 0, 0\.2[6-8]\)$/.test(c || '');
+  check(dark(F.dash) && dark(F.yearly) && dark(F.monthly), 'Dashboard, Yearly and Monthly text boxes share the dark well', JSON.stringify(F));
+  await page.evaluate(() => applyView('dash'));
+  const ac = await page.evaluate(() => [...document.querySelectorAll('#drawer input[type=checkbox]')].map(c => c.id + ':' + getComputedStyle(c).accentColor));
+  check(ac.some(x => /rgb\(94, 234, 212\)/.test(x)) && ac.some(x => /^swFHSA:rgb\(167, 139, 250\)/.test(x)), 'checkboxes take the teal; the FHSA switch keeps its own violet', JSON.stringify(ac).slice(0, 200));
+
   check(errs.length === 0, 'no page errors', JSON.stringify(errs));
   await ctx.close(); await browser.close(); srv.close();
   console.log(`\nLibrary: ${pass} passed, ${fail} failed`);

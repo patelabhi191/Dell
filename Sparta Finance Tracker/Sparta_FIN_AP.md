@@ -2452,6 +2452,13 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **One field look; teal checkboxes (Sarjan QA 4, other tabs)** (2026-12-08). Yearly's and Monthly's
+  text boxes were light grey fills (.07 / .05 white) while Dashboard, Contributions and Plan use dark
+  wells; both now use the dark well (`rgba(0,0,0,.26)`, a .16 edge, an inner shade). Checkboxes and
+  radios take the app teal through `:where(...){accent-color}` (no specificity, so the FHSA violet and
+  RRSP orange switches keep theirs). Checked, not changed: Sarjan read Settings as a modal missing a
+  backdrop and close button, but it is the header's slide-down drawer (`#drawer`, toggled by the
+  Settings button), so that is by design. `test-library.js` §16.
 - **Plan backdrop moves with the scroll** (2026-12-08, owner's idea). The ribbons are grouped by depth
   (`.pgd-1…5`: the far glow, then four ribbon groups). Scrolling a long Plan page slides each group at
   its own speed (0.02–0.10 px per px of scroll, a touch sideways for two of them), capped at 1500px of

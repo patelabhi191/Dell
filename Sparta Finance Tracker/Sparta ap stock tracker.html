@@ -864,6 +864,9 @@ body.rrsp-off .rrsp-only, body.fhsa-off .fhsa-only{display:none!important}
 .cashrow .n{font-family:var(--font-display);font-variant-numeric:tabular-nums;font-size:17px;font-weight:600}
 .cashform{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .cashform .full{grid-column:1/-1}
+/* checkboxes take the app's teal instead of the browser's white square; one that
+   sets its own colour (the FHSA / RRSP switches) keeps it -- :where() adds no weight */
+:where(input[type=checkbox]),:where(input[type=radio]){accent-color:var(--teal)}
 input,select,textarea{
   width:100%;background:rgba(0,0,0,.28);border:1px solid var(--stroke);
   border-radius:12px;padding:11px 13px;color:var(--text);font-size:14px;font-family:var(--font-body);
@@ -1457,9 +1460,11 @@ label.dropzone,label.skeu-drop{letter-spacing:normal;text-transform:none}
   content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
   background:radial-gradient(120% 60% at 15% -10%,rgba(255,255,255,.14),transparent 60%)}
 #yearlyView .panel>*{position:relative;z-index:1}
+/* ONE FIELD LOOK (Sarjan QA 4, 8 Dec): Yearly and Monthly had light grey filled
+   boxes while Dashboard, Contributions and Plan use dark wells. Same dark well
+   everywhere now: the app's input fill, a slightly lighter edge, an inner shade. */
 #yearlyView input,#yearlyView select{
-  background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.20);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  background:rgba(0,0,0,.26);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
 /* The tint only. Each heading cell used to carry backdrop-filter:blur(6px) as
    well, and a blur is computed PER CELL: at every edge where two cells meet the
    two blurred pictures disagree, which drew a faint vertical line between the
@@ -1844,9 +1849,8 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 #monthlyView .htable th{color:var(--sk-dim);border-bottom:1px solid rgba(255,255,255,.10)}
 #monthlyView .htable td{border-bottom:1px solid rgba(255,255,255,.06);font-size:12px;padding:6px 8px}
 #monthlyView input,#monthlyView select{color:var(--text);
-  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
 #monthlyView label{color:var(--sk-dim)}
 #monthlyView .empty{color:#8695AB}
 .me-detect{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px}
