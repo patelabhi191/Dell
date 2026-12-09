@@ -2452,6 +2452,20 @@ and draft years; Monthly's five category renderers escape the name.
   yet, the form's 10px of room for an answer left 33px under the input against 23px above the
   heading. `.ask-form:has(+ .ask-out:empty)` drops that margin; both are 23px now. Pinned in
   `test-ask.js` §7b.
+- **Plan: no white in the backdrop, more colour, blue H1, buttons on the navigation line** (2026-12-09).
+  The white streaks clashed with white text. `pgC` is now violet (centre `#A893F5`), the `pgO` orb blue to
+  indigo, `pgT`'s centre `#7FE3D3`, and two new gradients add amber (`pgA`) and pink (`pgP`) to the
+  diamond, a capsule, a short streak and the glints. Every backdrop colour stays at 80% lightness or
+  less. There are four more moving groups (`pgd-6` amber ribbon, `pgd-7` pink ribbon, `pga-9` violet ring,
+  `pga-10` amber capsule), 16 in all, on the same `--pgx/--pgy/--pgr` scroll vars. Note H1 is sky blue
+  `#7CB8FF` beside the teal H2. The "Plan" title and the sub-line are gone (an off-screen
+  `h3.pl-srh#plTitle` keeps the heading for screen readers), so the list starts 22px under the
+  navigation, as Archives does. `+ New segment` / `+ New note` moved into `nav.tabbar` as `#plBar`,
+  shown by `applyView` on Plan only (ids unchanged). The old `.pl-head`/`.pl-sub`/`.pl-newbtns` CSS has
+  been removed, and print now hides `#plBar`. `test-library.js` §8, §11–§13 and §15 updated (no-white and
+  four-hue checks, at least 14 moving groups, H1 blue). With the title gone the segment's inner cards sit
+  higher, over a slightly lighter part of the blue, so their white wash dropped from .03 to .015 to keep
+  `--text-faint` at 4.77:1 (`test-contrast.js` §6).
 - **Plan backdrop: still blue, moving streaks and objects** (2026-12-08). The owner's reference video: the
   background stays put and objects travel. The base blue, the glow and every ribbon's wide dark body are
   one still layer (`.pgstatic`); the 70s `pgDrift` of the whole SVG is gone. Only the bright streaks and

@@ -300,19 +300,26 @@ const section = t => console.log(`\n── ${t} ──`);
   check(D.keys === 'id,tags,title,versions', 'a note carries no From/To', D.keys);
   check(!D.spend && !D.tag && !D.form, 'no spend card, no SPEND tag, no date boxes in the form', JSON.stringify(D));
 
-  section('8. Header: the New buttons sit on the Plan title row');
+  section('8. Header: no title or sub-line; the New buttons sit on the navigation line (9 Dec)');
   for (const w of [1440, 1024, 390]) {
     await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(150);
-    const H = await page.evaluate(() => { const h = document.querySelector('#planView h3').getBoundingClientRect(),
+    const H = await page.evaluate(() => { const nav = document.querySelector('nav.tabbar'), nr = nav.getBoundingClientRect(), seg = document.getElementById('viewSeg').getBoundingClientRect(),
       a = document.getElementById('plNewSeg').getBoundingClientRect(), b = document.getElementById('plNewNote').getBoundingClientRect(),
-      sec = document.querySelector('#planView > section').getBoundingClientRect(), ask = document.getElementById('plAskForm').getBoundingClientRect(),
-      det = document.querySelector('.pl-detail').getBoundingClientRect();
+      ask = document.getElementById('plAskForm').getBoundingClientRect(), det = document.querySelector('.pl-detail').getBoundingClientRect(),
+      h = document.getElementById('plTitle'), hr = h.getBoundingClientRect();
       const mid = r => r.top + r.height / 2;
-      return { row: Math.abs(mid(a) - mid(h)) < 12 && Math.abs(mid(b) - mid(h)) < 12, right: sec.right - b.right < 40 && a.right <= b.left,
+      return { inNav: nav.contains(document.getElementById('plNewSeg')) && nav.contains(document.getElementById('plNewNote')),
+        sameLine: Math.abs(mid(a) - mid(seg)) < 12 && Math.abs(mid(b) - mid(seg)) < 12, right: Math.round(nr.right - b.right), order: a.right <= b.left && Math.abs(mid(a) - mid(b)) < 2,
+        inside: a.left >= nr.left - 0.5 && b.right <= nr.right + 0.5, srOnly: /Plan/.test(h.textContent) && hr.width <= 1 && hr.height <= 1,
+        noSub: !document.querySelector('#planView .pl-sub') && !document.querySelector('#planView .pl-head'),
         askFull: Math.abs(ask.width - det.width) < 2, over: document.documentElement.scrollWidth - innerWidth } });
-    check(H.row && H.right, `${w}px: + New segment and + New note are on the title row, at the right`, JSON.stringify(H));
-    check(H.askFull && H.over <= 0, `${w}px: the ask box has the row below to itself; no overflow`, JSON.stringify(H));
+    check(H.inNav && H.order && H.inside && (w < 1024 || (H.sameLine && H.right <= 1)), `${w}px: + New segment and + New note are in the navigation${w >= 1024 ? ', on its line at the right end' : ''}`, JSON.stringify(H));
+    check(H.srOnly && H.noSub, `${w}px: no visible Plan title or sub-line; the heading stays for screen readers`, JSON.stringify(H));
+    check(H.askFull && H.over <= 0, `${w}px: the ask box has the row to itself; no overflow`, JSON.stringify(H));
   }
+  for (const v of ['dash', 'monthly', 'archive']) { await page.evaluate(v => applyView(v), v);
+    check(await page.evaluate(() => getComputedStyle(document.getElementById('plBar')).display === 'none'), `the New buttons are hidden on ${v}`); }
+  await page.evaluate(() => applyView('plan'));
   await page.setViewportSize({ width: 1440, height: 1200 });
 
   section('9. Rich notes: cleaned, migrated, still answerable');
@@ -453,7 +460,7 @@ const section = t => console.log(`\n── ${t} ──`);
     notes: [{ id: 'n', title: 'Credit card points value', tags: [], versions: [{ t: '2026-12-04T00:00:00Z', html: '<p>x</p>' }] }], sel: { kind: 'seg', id: 'a' } }; normalizePlan(); renderPlan(); });
   for (const w of [390, 320]) {
     await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(150);
-    const H = await page.evaluate(() => { const sec = document.querySelector('#planView > section').getBoundingClientRect(), b = document.getElementById('plNewNote').getBoundingClientRect();
+    const H = await page.evaluate(() => { const sec = document.querySelector('nav.tabbar').getBoundingClientRect(), b = document.getElementById('plNewNote').getBoundingClientRect();
       const r = document.getElementById('plRail'); return { inside: b.right <= sec.right + 0.5,   /* (glass) no board edge any more: within the content column */ mask: getComputedStyle(r).maskImage || getComputedStyle(r).webkitMaskImage,
         div: getComputedStyle(document.querySelector('.pl-ri.pl-firstnote'), '::before').content, over: document.documentElement.scrollWidth - innerWidth } });
     check(H.inside && H.over <= 0, `${w}px: the New buttons fit inside the panel`, JSON.stringify(H));
@@ -484,27 +491,26 @@ const section = t => console.log(`\n── ${t} ──`);
       well: getComputedStyle(document.querySelector('.pl-seg.open .pl-f-name')).boxShadow.includes('inset') } });
   check(G.bg === 'rgba(0, 0, 0, 0)' && G.radius === '0px' && G.line === '1px' && G.lastLine === '0px', 'planned rows are lines with a hairline between, not boxes', JSON.stringify(G));
   check(/blur/.test(G.railBlur) && /gradient/.test(G.onBg) && /url\(/.test(G.icon), 'the list is a glass sidebar: icons, the chosen item a raised pane', JSON.stringify(G));
-  check(G.btnR === '5px' && G.well, 'buttons are 5px glass pills; text boxes are inset wells', JSON.stringify(G));
+  check(G.btnR === '999px' && G.well, 'the New buttons are round pills like the rest of the navigation (9 Dec); text boxes are inset wells', JSON.stringify(G));
 
   section('13. Gap under the tabs, phone placement, readability (8 Dec)');
   for (const w of [1440, 390]) {
     await page.setViewportSize({ width: w, height: 900 });
     const gaps = {};
-    for (const v of ['dash', 'plan']) { await page.evaluate(v => applyView(v), v); await page.waitForTimeout(700);   // let any fade finish
+    for (const v of ['archive', 'plan']) { await page.evaluate(v => applyView(v), v); await page.waitForTimeout(700);   // let any fade finish
       gaps[v] = await page.evaluate(v => { const nav = document.querySelector('nav.tabbar').getBoundingClientRect().bottom;
-        const el = v === 'plan' ? document.querySelector('#planView .pl-head') : document.querySelector('#dashView > *:not([style*="display: none"])');
+        const el = v === 'plan' ? document.querySelector('#planView > section') : [...document.querySelectorAll('#archiveView > *')].find(e => e.getBoundingClientRect().height > 0);
         return Math.round(el.getBoundingClientRect().top - nav) }, v); }
-    check(gaps.plan === gaps.dash, `${w}px: Plan starts the same distance under the tabs as Dashboard`, JSON.stringify(gaps));
+    check(gaps.plan === gaps.archive, `${w}px: Plan starts the same distance under the tabs as Archives`, JSON.stringify(gaps));
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   const lift = await page.evaluate(() => { const s = document.querySelector('#planView > section'); return getComputedStyle(s).transform });
-  await page.hover('#planView .pl-head h3'); await page.waitForTimeout(400);
+  await page.hover('#plRail'); await page.waitForTimeout(400);
   check(await page.evaluate(() => getComputedStyle(document.querySelector('#planView > section')).transform) === 'none', 'hovering Plan does not lift the whole page (the old panel hover)', lift);
   await page.setViewportSize({ width: 390, height: 900 }); await page.evaluate(() => applyView('plan')); await page.waitForTimeout(200);
   const T = await page.evaluate(() => { const sc = document.getElementById('viewSeg'), b = sc.querySelector('button.active').getBoundingClientRect(), r = sc.getBoundingClientRect();
-    return { inView: b.left >= r.left - 1 && b.right <= r.right + 1, copy: document.querySelector('#planView .pl-sub').innerText } });
+    return { inView: b.left >= r.left - 1 && b.right <= r.right + 1 } });
   check(T.inView, '390px: the Plan tab is scrolled into view in the tab strip', JSON.stringify(T));
-  check(/pick one below/.test(T.copy) && !/on the left/.test(T.copy), '390px: the sub-line says "below", not "on the left"', T.copy);
   const B = await page.evaluate(() => { state.plan = { segments: [{ id: 'big', name: 'Big', start: 1234567.89, items: [] }], notes: [], sel: { kind: 'seg', id: 'big' } }; normalizePlan(); renderPlan();
     const st = document.querySelector('.pl-seg.open .pl-start'); return { fits: st.scrollWidth <= st.clientWidth + 1, val: st.value } });
   check(B.fits, '390px: a $1,234,567.89 starting balance is not cut off', JSON.stringify(B));
@@ -515,7 +521,10 @@ const section = t => console.log(`\n── ${t} ──`);
     normalizePlan(); renderPlan(); plShowAnswer(plAsk('cibc aventura')); const had = !!document.querySelector('#plAnswer .pl-ans');
     state.plan.notes = []; renderPlan(); return { had, now: document.getElementById('plAnswer').innerHTML } });
   check(S2.had && S2.now === '', 'an answer whose note is deleted is cleared', JSON.stringify(S2));
-  check(/14px/.test(await page.evaluate(() => getComputedStyle(document.querySelector('#planView .pl-sub')).textShadow)), 'the title and sub-line carry a dark halo over the ribbons');
+  const HC = await page.evaluate(() => { state.plan = { segments: [], notes: [{ id: 'h', title: 'H', tags: [], versions: [{ t: '2026-12-01T00:00:00Z', html: '<h1>Big</h1><h2>Small</h2>' }] }], sel: { kind: 'note', id: 'h' } };
+    normalizePlan(); renderPlan(); const c = s => getComputedStyle(document.querySelector('.ne-body ' + s)).color; return { h1: c('h1'), h2: c('h2') } });
+  const rgb = c => c.match(/\d+/g).map(Number);
+  check(HC.h1 !== HC.h2 && (([r, g, b]) => b > r + 60 && b > g + 20)(rgb(HC.h1)), 'note H1 is blue, a different colour from the teal H2', JSON.stringify(HC));
 
   section('14. Polish 2: lighter note tables, the current cell, the empty screen');
   await page.setViewportSize({ width: 1440, height: 1200 });
@@ -541,6 +550,14 @@ const section = t => console.log(`\n── ${t} ──`);
     return [Math.round(m.e), Math.round(m.f), Math.round(Math.atan2(m.b, m.a) * 1800 / Math.PI) / 10] }));
   const still = () => page.evaluate(() => [...document.querySelectorAll('.pgstatic, .pgr')].map(g => getComputedStyle(g).transform));
   const top0 = await at();
+  check(top0.length >= 14, 'the backdrop has at least 14 moving ribbons and objects', String(top0.length));
+  const COL = await page.evaluate(() => { const L = h => { const n = parseInt(h.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+      let hue = 0; if (d) hue = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return { h: hue * 60, l, s: d ? d / (1 - Math.abs(2 * l - 1)) : 0 } };
+    const svg = document.querySelector('.pgr'), cols = [...svg.querySelectorAll('stop')].map(s => s.getAttribute('stop-color')).concat([...svg.querySelectorAll('[fill^="#"]')].map(e => e.getAttribute('fill'))).filter(c => /^#[0-9a-f]{6}$/i.test(c));
+    const hsl = cols.map(L), bright = hsl.filter(x => x.l > 0.5 && x.s > 0.3);
+    return { n: cols.length, maxL: Math.max(...hsl.map(x => x.l)), white: cols.filter((c, k) => hsl[k].l > 0.8), hues: [...new Set(bright.map(x => Math.round(x.h / 30) % 12))].length } });
+  check(COL.n > 10 && COL.white.length === 0, 'no white or near-white in the backdrop (every colour at 80% lightness or less)', JSON.stringify(COL));
+  check(COL.hues >= 4, 'the backdrop uses at least four colours (violet, blue, teal, amber, pink)', JSON.stringify(COL));
   check(top0.length >= 10 && top0.every(([x, y, r]) => x === 0 && y === 0 && r === 0), 'at the top every streak and object sits where it starts', JSON.stringify(top0));
   await page.mouse.move(700, 400); await page.mouse.wheel(0, 800); await page.waitForTimeout(400);
   const down = await at(), sy = await page.evaluate(() => scrollY);

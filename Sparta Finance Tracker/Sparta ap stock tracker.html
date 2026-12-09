@@ -309,6 +309,11 @@ body.plan-view .aurora{opacity:0}
 .pga-6{--pgy:.42;--pgx:-.06;--pgr:-.01}    /* short streak rises, leaning left */
 .pga-7{--pgy:.12;--pgx:-.16;--pgr:.015}    /* capsule slides in from the right */
 .pga-8{--pgy:.24;--pgx:.02}                /* glints rise slowly */
+/* added 9 Dec: amber ribbon up-left, pink ribbon down-right, violet ring up, amber capsule up-left */
+.pgd-6{--pgy:.30;--pgx:-.22;--pgr:-.001}
+.pgd-7{--pgy:-.15;--pgx:.25}
+.pga-9{--pgy:.60;--pgx:.08;--pgr:.02}
+.pga-10{--pgy:.50;--pgx:-.12;--pgr:-.01}
 @media (prefers-reduced-motion:reduce){.pgd{transform:none!important}}
 
 /* ---------- Finance Archives backdrop (modern layered/bento) ---------- */
@@ -1983,11 +1988,9 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
    the app uses: --text for primary, --text-dim for a secondary that still needs
    to be read easily, --text-faint for the quiet ones. */
 #plCount{color:var(--text-faint);font-weight:600}
-.pl-sub{color:var(--text-dim);font-size:13.5px;font-weight:500;margin:0 0 18px}
-.pl-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
-#planView .pl-head h3{margin:0}
-.pl-newbtns{display:flex;gap:8px;flex:none}
-@media(max-width:700px){.pl-newbtns .btn{padding:7px 11px;font-size:12px}}
+/* off-screen but still read out: the tab's heading for screen readers */
+#planView .pl-srh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#plBar{gap:8px}
 
 /* ---- Segment: one full-width row closed, expands in place ---- */
  /* THREE STACKED WHITES WERE THE OTHER HALF. .pl-seg + .pl-card + .pl-row
@@ -2207,7 +2210,7 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 .pl-nacts{display:flex;gap:6px;flex:none}
 .pl-ntags{margin-top:12px;display:flex;gap:5px;flex-wrap:wrap}
 .pl-nbody{font-size:12.5px;line-height:1.55;overflow-wrap:anywhere}
-.pl-rich h1{font-size:19px;margin:6px 0 8px;text-transform:none;letter-spacing:0;color:var(--text)}
+.pl-rich h1{font-size:19px;margin:6px 0 8px;text-transform:none;letter-spacing:0;color:#7CB8FF}   /* blue H1 beside the teal H2 (owner, 9 Dec) */
 .pl-rich h2{font-size:15.5px;margin:12px 0 6px;color:var(--teal);text-transform:none;letter-spacing:0}
 .pl-rich h3{font-size:13.5px;margin:10px 0 4px;color:var(--text);text-transform:none;letter-spacing:0}
 .pl-rich p{margin:0 0 8px;white-space:normal}
@@ -2294,11 +2297,6 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
   .ne-title{font-size:18px}
   .pl-ri.pl-firstnote::before{content:'';position:absolute;left:-9px;top:22%;bottom:22%;width:1px;background:rgba(255,255,255,.22)}
 }
-@media(max-width:380px){
-  .pl-head{flex-wrap:wrap;row-gap:8px}
-  .pl-newbtns{flex:1 1 100%}
-  .pl-newbtns .btn{flex:1}
-}
 @media (prefers-reduced-motion:reduce){
   .pl-ans,#plNoteView>.pl-nview,#planSegs>.pl-seg.open,.ne-tt,.pl-blank{animation:none!important}
   .pl-ri,.ne-bar button,.pl-ans button{transition:none!important}
@@ -2317,7 +2315,6 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 /* every .panel lifts 3px on hover; with no board that lifted the WHOLE Plan page
    whenever the mouse came over it (found by the gap check reading 19 vs 22) */
 #planView .plan-skin,#planView .plan-skin:hover{transform:none;transition:none}   /* outranks the older 20px 14px phone rule below */
-#planView .pl-head h3{text-shadow:0 2px 12px rgba(0,0,0,.35)}
 #planView .pl-card{border:0;border-radius:6px;background:rgba(255,255,255,.02);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
 #planSegs>.pl-seg.open,#plNoteView>.pl-nview,#plAnswer .pl-ans,#plAskForm,#planView .pl-blank{
   position:relative;border:0;border-radius:var(--gl-r);isolation:isolate;
@@ -2383,15 +2380,7 @@ tr.yf-note-row td{padding:0 8px 10px!important;border-top:none!important}
 #planView .pl-row:hover{background:rgba(255,255,255,.035)}
 #planView .pl-row.past{background:transparent}
 #planView .pl-today{margin:4px 0}
-.pl-narrow{display:none}
-@media(max-width:700px){.pl-wide{display:none}.pl-narrow{display:inline}}
-/* (8 Dec, Sarjan QA 4) the title and sub-line sit straight on the ribbons now; the
-   white streak behind them took the sub-line to about 1.9:1. A soft dark halo keeps
-   them readable wherever a ribbon passes, and the tab bar gets a deeper glass floor. */
-@media screen{   /* screen only: on paper the print ink rules apply, with no halo */
-  #planView .pl-head h3,#planView .pl-sub{text-shadow:0 1px 2px rgba(4,10,30,.9),0 0 14px rgba(4,10,30,.85)}
-  #planView .pl-sub{color:rgba(234,240,250,.86)}
-}
+/* (8 Dec, Sarjan QA 4) the tab bar gets a deeper glass floor over the ribbons. */
 body.plan-view #viewSeg{background:rgba(4,10,30,.55);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
 /* a well had no visible focus at all: the teal ring the rest of the tab uses */
 #planView input:not([type=checkbox]):not([type=radio]):not(.ne-title):focus-visible,#planView textarea:focus-visible,#planView .pl-segname:focus-visible,#planView .pl-start:focus-visible{
@@ -2406,7 +2395,8 @@ body.plan-view #viewSeg{background:rgba(4,10,30,.55);-webkit-backdrop-filter:blu
 /* ═════════ Plan glass polish (Sarjan QA 4, 8 Dec) ═════════ */
 /* glass inside glass went muddy: the two panes inside a segment are flat insets
    (no second blur, no sheen), the way iOS groups content inside one sheet */
-#planView .pl-seg .pl-card{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.03);
+#planView .pl-seg .pl-card{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.015);   /* (9 Dec) was .03: with the title gone the card sits higher, over a lighter part of the blue, and the faint ink needs its headroom back */
+  
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 /* ONE ACCENT. A see-through pill took on whatever ribbon was behind it, so
    "+ New segment" read bright blue beside the teal Ask. Every pill now sits on
@@ -3579,7 +3569,7 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
      thing on the other tabs. */
   .pl-form,.pl-acts,.pl-segdel,#rangeSeg,.collapse-btn{display:none!important}
   /* The Plan list and its buttons pick what the screen shows; paper gets every segment. */
-  .pl-rail,.pl-actrow,#plNoteView,.pl-blank,#plAnswer,.pl-newbtns{display:none!important}
+  .pl-rail,.pl-actrow,#plNoteView,.pl-blank,#plAnswer,#plBar{display:none!important}
   /* glass is a screen thing: on paper a segment is plain */
   #planSegs .pl-seg{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   #planSegs .pl-seg::before{display:none!important}
@@ -3911,10 +3901,12 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
     <svg class="pgr" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
       <defs>
         <radialGradient id="pgB" cx="62%" cy="38%" r="75%"><stop offset="0" stop-color="#1B3F7A"/><stop offset=".45" stop-color="#0D2350"/><stop offset="1" stop-color="#040A1C"/></radialGradient>
-        <linearGradient id="pgC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1B3A"/><stop offset=".42" stop-color="#5E7FB8"/><stop offset=".5" stop-color="#F4F8FF"/><stop offset=".58" stop-color="#6D8CC4"/><stop offset="1" stop-color="#0A1A38"/></linearGradient>
-        <linearGradient id="pgT" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06213A"/><stop offset=".45" stop-color="#2E9AB0"/><stop offset=".52" stop-color="#C9FBF3"/><stop offset=".6" stop-color="#2C8FA6"/><stop offset="1" stop-color="#051A30"/></linearGradient>
+        <linearGradient id="pgC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#120B3A"/><stop offset=".42" stop-color="#6D5BD0"/><stop offset=".5" stop-color="#A893F5"/><stop offset=".58" stop-color="#7C68DA"/><stop offset="1" stop-color="#140C38"/></linearGradient>
+        <linearGradient id="pgT" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06213A"/><stop offset=".45" stop-color="#2E9AB0"/><stop offset=".52" stop-color="#7FE3D3"/><stop offset=".6" stop-color="#2C8FA6"/><stop offset="1" stop-color="#051A30"/></linearGradient>
         <linearGradient id="pgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A1A3E" stop-opacity=".95"/><stop offset="1" stop-color="#050C22" stop-opacity=".95"/></linearGradient>
-        <radialGradient id="pgO" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#E8F6FF" stop-opacity=".9"/><stop offset=".35" stop-color="#5E9BD8" stop-opacity=".55"/><stop offset="1" stop-color="#0D2350" stop-opacity=".2"/></radialGradient>
+        <radialGradient id="pgO" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#7CB8FF" stop-opacity=".85"/><stop offset=".4" stop-color="#4C6FE0" stop-opacity=".55"/><stop offset="1" stop-color="#1B1F6B" stop-opacity=".25"/></radialGradient>
+        <linearGradient id="pgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A2208"/><stop offset=".5" stop-color="#F5B85C"/><stop offset="1" stop-color="#3A2208"/></linearGradient>
+        <linearGradient id="pgP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A0C26"/><stop offset=".5" stop-color="#F472B6"/><stop offset="1" stop-color="#3A0C26"/></linearGradient>
         <filter id="pgS"><feGaussianBlur stdDeviation="2.2"/></filter><filter id="pgG"><feGaussianBlur stdDeviation="26"/></filter>
       </defs>
       <!-- STILL: the blue, the glow and the dark body of every ribbon never move -->
@@ -3939,12 +3931,17 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
       <g class="pgd pga-2"><rect x="120" y="1240" width="230" height="44" rx="22" fill="none" stroke="url(#pgT)" stroke-width="9" opacity=".8" filter="url(#pgS)" transform="rotate(-24 235 1262)"/></g>
       <!-- more objects, each with its own direction: some rise, some slide in from a side, one drops -->
       <g class="pgd pga-3"><circle cx="-130" cy="330" r="46" fill="url(#pgO)" opacity=".9"/><circle cx="-130" cy="330" r="46" fill="none" stroke="url(#pgC)" stroke-width="3" opacity=".7"/></g>
-      <g class="pgd pga-4"><rect x="1560" y="560" width="70" height="70" rx="10" fill="#0D2350" fill-opacity=".35" stroke="url(#pgT)" stroke-width="6" opacity=".85" filter="url(#pgS)" transform="rotate(45 1595 595)"/></g>
+      <g class="pgd pga-4"><rect x="1560" y="560" width="70" height="70" rx="10" fill="#0D2350" fill-opacity=".35" stroke="url(#pgA)" stroke-width="6" opacity=".85" filter="url(#pgS)" transform="rotate(45 1595 595)"/></g>
       <g class="pgd pga-5"><circle cx="1360" cy="-120" r="34" fill="none" stroke="url(#pgT)" stroke-width="7" opacity=".8" filter="url(#pgS)"/></g>
-      <g class="pgd pga-6"><path d="M70 980 L250 820" stroke="url(#pgC)" stroke-width="7" stroke-linecap="round" fill="none" opacity=".85" filter="url(#pgS)"/></g>
-      <g class="pgd pga-7"><rect x="1500" y="780" width="170" height="34" rx="17" fill="none" stroke="url(#pgC)" stroke-width="7" opacity=".75" filter="url(#pgS)" transform="rotate(18 1585 797)"/></g>
-      <g class="pgd pga-8" fill="#C9FBF3"><circle cx="1330" cy="430" r="3" opacity=".8"/><circle cx="1395" cy="470" r="2" opacity=".6"/><circle cx="1350" cy="520" r="2.5" opacity=".7"/>
-        <circle cx="80" cy="560" r="2.5" opacity=".7"/><circle cx="130" cy="610" r="2" opacity=".5"/></g>
+      <g class="pgd pga-6"><path d="M70 980 L250 820" stroke="url(#pgP)" stroke-width="7" stroke-linecap="round" fill="none" opacity=".85" filter="url(#pgS)"/></g>
+      <g class="pgd pga-7"><rect x="1500" y="780" width="170" height="34" rx="17" fill="none" stroke="url(#pgP)" stroke-width="7" opacity=".75" filter="url(#pgS)" transform="rotate(18 1585 797)"/></g>
+      <g class="pgd pga-8"><circle cx="1330" cy="430" r="3" fill="#F5B85C" opacity=".85"/><circle cx="1395" cy="470" r="2" fill="#7FE3D3" opacity=".7"/><circle cx="1350" cy="520" r="2.5" fill="#A893F5" opacity=".8"/>
+        <circle cx="80" cy="560" r="2.5" fill="#F472B6" opacity=".75"/><circle cx="130" cy="610" r="2" fill="#7CB8FF" opacity=".7"/></g>
+      <!-- more ribbons and objects, all in colour (owner, 9 Dec) -->
+      <g class="pgd pgd-6"><path d="M560 2100 L820 1300 C 980 900, 1240 760, 1620 640 L2400 420" stroke="url(#pgA)" stroke-width="8" fill="none" opacity=".7" filter="url(#pgS)"/></g>
+      <g class="pgd pgd-7"><path d="M-700 420 C -200 300, 120 210, 420 40 L900 -700" stroke="url(#pgP)" stroke-width="4" fill="none" opacity=".6" filter="url(#pgS)"/></g>
+      <g class="pgd pga-9"><circle cx="60" cy="700" r="26" fill="none" stroke="url(#pgC)" stroke-width="5" opacity=".85" filter="url(#pgS)"/><circle cx="60" cy="700" r="4" fill="#7FE3D3" opacity=".85"/></g>
+      <g class="pgd pga-10"><rect x="1240" y="1000" width="120" height="26" rx="13" fill="none" stroke="url(#pgA)" stroke-width="6" opacity=".8" filter="url(#pgS)" transform="rotate(-30 1300 1013)"/></g>
     </svg>
   </div>
   <!-- the iOS-style edge bend for glass: used only where the browser supports an SVG
@@ -4179,6 +4176,10 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
     <div class="yearbar" id="meMonthWrap">
       <label for="meMonthSel">Month</label>
       <select id="meMonthSel"></select>
+    </div>
+    <div class="yearbar" id="plBar">
+      <button class="btn" id="plNewSeg">+ New segment</button>
+      <button class="btn" id="plNewNote">+ New note</button>
     </div>
     <div class="yearbar" id="arcBar">
       <button class="btn ghost" id="arcAddDummy" title="Add a fabricated year to look at the layout. Touches no real data.">+ Dummy year</button>
@@ -5140,15 +5141,10 @@ a,button,label,summary,input,select,textarea,[role="button"]{touch-action:manipu
       <!-- The colour used to be inline here as well as in the #plCount rule, and
            the inline one won -- so changing the rule did nothing at all. One
            place: the rule. -->
-      <!-- the two New buttons share the title's row, top right (owner, 4 Dec) -->
-      <div class="pl-head">
-        <h3>Plan <span id="plCount" style="font-weight:500;font-size:11.5px"></span></h3>
-        <div class="pl-newbtns">
-          <button class="btn" id="plNewSeg">+ New segment</button>
-          <button class="btn" id="plNewNote">+ New note</button>
-        </div>
-      </div>
-      <p class="pl-sub">Plans and notes in one place — pick one <span class="pl-wide">on the left</span><span class="pl-narrow">below</span>.</p>
+      <!-- (owner, 9 Dec) no visible title or sub-line: the list starts right under the
+           navigation, like Archives. The heading stays for screen readers; the New
+           buttons moved up onto the navigation line (#plBar). -->
+      <h3 class="pl-srh" id="plTitle">Plan <span id="plCount"></span></h3>
       <!-- ONE LAYOUT FOR SEGMENTS AND NOTES. The list on the left picks what the
            right-hand side shows; there is nothing to expand. Every segment is
            still drawn into #planSegs (the others hidden) so print keeps all of
@@ -8251,6 +8247,7 @@ function applyView(view){
   $('yfYearWrap').classList.toggle('show',view==='yearly');
   $('meMonthWrap').classList.toggle('show',view==='monthly');
   $('arcBar').classList.toggle('show',view==='archive');
+  $('plBar').classList.toggle('show',view==='plan');
   // themed backdrops only for the two primary views
   document.body.classList.toggle('dash-view',dash);
   document.body.classList.toggle('contrib-view',contrib);
